@@ -14,7 +14,7 @@ import styles from "./Header.module.css";
 import { UrgentNotifications } from "./UrgentNotifications";
 
 const NAV: Record<Role | "guest", { href: string; key: string }[]> = {
-  guest: [{ href: "/", key: "find" }, { href: "/signin?next=/bookings", key: "myBookings" }, { href: "/history", key: "myHistory" }],
+  guest: [{ href: "/", key: "find" }, { href: "/bookings", key: "myBookings" }, { href: "/history", key: "myHistory" }],
   client: [
     { href: "/", key: "find" },
     { href: "/bookings", key: "myBookings" },

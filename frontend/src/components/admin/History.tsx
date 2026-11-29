@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { api, errorCode } from "@/lib/api";
 import { formatDateTime } from "@/lib/time";
@@ -13,14 +14,27 @@ type Entry = { at: string; actor: string; action: string; code?: string };
 /** The history of changes: who did what, and when (G09-9). */
 export function History() {
   const branch=useAdminBranch();
+  const searchParams = useSearchParams();
+  const query = searchParams.get("q")?.trim() ?? "";
   const t = useTranslations();
   const locale = useAppLocale();
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.get<{ entries: Entry[] }>("/api/admin/history"+(branch==="all"?"":"?location="+branch)).then((r) => setEntries(r.entries), (e) => setError(errorCode(e)));
-  }, [branch]);
+    let live = true;
+    setEntries(null);
+    setError(null);
+    const params = new URLSearchParams();
+    if (branch !== "all") params.set("location", branch);
+    if (query) params.set("q", query);
+    const suffix = params.size ? `?${params.toString()}` : "";
+    api.get<{ entries: Entry[] }>(`/api/admin/history${suffix}`).then(
+      (r) => { if (live) setEntries(r.entries); },
+      (e) => { if (live) setError(errorCode(e)); },
+    );
+    return () => { live = false; };
+  }, [branch, query]);
 
   const describe = (a: string) => {
     if (a.startsWith("status:")) {

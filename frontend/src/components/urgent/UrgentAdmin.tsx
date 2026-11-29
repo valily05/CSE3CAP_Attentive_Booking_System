@@ -21,16 +21,18 @@ export function UrgentAdmin({ verify = false }: { verify?: boolean }) {
   const errors = useTranslations("errors");
   const locale = useAppLocale();
   const [query, setQuery] = useState("");
+  const [qrCode, setQrCode] = useState("");
   const [status, setStatus] = useState("");
   const [mode, setMode] = useState("");
-  const [location, setLocation] = useState("");
   const [lookup, setLookup] = useState(verify ? null : "");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [scanning, setScanning] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
-  const { data, error: loadError, reload } = useApi<{ requests: UrgentRequest[]; counts?: Record<string, number>; remainingCodes?: number; offset?: number; hasMore?: boolean }>(lookup === null ? null : "/api/admin/urgent-requests" + (branch==="all"?lookup:"?"+new URLSearchParams({...Object.fromEntries(new URLSearchParams(lookup||"")),location:branch}).toString()));
-  const { data: catalog } = useApi<{ locations: { id: string; name: string }[] }>("/api/catalog");
+  const requestParams = new URLSearchParams(lookup || "");
+  if (branch !== "all") requestParams.set("location", branch);
+  const requestUrl = lookup === null ? null : `/api/admin/urgent-requests?${requestParams.toString()}`;
+  const { data, error: loadError, reload } = useApi<{ requests: UrgentRequest[]; counts?: Record<string, number>; remainingCodes?: number; offset?: number; hasMore?: boolean }>(requestUrl);
   useEffect(() => {
     const timer = setInterval(() => { if (!document.hidden) reload(); }, 10000);
     return () => clearInterval(timer);
@@ -47,8 +49,14 @@ export function UrgentAdmin({ verify = false }: { verify?: boolean }) {
 
   function find(value: string) {
     const trimmed = value.trim();
-    if (/^ATT\d{4}$/i.test(trimmed)) { setQuery(trimmed.toUpperCase()); setLookup("?q=" + trimmed.toUpperCase()); return; }
+    const code = trimmed.match(/\bATT\d{4}\b/i)?.[0]?.toUpperCase();
+    if (code) { setError(""); setNotice(""); setQuery(code); setQrCode(code); setLookup("?" + new URLSearchParams({ q: code }).toString()); setScanning(false); return; }
     setError("bad_request");
+  }
+
+  function submitCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    find(qrCode);
   }
 
   useEffect(() => {
@@ -83,7 +91,7 @@ export function UrgentAdmin({ verify = false }: { verify?: boolean }) {
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(""); setNotice("");
-    setLookup("?" + new URLSearchParams({ q: query, status, mode, location }).toString());
+    setLookup("?" + new URLSearchParams({ q: query, status, mode }).toString());
   }
 
   const cards=[{key:"PENDING",Icon:Siren},{key:"checkedIn",Icon:UserRound},{key:"ASSIGNED",Icon:Clock3},{key:"CONFIRMED",Icon:CalendarCheck}];
@@ -97,8 +105,11 @@ export function UrgentAdmin({ verify = false }: { verify?: boolean }) {
     <label className={styles.searchField}><span>{t("searchLabel")}</span><span><Search size={17}/><input value={query} placeholder={ui("searchPlaceholder")} onChange={event=>setQuery(event.target.value)} maxLength={254}/></span></label>
     <label className={styles.selectField}><span>{t("statusLabel")}</span><span><select aria-label={t("statusLabel")} value={status} onChange={event=>setStatus(event.target.value)}><option value="">{t("all")}</option>{urgentStatuses.map(value=><option key={value} value={value}>{t(`statuses.${value}`)}</option>)}</select><ChevronDown size={15}/></span></label>
     <label className={styles.selectField}><span>{t("session")}</span><span><select aria-label={t("session")} value={mode} onChange={event=>setMode(event.target.value)}><option value="">{t("all")}</option><option value="online">{t("online")}</option><option value="onsite">{t("onsite")}</option></select><ChevronDown size={15}/></span></label>
-    <label className={styles.selectField}><span>{t("location")}</span><span><select aria-label={t("location")} disabled={branch!=="all"} value={branch==="all"?location:branch} onChange={event=>setLocation(event.target.value)}><option value="">{t("all")}</option>{catalog?.locations.map(place=><option key={place.id} value={place.id}>{place.name}</option>)}</select><ChevronDown size={15}/></span></label>
-    <div className={styles.filterActions}><button className="button">{ui("apply")}</button><button type="button" className={styles.clearButton} onClick={()=>{setQuery("");setStatus("");setMode("");setLocation("");setLookup("");reload()}}><X size={14}/>{ui("clear")}</button></div>
+    <div className={styles.filterActions}><button className="button">{ui("apply")}</button><button type="button" className={styles.clearButton} onClick={()=>{setQuery("");setStatus("");setMode("");setLookup("");reload()}}><X size={14}/>{ui("clear")}</button></div>
+   </form>
+   <form onSubmit={submitCode} className={styles.codeLookup} aria-label={ui("manualCode")}>
+    <label><span>{ui("manualCode")}</span><input value={qrCode} onChange={event=>setQrCode(event.target.value)} placeholder={ui("codePlaceholder")} autoCapitalize="characters" /></label>
+    <button type="submit" className="button-quiet">{ui("lookupCode")}</button>
    </form>
    {scanning&&<div className={styles.scanner}><p><ScanLine size={17}/>{ui("scanHint")}</p><video ref={video} className={styles.video} muted playsInline aria-label={t("scan")}/></div>}
    {notice&&<p role="status" className={styles.notice}>{notice}</p>}{(error||loadError)&&<p role="alert" className={styles.error}>{errors(error||loadError||"internal")}</p>}

@@ -1,12 +1,11 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
 import {getCountries,getCountryCallingCode,type CountryCode} from "libphonenumber-js";
 import {AccountMenu} from "@/components/auth/AccountMenu";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { MapPin, Video, ArrowLeft, UserRound, CalendarCheck, Ticket, Bell } from "lucide-react";
+import { MapPin, Video, UserRound, CalendarCheck, Ticket, Bell, TriangleAlert } from "lucide-react";
 import { api, errorCode } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import type { UrgentReceipt } from "./types";
@@ -76,7 +75,6 @@ export function UrgentForm() {
 
   return (
     <div className={styles.page+" "+styles.formPage}>
-      <Link href="/" className={styles.backHome}><ArrowLeft size={16} aria-hidden="true"/>{t("backHome")}</Link>
       <header className={styles.formHeader}><h1>{t("title")}</h1><p className={styles.muted}>{t("subtitle")}</p></header>
       <div className={styles.formLayout}>
       <form className={styles.card+" "+styles.requestForm} onSubmit={submit}>
@@ -102,8 +100,14 @@ export function UrgentForm() {
         <fieldset className={styles.modeFieldset}>
           <legend><CalendarCheck size={19} aria-hidden="true"/>{t("session")}</legend>
           <div className={styles.choices}>
-            <label className={styles.choice}><input type="radio" name="session" value="online" checked={mode === "online"} onChange={() => setMode("online")} required /><span><Video size={22} />{t("online")}</span></label>
-            <label className={styles.choice}><input type="radio" name="session" value="onsite" checked={mode === "onsite"} onChange={() => setMode("onsite")} required /><span><MapPin size={22} />{t("onsite")}</span></label>
+            <label className={styles.choice}>
+              <input type="radio" name="session" value="online" checked={mode === "online"} onChange={() => setMode("online")} required />
+              <span><span className={styles.choiceContent}><Video size={21} aria-hidden="true"/>{t("online")}</span><span className={styles.choiceIndicator} aria-hidden="true"/></span>
+            </label>
+            <label className={styles.choice}>
+              <input type="radio" name="session" value="onsite" checked={mode === "onsite"} onChange={() => setMode("onsite")} required />
+              <span><span className={styles.choiceContent}><MapPin size={21} aria-hidden="true"/>{t("onsite")}</span><span className={styles.choiceIndicator} aria-hidden="true"/></span>
+            </label>
           </div>
         </fieldset>
         {mode === "onsite" && <div className="field"><label htmlFor="urgent-location">{t("location")}</label><select id="urgent-location" name="location" defaultValue="" required>
@@ -111,14 +115,21 @@ export function UrgentForm() {
           {data?.locations.filter((location) => location.active).map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
         </select>{catalogError && <small role="alert">{errors(catalogError)}</small>}</div>}
         <section className={styles.warning}>
-          <h2>{t("warningTitle")}</h2>
+          <h2><TriangleAlert size={18} aria-hidden="true"/>{t("warningTitle")}</h2>
           <p>{t("warning")}</p>
           <label className={styles.ack}><input type="checkbox" required checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} /><span>{t("acknowledgement")}</span></label>
         </section>
         {error && <p role="alert" className={styles.error}>{errors(error)}</p>}
         <button className="button" aria-busy={busy} disabled={!acknowledged || busy}>{t(busy ? "saving" : "submit")}</button>
       </form>
-      <aside className={styles.formGuide}><span className={styles.guideIcon}><Ticket size={28} strokeWidth={1.4} aria-hidden="true"/></span><h2>{t("guideTitle")}</h2><p>{t("guideBody")}</p><ol>{[1,2,3].map(n=><li key={n}><span>{n}</span><div><strong>{t(`guideStep${n}`)}</strong><p>{t(`guideStep${n}Body`)}</p></div></li>)}</ol><div className={styles.guideFoot}><Bell size={18} aria-hidden="true"/><p>{t("guideNotification")}</p></div></aside>
+      <aside className={styles.formGuide}>
+        <header className={styles.guideIntro}>
+          <span className={styles.guideIcon}><Ticket size={24} strokeWidth={1.4} aria-hidden="true"/></span>
+          <div><h2>{t("guideTitle")}</h2><p>{t("guideBody")}</p></div>
+        </header>
+        <ol>{[1,2,3].map(n=><li key={n}><span>{n}</span><div><strong>{t(`guideStep${n}`)}</strong><p>{t(`guideStep${n}Body`)}</p></div></li>)}</ol>
+        <div className={styles.guideFoot}><Bell size={17} aria-hidden="true"/><p>{t("guideNotification")}</p></div>
+      </aside>
       </div>
     </div>
   );

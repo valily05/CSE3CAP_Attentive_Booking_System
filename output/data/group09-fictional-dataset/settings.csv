@@ -1,0 +1,8 @@
+﻿key,value
+min_lead_minutes,1440
+change_cutoff_minute,480
+break_minutes,15
+reminder_first_minutes,1440
+reminder_second_minutes,120
+follow_up_days,60
+follow_up_cooldown_days,30

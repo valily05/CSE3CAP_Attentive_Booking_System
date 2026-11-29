@@ -162,12 +162,24 @@ func (s *Store) History(ctx context.Context, limit int) ([]HistoryEntry, error) 
 	return s.HistoryAtBranch(ctx, limit, "")
 }
 func (s *Store) HistoryAtBranch(ctx context.Context, limit int, location string) ([]HistoryEntry, error) {
+	return s.searchHistoryAtBranch(ctx, limit, location, "")
+}
+
+func (s *Store) SearchHistoryAtBranch(ctx context.Context, limit int, location, query string) ([]HistoryEntry, error) {
+	return s.searchHistoryAtBranch(ctx, limit, location, query)
+}
+
+func (s *Store) searchHistoryAtBranch(ctx context.Context, limit int, location, query string) ([]HistoryEntry, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT a.at, COALESCE(u.email, 'system'), a.action, COALESCE(b.code, '')
 		FROM audit_log a
 		LEFT JOIN app_user u ON u.id = a.actor_id
 		LEFT JOIN booking b ON b.id = a.booking_id
-		WHERE ($2='' OR b.location_id=$2) ORDER BY a.id DESC LIMIT $1`, limit, location)
+		WHERE ($2='' OR b.location_id=$2)
+		  AND ($3='' OR a.id::text ILIKE '%'||$3||'%' OR a.action ILIKE '%'||$3||'%'
+		       OR COALESCE(u.email,'') ILIKE '%'||$3||'%' OR COALESCE(b.code,'') ILIKE '%'||$3||'%'
+		       OR a.detail::text ILIKE '%'||$3||'%')
+		ORDER BY a.id DESC LIMIT $1`, limit, location, query)
 	if err != nil {
 		return nil, err
 	}

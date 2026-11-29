@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { History,ChevronDown,Search } from "lucide-react";
+import { ChevronDown,Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useApi } from "@/lib/useApi";
 import { useAppLocale } from "@/lib/i18n";
 import { formatFullDateTime } from "@/lib/time";
 import type { Booking } from "@/lib/types";
 import { useSession } from "@/components/shell/Session";
+import { SignInPrompt } from "@/components/shell/SignInPrompt";
 import { UrgentBadge } from "@/components/urgent/UrgentBadge";
 import styles from "./MyHistory.module.css";
 
@@ -21,7 +21,7 @@ export function MyHistory() {
  const [query,setQuery]=useState("");const [status,setStatus]=useState("");const [limit,setLimit]=useState(20);
  const [now]=useState(()=>Date.now());
  if(!ready)return <p>{t("common.loading")}</p>;
- if(!me)return <section className={styles.guest} aria-labelledby="guest-history-title"><span className={styles.guestIcon}><History size={28} aria-hidden="true"/></span><h2 id="guest-history-title">{t("history.guestTitle")}</h2><p>{t("history.guestBody")}</p><Link className="button" href="/signin?next=/history">{t("nav.signIn")}</Link></section>;
+ if(!me)return <SignInPrompt section="history" returnTo="/history"/>;
  if(error)return <p role="alert">{t(`errors.${error}`)}</p>;
  if(!data)return <p role="status">{t("common.loading")}</p>;
  const history=data.bookings.filter(b=>CLOSED.has(b.status)||Date.parse(b.end)<=now).sort((a,b)=>b.start.localeCompare(a.start));

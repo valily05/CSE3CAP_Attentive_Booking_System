@@ -1,3 +1,4 @@
+
 name: careconnect
 
 services:
@@ -5,24 +6,66 @@ services:
     image: postgres:18-alpine
     environment:
       POSTGRES_USER: careconnect
-      POSTGRES_PASSWORD: careconnect # local dev only; never reuse elsewhere
+      POSTGRES_PASSWORD: careconnect
       POSTGRES_DB: careconnect
       TZ: Asia/Jakarta
     ports:
-      - "5433:5432" # 5433 so it never collides with a host Postgres
+      - "5434:5432"
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U careconnect"]
+      test: ["CMD-SHELL", "pg_isready -U careconnect -d careconnect"]
       interval: 2s
+      timeout: 3s
       retries: 30
+    restart: unless-stopped
 
-  # Catches every email the API sends in development: http://localhost:8025
   mail:
     image: axllent/mailpit:v1.27
     ports:
       - "1025:1025"
       - "8025:8025"
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgres://careconnect:careconnect@db:5432/careconnect?sslmode=disable
+      HTTP_ADDR: ":8080"
+      PUBLIC_URL: http://localhost:3000
+      RUN_JOBS: "true"
+      RUN_WAITING_LIST: "true"
+      MAIL_PROVIDER: smtp
+      SMTP_ADDR: mail:1025
+      SMTP_FROM: "Attentive <no-reply@attentive.test>"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        API_URL: http://api:8080
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    restart: unless-stopped
 
 volumes:
   pgdata:

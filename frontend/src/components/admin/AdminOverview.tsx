@@ -1,14 +1,121 @@
 "use client";
+
 import Link from "next/link";
-import {useTranslations} from "next-intl";
-import {CalendarDays,Siren,UserRound,CheckCircle2,ArrowUpRight,Clock3} from "lucide-react";
-import {useApi} from "@/lib/useApi";
-import {todayKey,formatDate,formatTime} from "@/lib/time";
-import {useAppLocale} from "@/lib/i18n";
-import type {Booking} from "@/lib/types";
-import {useDirectory} from "./useDirectory";
-import {useAdminBranch,branchLocation,adminHref} from "./AdminBranch";
+import { useTranslations } from "next-intl";
+import { ArrowUpRight, CalendarDays, CheckCircle2, Siren, UserRound } from "lucide-react";
+import { useApi } from "@/lib/useApi";
+import { addDays, todayKey, dateKey, formatDate, formatTime } from "@/lib/time";
+import { useAppLocale } from "@/lib/i18n";
+import type { Booking } from "@/lib/types";
+import { useDirectory } from "./useDirectory";
+import { useAdminBranch, branchLocation, adminHref } from "./AdminBranch";
+import { AdminCharts } from "./AdminCharts";
 import styles from "./AdminPortal.module.css";
-type Request={bookingCode:string;customerName:string;sessionType:string;status:string};
-export function AdminOverview(){const t=useTranslations("adminPortal"),all=useTranslations(),locale=useAppLocale(),branch=useAdminBranch(),location=branchLocation(branch),today=todayKey(),{psychologists}=useDirectory();const sessions=useApi<{bookings:Booking[]}>("/api/admin/bookings?"+new URLSearchParams({from:today,to:today,location}));const urgent=useApi<{requests:Request[];counts?:Record<string,number>}>("/api/admin/urgent-requests?"+new URLSearchParams({location,status:"PENDING"}));const list=sessions.data?.bookings||[],pending=urgent.data?.requests||[];const stats=[{key:"todaySessions",value:sessions.data?list.filter(x=>["confirmed","attended","no_show"].includes(x.status)).length:null,Icon:CalendarDays},{key:"pendingUrgent",value:urgent.data?urgent.data.counts?.PENDING??pending.length:null,Icon:Siren},{key:"availablePsychologists",value:psychologists.length,Icon:UserRound},{key:"completedToday",value:sessions.data?list.filter(x=>x.status==="attended").length:null,Icon:CheckCircle2}];return <div className={styles.stack}><header className={styles.pageHeading}><div><p className={styles.eyebrow}>{t("dailyOverview")}</p><h1>{t("welcome")}</h1><p>{t("dashboardBody")}</p></div><span className={styles.date}><CalendarDays size={15}/>{formatDate(today+"T05:00:00Z",locale)}</span></header><div className={styles.stats}>{stats.map(({key,value,Icon})=><article key={key}><div><span>{t(key)}</span><Icon size={19}/></div><strong>{value===null?t("loadingValue"):value}</strong></article>)}</div>{(sessions.error||urgent.error)&&<p role="alert">{all("errors."+(sessions.error||urgent.error))}</p>}<div className={styles.dashboardColumns}><section className={styles.panel}><header><div><h2>{t("todaySchedule")}</h2><p>{t("todayScheduleBody")}</p></div><Link href={adminHref("/admin/schedules",branch)}>{t("viewAll")}<ArrowUpRight size={15}/></Link></header>{list.length?<ul className={styles.agenda}>{list.slice(0,8).map(b=><li key={b.id}><time dateTime={b.start}>{formatTime(b.start,locale)}</time><div><strong>{b.clientName}</strong><span>{b.psychologistName} · {b.serviceName}</span></div><span className={styles.status} data-status={b.status}>{all("bookings.status."+b.status)}</span></li>)}</ul>:<div className={styles.empty}><CalendarDays size={28}/><h3>{t("noSessions")}</h3><p>{t("noSessionsBody")}</p><Link className="button-quiet" href={adminHref("/admin/new",branch)}>{t("newBooking")}<PlusIcon/></Link></div>}</section><section className={styles.panel}><header><div><h2>{t("urgent")}</h2><p>{t("urgentBody")}</p></div><span className={styles.count}>{urgent.data?.counts?.PENDING??pending.length}</span></header>{pending.length?<ul className={styles.urgentList}>{pending.slice(0,5).map(r=><li key={r.bookingCode}><span><Siren size={17}/></span><div><strong>{r.customerName}</strong><small>{r.bookingCode} · {all("urgent."+(r.sessionType==="online"?"online":"onsite"))}</small></div><Link aria-label={t("openRequest",{code:r.bookingCode})} href={adminHref("/admin/urgent-requests/"+r.bookingCode,branch)}><ArrowUpRight size={17}/></Link></li>)}</ul>:<div className={styles.empty}><CheckCircle2 size={28}/><h3>{t("queueClear")}</h3><p>{t("queueClearBody")}</p></div>}<Link className={styles.panelLink} href={adminHref("/admin/urgent-requests",branch)}>{t("manageUrgent")}<ArrowUpRight size={15}/></Link></section></div><div className={styles.quickNote}><Clock3 size={19}/><div><strong>{t("nextStep")}</strong><p>{t("nextStepBody")}</p></div><Link href={adminHref("/admin/schedules",branch)}>{t("schedules")}<ArrowUpRight size={15}/></Link></div></div>}
-function PlusIcon(){return <ArrowUpRight size={15}/>}
+
+type Request = { bookingCode: string; customerName: string; sessionType: string; status: string };
+type Totals = { Sessions: number; Attended: number; NoShows: number; Cancellations: number; NoShowRate: number };
+type Report = { totals: Totals; byService: Record<string, Totals>; byPlace: Record<string, Totals> };
+
+export function AdminOverview() {
+  const t = useTranslations("adminPortal");
+  const all = useTranslations();
+  const locale = useAppLocale();
+  const branch = useAdminBranch();
+  const location = branchLocation(branch);
+  const today = todayKey();
+  const trendStart = addDays(today, -6);
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const { psychologists, catalog } = useDirectory();
+  const sessions = useApi<{ bookings: Booking[] }>(`/api/admin/bookings?${new URLSearchParams({ from: today, to: today, location })}`);
+  const trend = useApi<{ bookings: Booking[] }>(`/api/admin/bookings?${new URLSearchParams({ from: trendStart, to: today, location })}`);
+  const monthly = useApi<Report>(`/api/admin/reports?${new URLSearchParams({ period: "month", start: monthStart, location })}`);
+  const urgent = useApi<{ requests: Request[]; counts?: Record<string, number> }>(`/api/admin/urgent-requests?${new URLSearchParams({ location, status: "PENDING" })}`);
+
+  const list = sessions.data?.bookings ?? [];
+  const pending = urgent.data?.requests ?? [];
+  const trendBookings = trend.data?.bookings;
+  const days = trendBookings
+    ? Array.from({ length: 7 }, (_, index) => {
+        const date = addDays(trendStart, index);
+        return { date, count: trendBookings.filter((booking) => dateKey(booking.start) === date).length };
+      })
+    : null;
+  const stats = [
+    { key: "todaySessions", value: sessions.data ? list.filter((booking) => ["confirmed", "attended", "no_show"].includes(booking.status)).length : null, Icon: CalendarDays },
+    { key: "pendingUrgent", value: urgent.data ? urgent.data.counts?.PENDING ?? pending.length : null, Icon: Siren },
+    { key: "availablePsychologists", value: psychologists.length, Icon: UserRound },
+    { key: "completedToday", value: sessions.data ? list.filter((booking) => booking.status === "attended").length : null, Icon: CheckCircle2 },
+  ];
+  const error = sessions.error || urgent.error || trend.error || monthly.error;
+
+  return (
+    <div className={styles.stack}>
+      <header className={styles.pageHeading}>
+        <div>
+          <p className={styles.eyebrow}>{t("dailyOverview")}</p>
+          <h1>{t("welcome")}</h1>
+          <p>{t("dashboardBody")}</p>
+        </div>
+        <span className={styles.date}><CalendarDays size={15} />{formatDate(`${today}T05:00:00Z`, locale)}</span>
+      </header>
+
+      <div className={styles.dashboardColumns}>
+        <section className={styles.panel}>
+          <header>
+            <div><h2>{t("todaySchedule")}</h2><p>{t("todayScheduleBody")}</p></div>
+            <Link href={adminHref("/admin/schedules", branch)}>{t("viewAll")}<ArrowUpRight size={15} /></Link>
+          </header>
+          {list.length ? (
+            <ul className={styles.agenda}>
+              {list.slice(0, 8).map((booking) => (
+                <li key={booking.id}>
+                  <time dateTime={booking.start}>{formatTime(booking.start, locale)}</time>
+                  <div><strong>{booking.clientName}</strong><span>{booking.psychologistName} · {booking.serviceName}</span></div>
+                  <span className={styles.status} data-status={booking.status}>{all(`bookings.status.${booking.status}`)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className={styles.empty}>
+              <CalendarDays size={28} /><h3>{t("noSessions")}</h3><p>{t("noSessionsBody")}</p>
+              <Link className="button-quiet" href={adminHref("/admin/new", branch)}>{t("newBooking")}<ArrowUpRight size={15} /></Link>
+            </div>
+          )}
+        </section>
+
+        <section className={styles.panel}>
+          <header>
+            <div><h2>{t("urgent")}</h2><p>{t("urgentBody")}</p></div>
+            <span className={styles.count}>{urgent.data?.counts?.PENDING ?? pending.length}</span>
+          </header>
+          {pending.length ? (
+            <ul className={styles.urgentList}>
+              {pending.slice(0, 5).map((request) => (
+                <li key={request.bookingCode}>
+                  <span><Siren size={17} /></span>
+                  <div><strong>{request.customerName}</strong><small>{request.bookingCode} · {all(`urgent.${request.sessionType === "online" ? "online" : "onsite"}`)}</small></div>
+                  <Link aria-label={t("openRequest", { code: request.bookingCode })} href={adminHref(`/admin/urgent-requests/${request.bookingCode}`, branch)}><ArrowUpRight size={17} /></Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className={styles.empty}><CheckCircle2 size={28} /><h3>{t("queueClear")}</h3><p>{t("queueClearBody")}</p></div>
+          )}
+          <Link className={styles.panelLink} href={adminHref("/admin/urgent-requests", branch)}>{t("manageUrgent")}<ArrowUpRight size={15} /></Link>
+        </section>
+      </div>
+
+      <div className={styles.stats}>
+        {stats.map(({ key, value, Icon }) => (
+          <article key={key}>
+            <div><span>{t(key)}</span><Icon size={19} /></div>
+            <strong>{value === null ? t("loadingValue") : value}</strong>
+          </article>
+        ))}
+      </div>
+      {error && <p role="alert">{all(`errors.${error}`)}</p>}
+
+      <AdminCharts days={days} report={monthly.data ?? null} catalog={catalog} />
+    </div>
+  );
+}

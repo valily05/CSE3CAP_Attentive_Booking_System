@@ -6,7 +6,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 /** A small original cutaway scene; no bookings, network requests or external models. */
 export function createHouseScene(canvas:HTMLCanvasElement,options:{speechElements:(HTMLSpanElement|null)[];words:{meow:string;purr:string};onYarnState:(active:boolean,cat?:number)=>void;onFeedingState?:(active:boolean)=>void;onRoomAction?:(action:RoomAction,state?:boolean)=>void}) {
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:"low-power"});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.setClearColor(0x000000,0);
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.setClearColor(0x000000,0);
  const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(31,1,.1,60);camera.position.set(7.9,7,9.6);
  const controls=new OrbitControls(camera,canvas);controls.target.set(0,.8,0);controls.enableDamping=true;controls.dampingFactor=.08;controls.enablePan=false;controls.enableZoom=false;controls.minDistance=12;controls.maxDistance=16;controls.minPolarAngle=.6;controls.maxPolarAngle=1.28;controls.minAzimuthAngle=-.12;controls.maxAzimuthAngle=1.45;controls.update();controls.saveState();
  const palette={cream:0xf0e5d1,wall:0xf7f0e3,navy:0x193858,gold:0xcba764,wood:0xc5a37c,leaf:0x7e9279,white:0xfffbf3};

@@ -148,9 +148,29 @@ func (a *App) ClientDirectory(ctx context.Context, act Actor, q, location string
 	}
 	return a.store.ClientDirectory(ctx, strings.TrimSpace(q), location)
 }
+
+// AdminSearch searches dashboard records without exposing them to other roles.
+func (a *App) AdminSearch(ctx context.Context, act Actor, q, location string) ([]store.AdminSearchResult, error) {
+	if err := a.requireAdmin(act); err != nil {
+		return nil, err
+	}
+	q = strings.TrimSpace(q)
+	if len(q) < 2 {
+		return []store.AdminSearchResult{}, nil
+	}
+	return a.store.SearchAdmin(ctx, q, location)
+}
+
 func (a *App) HistoryAtBranch(ctx context.Context, act Actor, location string) ([]store.HistoryEntry, error) {
 	if err := a.requireAdmin(act); err != nil {
 		return nil, err
 	}
 	return a.store.HistoryAtBranch(ctx, 200, location)
+}
+
+func (a *App) SearchHistoryAtBranch(ctx context.Context, act Actor, location, query string) ([]store.HistoryEntry, error) {
+	if err := a.requireAdmin(act); err != nil {
+		return nil, err
+	}
+	return a.store.SearchHistoryAtBranch(ctx, 200, location, strings.TrimSpace(query))
 }

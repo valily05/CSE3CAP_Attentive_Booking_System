@@ -12,6 +12,7 @@ import (
 func (s *server) adminRoutes(mux *http.ServeMux) {
 	admin := func(h http.HandlerFunc) http.HandlerFunc { return s.authed(h, "admin") }
 	mux.HandleFunc("GET /api/admin/bookings", admin(s.calendar))
+	mux.HandleFunc("GET /api/admin/search", admin(s.adminSearch))
 	mux.HandleFunc("GET /api/admin/client-directory", admin(s.clientDirectory))
 	mux.HandleFunc("GET /api/admin/clients", admin(s.searchClients))
 	mux.HandleFunc("POST /api/admin/clients", admin(s.createClient))
@@ -113,7 +114,13 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) history(w http.ResponseWriter, r *http.Request) {
-	h, err := s.app.HistoryAtBranch(r.Context(), actorFrom(r.Context()), r.URL.Query().Get("location"))
+	var h []store.HistoryEntry
+	var err error
+	if query := r.URL.Query().Get("q"); query != "" {
+		h, err = s.app.SearchHistoryAtBranch(r.Context(), actorFrom(r.Context()), r.URL.Query().Get("location"), query)
+	} else {
+		h, err = s.app.HistoryAtBranch(r.Context(), actorFrom(r.Context()), r.URL.Query().Get("location"))
+	}
 	if err != nil {
 		writeError(w, r, err)
 		return
@@ -142,4 +149,13 @@ func (s *server) clientDirectory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, map[string]any{"clients": items})
+}
+
+func (s *server) adminSearch(w http.ResponseWriter, r *http.Request) {
+	results, err := s.app.AdminSearch(r.Context(), actorFrom(r.Context()), r.URL.Query().Get("q"), r.URL.Query().Get("location"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"results": results})
 }

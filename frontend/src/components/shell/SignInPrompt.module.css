@@ -1,0 +1,60 @@
+.prompt {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: none;
+  min-height: 18rem;
+  margin: 2.5rem auto;
+  padding: clamp(1.5rem, 5vw, 3rem);
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--paper);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: var(--dawn);
+  color: var(--brass-text);
+}
+
+.prompt h2 {
+  max-width: 38ch;
+  font-size: clamp(1.2rem, 2.5vw, 1.55rem);
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -.025em;
+}
+
+.prompt p {
+  max-width: 48ch;
+  color: var(--muted);
+  font-size: .84rem;
+  line-height: 1.65;
+}
+
+.prompt > a {
+  min-height: 2.55rem;
+  padding: .45rem 1.35rem;
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+@media (max-width: 40rem) {
+  .prompt {
+    min-height: 16rem;
+    margin-block: 1.5rem;
+    padding: 1.5rem 1.15rem;
+    border-radius: 1.2rem;
+  }
+
+  .prompt h2 {
+    font-size: 1.2rem;
+  }
+}

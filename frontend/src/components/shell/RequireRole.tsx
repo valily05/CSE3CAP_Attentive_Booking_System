@@ -7,10 +7,11 @@ import type { Role } from "@/lib/types";
 import { useSession } from "./Session";
 
 /** Shows children only to the right role. The API enforces this too; this is for a clear page. */
-export function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
+export function RequireRole({ role, children, guestPrompt }: { role: Role; children: ReactNode; guestPrompt?: ReactNode }) {
   const t = useTranslations();
   const { me, ready } = useSession();
   if (!ready) return <p>{t("common.loading")}</p>;
+  if (!me && guestPrompt) return <>{guestPrompt}</>;
   if (!me)
     return (
       <p>

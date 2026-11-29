@@ -1,3 +1,4 @@
+
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
@@ -5,7 +6,9 @@ import createNextIntlPlugin from "next-intl/plugin";
 const apiURL = process.env.API_URL ?? "http://localhost:8080";
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   poweredByHeader: false,
+  allowedDevOrigins: ["127.0.0.1"],
   async rewrites() {
     // Same origin for the browser, so the HttpOnly session cookie just works.
     return [{ source: "/api/:path*", destination: `${apiURL}/api/:path*` }];

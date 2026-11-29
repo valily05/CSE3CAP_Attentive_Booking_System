@@ -1,7 +1,8 @@
 "use client";
 import { UrgentBadge } from "@/components/urgent/UrgentBadge";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { api, errorCode } from "@/lib/api";
 import {
@@ -49,9 +50,12 @@ function range(list: Booking[], hours: Hours[]): [number, number] {
 export function AdminCalendar({ now = new Date() }: { now?: Date }) {
   const t = useTranslations();
   const locale = useAppLocale();
+  const searchParams = useSearchParams();
+  const requestedDate = searchParams.get("date");
+  const requestedBooking = searchParams.get("booking");
   const { catalog, psychologists } = useDirectory();
-  const [view, setView] = useState<"week" | "day">("week");
-  const [from, setFrom] = useState(() => weekStart(dateKey(now)));
+  const [view, setView] = useState<"week" | "day">(() => requestedDate ? "day" : "week");
+  const [from, setFrom] = useState(() => requestedDate || weekStart(dateKey(now)));
   const [chosenPsych, setPsych] = useState("");
   const branch=useAdminBranch();
   const [place, setPlace] = useState(branchLocation(branch));
@@ -72,6 +76,19 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
   const list = res.data?.bookings ?? null;
   const error = actionError ?? res.error ?? null;
   const selected = list?.find((b) => b.id === selectedId) ?? null;
+
+  useEffect(() => {
+    if (!requestedDate) return;
+    setView("day");
+    setFrom(requestedDate);
+    setSelectedId(null);
+  }, [requestedDate]);
+
+  useEffect(() => {
+    if (!requestedBooking || !list) return;
+    const match = list.find((booking) => booking.id === requestedBooking);
+    if (match) setSelectedId(match.id);
+  }, [requestedBooking, list]);
 
   const act: Act = async (fn) => {
     try {

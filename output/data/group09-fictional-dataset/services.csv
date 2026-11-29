@@ -1,0 +1,4 @@
+﻿category_id,name_id,duration_note,id,name,length_minutes,age_group,active
+c-konseling,,,adult-60,Adult counseling,60,adult,true
+c-konseling,,,child-teen-90,Child & teen counseling,90,child_teen,true
+c-konseling,,,family-couple-120,Family & couple counseling,120,family_couple,true
