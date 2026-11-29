@@ -1,6 +1,6 @@
 # Attentive Care Connect
 
-**Group 09 – Integrated Booking & Client Management Platform** (CSE3CAP).
+**Integrated Booking & Client Management Platform** (CSE3CAP).
 
 Clients find a psychologist, book a session online or in person, and change or cancel it themselves, with no WhatsApp needed. Psychologists set their working hours, and admin staff run every booking from one calendar. Scope: `Scope update (Sorry!).pdf` and `Attentive Appendix - feature details.pdf`, features G09-1 to G09-10.
 
@@ -77,4 +77,4 @@ The visual design is based on attentiveid.com (navy `#14284B`, brass `#D6A74D`, 
 - **Daylight band:** each day is drawn from dawn to dusk, with open times cut into it as lit windows.
 - **Appointment card:** a tear-off stub carrying the booking code.
 
-The search is a sentence the client fills in: *"I'm looking for adult counseling, online, anywhere."*
+
