@@ -10,6 +10,7 @@ import (
 
 	"careconnect/internal/domain/auth"
 	"careconnect/internal/domain/schedule"
+	"careconnect/internal/domain/wib"
 	"careconnect/internal/email"
 	"careconnect/internal/store"
 )
@@ -19,6 +20,97 @@ type UrgentAssignment struct {
 	ServiceID      string    `json:"serviceId"`
 	Channel        string    `json:"channel"`
 	Start          time.Time `json:"start"`
+}
+
+// UrgentSessionEstimate is derived from the same psychologist schedules,
+// time-off blocks, lead time, and live bookings used by the booking flow.
+type UrgentSessionEstimate struct {
+	Start     *time.Time `json:"estimatedSessionAt"`
+	Scheduled bool       `json:"scheduled"`
+	BusyToday bool       `json:"busyToday"`
+	UpdatedAt time.Time  `json:"estimateUpdatedAt"`
+}
+
+// EstimateUrgentSession returns the earliest currently bookable time for an
+// urgent request. In-person estimates are scoped to the requested branch;
+// online estimates use psychologists who offer online sessions.
+func (a *App) EstimateUrgentSession(ctx context.Context, request store.UrgentRequest) (UrgentSessionEstimate, error) {
+	now := a.clock.Now()
+	result := UrgentSessionEstimate{UpdatedAt: now}
+	if request.Workflow.Start != nil {
+		result.Start = request.Workflow.Start
+		result.Scheduled = request.Workflow.AppointmentID != ""
+		return result, nil
+	}
+
+	mode := "online"
+	if request.SessionType == "onsite" {
+		mode = "in_person"
+	}
+	filter := store.PsychologistFilter{Mode: mode}
+	if mode == "in_person" {
+		filter.LocationID = request.LocationID
+	}
+	psychologists, err := a.store.SearchPsychologists(ctx, filter)
+	if err != nil {
+		return result, err
+	}
+	catalog, err := a.store.Catalog(ctx)
+	if err != nil {
+		return result, err
+	}
+	services := make(map[string]store.Service, len(catalog.Services))
+	for _, service := range catalog.Services {
+		services[service.ID] = service
+	}
+
+	from := wib.StartOfDay(now)
+	const estimateDays = 31
+	today := from.Format(time.DateOnly)
+	to := from.AddDate(0, 0, estimateDays)
+	settings, err := a.store.Settings(ctx)
+	if err != nil {
+		return result, err
+	}
+	var potentialToday, openToday int
+	for _, psychologist := range psychologists {
+		shortest := ""
+		for _, serviceID := range psychologist.ServiceIDs {
+			service, ok := services[serviceID]
+			if ok && (shortest == "" || service.LengthMinutes < services[shortest].LengthMinutes) {
+				shortest = serviceID
+			}
+		}
+		if shortest == "" {
+			continue
+		}
+		service := services[shortest]
+		calendar, err := a.store.ScheduleRange(ctx, psychologist.ID, from, to, "")
+		if err != nil {
+			return result, err
+		}
+		hours := filterHours(calendar.Hours, mode, filter.LocationID)
+		for i := 0; i < estimateDays; i++ {
+			day := from.AddDate(0, 0, i)
+			query := schedule.Query{Date: day, Hours: hours, Unavailable: calendar.Unavailable, Booked: calendar.Booked,
+				Length: time.Duration(service.LengthMinutes) * time.Minute, Break: settings.Break, NotBefore: now.Add(settings.MinLead)}
+			openSlots := schedule.OpenSlots(query)
+			if len(openSlots) > 0 && (result.Start == nil || openSlots[0].Start.Before(*result.Start)) {
+				start := openSlots[0].Start
+				result.Start = &start
+			}
+			if day.Format(time.DateOnly) == today {
+				potentialQuery := query
+				potentialQuery.Booked = nil
+				potentialToday += len(schedule.OpenSlots(potentialQuery))
+				openToday += len(openSlots)
+			}
+		}
+	}
+	// A warning appears when at least three session openings exist today and
+	// 25% or fewer remain. A day with no scheduled hours is not called busy.
+	result.BusyToday = potentialToday >= 3 && openToday*4 <= potentialToday
+	return result, nil
 }
 
 func (a *App) UrgentDetail(ctx context.Context, act Actor, code string) (store.UrgentRequest, error) {

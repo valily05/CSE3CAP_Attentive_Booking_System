@@ -5,15 +5,22 @@
 .heading h1 { font-size: clamp(1.7rem, 3.7vw, 2.65rem); line-height: 1.2; letter-spacing: -.035em; }
 .heading p { max-width: 47rem; color: #e0e8f5; line-height: 1.65; }
 .seal { display: grid; place-items: center; width: 3.75rem; height: 3.75rem; border-radius: 50%; background: linear-gradient(135deg,#ffb051,#f47b16); color: #fff; box-shadow: 0 8px 24px #0002; }
-.pass { display: grid; grid-template-columns: minmax(13rem,.6fr) minmax(0,1.4fr); border-radius: 1.75rem; box-shadow: 0 20px 45px #00132955; margin: 0 auto; width: min(100%,72rem); }
-.ticket { overflow: hidden; position: relative; display: grid; align-content: center; justify-items: center; gap: 1.25rem; background: linear-gradient(135deg,#ffb354,#f47c20 70%,#ffc97c); padding: 1.8rem; border-radius: 1.75rem; }
-.ticket::before { content: ''; position: absolute; width: 16rem; height: 16rem; border: 2.5rem solid #fff2; border-radius: 50%; bottom: -12rem; left: -4rem; pointer-events: none; }
+.pass { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(13rem,30%) minmax(0,1fr); border: 1px solid var(--line); border-radius: 1.5rem; background: var(--paper); box-shadow: 0 20px 45px #00132955; margin: 0 auto; width: min(100%,72rem); }
+.ticket { overflow: hidden; position: relative; display: grid; align-content: center; justify-items: center; gap: 1.25rem; background: linear-gradient(135deg,#ffb354,#f47c20 70%,#ffc97c); padding: 1.8rem; border-radius: 1.5rem 0 0 1.5rem; }
 .ticket h2 { font-size: 1.65rem; line-height: 1.15; text-transform: uppercase; max-width: 8ch; justify-self: start; }
-.qr { width: 11rem; height: auto; max-width: 100%; background: white; border-radius: 1rem; position: relative; }
-.details { background: #fcf3e9; color: #112a50; padding: clamp(1.25rem,3vw,2.25rem); border-radius: 1.75rem; min-width: 0; color-scheme: light; }
-.codeRow { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #dcd0c2; }
+.qr { width: 11rem; height: auto; max-width: 100%; padding: .7rem; background: white; border-radius: 1rem; position: relative; box-shadow: 0 8px 22px #14284b20; }
+.details { position: relative; background: var(--paper); color: var(--ink); padding: clamp(1.25rem,3vw,2.25rem); border-radius: 0 1.5rem 1.5rem 0; min-width: 0; color-scheme: inherit; }
+.details::before { content: ''; position: absolute; left: 0; top: 1.25rem; bottom: 1.25rem; border-left: 2px dashed var(--line-strong); pointer-events: none; }
+.codeRow { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #dcd0c2; }
 .codeRow p { font-size: .8rem; text-transform: uppercase; font-weight: 700; }
 .code { display: block; font-size: clamp(2rem,4vw,3rem); font-weight: 800; line-height: 1.2; letter-spacing: -.025em; }
+.codeCopyWrap { position: relative; display: flex; align-items: center; gap: .55rem; }
+.copyIcon { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border: 1px solid var(--line-strong); border-radius: .7rem; background: var(--mist); color: var(--ink); cursor: pointer; transition: background .16s ease,border-color .16s ease,transform .16s ease; }
+.copyIcon:hover { background: var(--dawn); border-color: var(--brass); transform: translateY(-1px); }
+.copyIcon:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+.copyToast { position: absolute; z-index: 4; left: 50%; bottom: calc(100% + .55rem); display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .7rem; border-radius: .65rem; background: var(--board); color: var(--board-text); box-shadow: var(--shadow-card); font-size: .72rem; font-weight: 650; line-height: 1.2; white-space: nowrap; transform: translateX(-50%); animation: copyToastIn .16s ease-out; }
+.copyToast::after { content: ''; position: absolute; top: 100%; left: 50%; border: 6px solid transparent; border-top-color: var(--board); transform: translateX(-50%); }
+@keyframes copyToastIn { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
 .badge { display: inline-flex; align-items: center; gap: .3rem; border-radius: 2rem; padding: .4rem .75rem; background: #f98019; color: #fff; font-weight: 700; font-size: .85rem; }
 .facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 0; }
 .facts > div { display: flex; gap: .7rem; padding: .9rem .5rem .9rem 0; border-bottom: 1px solid #e2d8cb; min-width: 0; }
@@ -48,7 +55,7 @@
 .arrivalStatus svg { flex: 0 0 auto; color: #87e1b2; }
 .arrivalStatus p { margin-top: .3rem; color: #d4eae2; font-size: .8rem; }
 .disclaimer { color: #dbe5f2; font-size: .8rem; margin-top: 1rem; }
-.actions { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .8rem; }
+.actions { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: .8rem; }
 .action { display: flex; align-items: center; justify-content: center; gap: .65rem; min-height: 4.5rem; padding: 1rem; border: 1px solid #d0dceb; border-radius: 1.1rem; background: transparent; color: #fffaf5; text-decoration: none; font-size: .9rem; font-weight: 650; text-align: left; }
 .action:first-child { background: linear-gradient(120deg,#ffad4a,#f47d1b); border-color: #ffba72; color: #10284b; }
 .action:hover { box-shadow: 0 0 0 2px #ffad4a80; }
@@ -57,7 +64,7 @@
 .notice { padding: 1rem; border-radius: 1rem; background: #224c6c; }
 .error { padding: 1rem; border-radius: 1rem; color: #ffe1df; background: #633340; }
 .location { color: #dbe5f2; display: grid; gap: .5rem; }
-@media (max-width: 45rem) { .pass { grid-template-columns: minmax(0,1fr); } .ticket { grid-template-columns: minmax(0,1fr) auto; padding: 1.25rem; border-radius: 1.5rem 1.5rem 0 0; } .ticket h2 { font-size: 1.3rem; } .qr { width: 9rem; } .details { border-radius: 0 0 1.5rem 1.5rem; } .steps { grid-template-columns: minmax(0,1fr); gap: 1rem; } .step { display: grid; grid-template-columns: .85fr 1.15fr; text-align: left; } .art { height: 100%; aspect-ratio: auto; background-size: 300% 100%; } .stepText { align-self: center; padding: 1.25rem 1rem; } .stepNumber { width: 1.65rem; height: 1.65rem; font-size: .8rem; top: .4rem; left: .4rem; } .actions { grid-template-columns: repeat(2,minmax(0,1fr)); } .hint { border-radius: 1rem; } }
+@media (max-width: 45rem) { .pass { grid-template-columns: minmax(0,1fr); } .pass::before, .pass::after, .details::before { display: none; } .ticket { grid-template-columns: minmax(0,1fr) auto; padding: 1.25rem; border-radius: 1.5rem 1.5rem 0 0; } .ticket h2 { font-size: 1.3rem; } .qr { width: 9rem; } .details { border-radius: 0 0 1.5rem 1.5rem; } .steps { grid-template-columns: minmax(0,1fr); gap: 1rem; } .step { display: grid; grid-template-columns: .85fr 1.15fr; text-align: left; } .art { height: 100%; aspect-ratio: auto; background-size: 300% 100%; } .stepText { align-self: center; padding: 1.25rem 1rem; } .stepNumber { width: 1.65rem; height: 1.65rem; font-size: .8rem; top: .4rem; left: .4rem; } .actions { grid-template-columns: repeat(2,minmax(0,1fr)); } .hint { border-radius: 1rem; } }
 @media (max-width: 24rem) { .facts { grid-template-columns: minmax(0,1fr); } .codeRow { align-items: flex-start; gap: .5rem; } .badge { font-size: .7rem; padding: .35rem .5rem; } .arrivalChoices { grid-template-columns: minmax(0,1fr); } .action { padding: .75rem; font-size: .8rem; gap: .4rem; } }
 
 /* Follow the existing browser/theme-toggle preference throughout the pass. */
@@ -65,7 +72,7 @@
 .heading p, .visit > p, .etaHeading p, .disclaimer, .location, .footer { color: var(--muted); }
 .seal, .ticket, .action:first-child { background: linear-gradient(135deg,#e8c783,#d6a74d); color: #14284b; }
 .pass { box-shadow: var(--shadow-card); }
-.details { background: var(--paper); color: var(--ink); color-scheme: inherit; border: 1px solid var(--line); }
+.details { background: var(--paper); color: var(--ink); color-scheme: inherit; border: 0; }
 .codeRow, .facts > div { border-color: var(--line); }
 .badge, .stepNumber { background: #d6a74d; color: #14284b; }
 .hint { background: var(--mist); color: var(--ink); }
@@ -81,7 +88,7 @@
 .notice { background: var(--mist); color: var(--ink); }
 .error { background: light-dark(#fbe6e8,#633340); color: light-dark(#852b39,#ffe1df); }
 .step { isolation: isolate; display: grid; grid-template-columns: minmax(0,1fr); background: var(--mist); }
-.art { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; z-index: -1; background-size: 300% 100%; background-image: url('/brand/visit-steps-attentive.png'); }
+.art { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; z-index: -1; background-size: 300% 100%; background-image: url('/brand/visit-steps-attentive-v2.png'); }
 .step::before { content: ''; display: block; aspect-ratio: 1.65; }
 .stepText { position: relative; isolation: isolate; text-align: center; padding: 1.1rem; color: var(--ink); background: light-dark(#fffaf1b3,#10213bd4); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid light-dark(#ffffff80,#60718b66); }
 .step p { color: light-dark(#34465e,#d3deed); }
@@ -89,3 +96,1109 @@
 .step:nth-child(2) .art { background-color: #e7d9bf; }
 .step:nth-child(3) .art { background-color: #cbd5de; }
 @media (max-width: 45rem) { .step { grid-template-columns: minmax(0,1fr); } .step::before { aspect-ratio: 1.8; } .stepText { text-align: left; } .art { background-size: 300% 100%; } }
+.action.whatsappAction { background: #168f5b; border-color: #168f5b; color: #fff; }
+
+.estimate { display: grid; gap: .85rem; }
+.estimate .etaHeading { margin: 0; }
+.estimateTime { color: var(--ink) !important; font-size: clamp(1rem,2vw,1.2rem) !important; font-weight: 750; }
+.busyWarning { display: flex; align-items: flex-start; gap: .55rem; margin: 0; padding: .85rem 1rem; border: 1px solid light-dark(#e8cf91,#77602e); border-radius: .9rem; background: light-dark(#fff8e7,#342b18); color: light-dark(#70531a,#f2d893); font-size: .9rem; line-height: 1.5; }
+.busyWarning svg { flex: 0 0 auto; margin-top: .1rem; }
+.mapPanel { display: grid; gap: 1rem; }
+.mapHeading { display: flex; align-items: flex-start; gap: .75rem; }
+.mapHeading > svg { flex: 0 0 auto; margin-top: .2rem; color: var(--brass-text); }
+.mapHeading h2 { margin: 0; font-size: 1.2rem; }
+.mapHeading p { margin-top: .3rem; color: var(--muted); line-height: 1.55; }
+.map { display: block; width: 100%; height: clamp(15rem,35vw,25rem); border: 1px solid var(--line); border-radius: 1.1rem; background: var(--mist); }
+.waitConfirmation { margin: 0; color: var(--muted); font-size: .9rem; }
+.mapLink { justify-self: start; display: inline-flex; align-items: center; gap: .5rem; color: var(--ink); font-weight: 650; text-decoration-color: var(--brass-text); text-underline-offset: .2em; }
+.mapLink:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; border-radius: .2rem; }
+
+/* Put the confirmation action where guests will see it immediately. */
+.confirmActions { display: grid; gap: .65rem; width: min(100%,72rem); margin: -.6rem auto 0; }
+.confirmHint { display: flex; align-items: center; gap: .55rem; margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.confirmHint svg { flex: 0 0 auto; color: var(--brass-text); }
+.confirmActions .actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.confirmActions .action { min-height: 3.5rem; border-radius: .9rem; }
+
+/* Make the request state a clear ticket status, not another metadata row. */
+.statusDot { width: .75rem; height: .75rem; flex: 0 0 auto; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 .25rem color-mix(in srgb,currentColor 18%,transparent); }
+
+/* Ticket cut-outs and the navy/gold palette now follow the supplied reference. */
+.pass::before, .pass::after { content: ''; position: absolute; z-index: 3; left: 30%; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--surface); pointer-events: none; }
+.pass::before { top: -.62rem; }
+.pass::after { bottom: -.62rem; }
+.ticket { background: linear-gradient(145deg,#0d2143 0%,#16345c 58%,#1d426c 100%); }
+.ticket::after { top: auto; right: 0; bottom: 0; left: 0; width: auto; height: .38rem; background: linear-gradient(90deg,#96702a,#d7b35c 50%,#96702a); clip-path: none; opacity: 1; }
+.ticket h2 { max-width: 9ch; }
+.pass { border-radius: 1.6rem; }
+.pass { background: linear-gradient(120deg,#102347 0%,#17345c 58%,#1b3d67 100%); border-color: #344e72; color: #f8f5ee; }
+.details { background: transparent; color: #f8f5ee; }
+.details::before { border-left-color: #c7a24d; }
+.codeRow { border-color: #ffffff38; }
+.codeRow > div > p { color: #dbe5f1; }
+.facts > div { border-color: #ffffff2d; }
+.facts svg { color: #d6b45e; }
+.facts dt { color: #c7d4e5; }
+.facts dd { color: #f8f5ee; }
+.copyIcon { background: #f1e7d2; border-color: #c5a354; color: #14284b; }
+.copyIcon:hover { background: #fff8e9; border-color: #e3c26a; }
+
+/* Step illustrations match the reference's navy cards and warm highlights. */
+.visit { background: linear-gradient(145deg,#10264a,#19375f); border-color: #334e73; color: #f8f5ee; }
+.visit > p { color: #d6e0ec; }
+.step { background: #152f54; border-color: #3b5578; box-shadow: 0 10px 24px #06162c36; }
+.step:hover { box-shadow: 0 14px 28px #06162c66; }
+.stepText { background: #152f54; color: #f8f5ee; }
+.step h3 { color: #f8f5ee; }
+.step p { color: #d3dfed; }
+.stepNumber { background: #e57c1d; color: #fffaf2; border-color: #152f54; box-shadow: 0 3px 12px #05152b77; }
+.art { border-color: #334e73; }
+.onsiteArt { background-image: url('/brand/urgent-onsite-steps-v3.png'); }
+.onlineArt { background-image: url('/brand/urgent-online-steps-v3.png'); }
+
+@media (max-width: 45rem) {
+  .pass::before, .pass::after { display: none; }
+  .confirmActions { margin-top: 0; }
+  .confirmActions .actions { grid-template-columns: minmax(0,1fr); }
+  .details { border-radius: 0 0 1.6rem 1.6rem; }
+}
+
+/* Minimal boarding-pass finish: Attentive navy and brass, with the QR as the only code. */
+.ticket {
+  color: #f7f4ec;
+  background: linear-gradient(135deg,#14284b 0%,#1c3155 100%);
+}
+.ticket::before { content: none; }
+.ticket::after { content: ''; position: absolute; top: 0; right: 0; width: 4rem; height: 4rem; background: #d6a74d; clip-path: polygon(25% 0,100% 0,100% 100%); opacity: .9; pointer-events: none; }
+.ticket h2, .ticket .qr { z-index: 1; }
+.ticket h2 { color: #f7f4ec; }
+.qr { border: 1px solid #ffffffa8; }
+.pass { box-shadow: 0 12px 28px light-dark(#14284b12,#00000028); }
+.details::before { border-left-color: var(--line-strong); }
+
+/* The source art is a three-panel square illustration; show each panel without stretching it. */
+.steps { gap: 1rem; align-items: stretch; }
+.step { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr; border: 1px solid var(--line); border-radius: 1.15rem; background: var(--paper); box-shadow: var(--shadow-card); transition: transform .18s ease,box-shadow .18s ease; }
+.step:hover { transform: translateY(-3px); box-shadow: 0 14px 28px #14284b1c; }
+.step::before { display: none; }
+.art { position: relative; inset: auto; width: 100%; height: auto; aspect-ratio: 1; z-index: auto; background-size: 300% 100%; border-bottom: 1px solid var(--line); }
+.stepNumber { z-index: 1; top: .75rem; left: .75rem; width: 2.15rem; height: 2.15rem; border: 2px solid var(--paper); background: var(--board); color: var(--board-text); box-shadow: 0 3px 12px #14284b35; }
+.stepText { padding: 1.1rem 1.15rem 1.25rem; color: var(--ink); background: var(--paper); text-align: left; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.step h3 { font-size: .98rem; line-height: 1.35; }
+.step p { color: var(--muted); line-height: 1.6; }
+@media (max-width: 45rem) {
+  .step { grid-template-columns: minmax(6rem,34%) minmax(0,1fr); grid-template-rows: minmax(0,1fr); min-height: 9rem; }
+  .art { width: 100%; height: auto; aspect-ratio: 1; align-self: center; border-bottom: 0; border-right: 1px solid var(--line); }
+  .stepText { align-self: stretch; padding: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .step { transition: none; } .step:hover { transform: none; } }
+
+/* Compact code explanation opened from the pass title. */
+.ticketTitle { display: flex; align-items: center; gap: .5rem; justify-self: start; position: relative; }
+.ticketTitle h2 { margin: 0; }
+
+/* A calmer estimate card with the day and session time clearly separated. */
+.estimate { display: grid; gap: .65rem; padding: clamp(1rem,2.4vw,1.5rem); border-radius: 1.25rem; background: linear-gradient(135deg,var(--paper),var(--mist)); }
+.estimateHeader { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.estimateIcon { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; flex: 0 0 auto; border: 1px solid var(--line); border-radius: .85rem; background: var(--dawn); color: var(--brass-text); }
+.estimateHeading { display: grid; gap: .12rem; min-width: 0; }
+.estimateEyebrow { color: var(--brass-text); font-size: .65rem; font-weight: 750; letter-spacing: .12em; }
+.estimateHeading h2 { font-size: 1.05rem; line-height: 1.3; letter-spacing: -.015em; }
+.estimateCurrent { margin-left: auto; padding: .35rem .6rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: .68rem; font-weight: 650; white-space: nowrap; }
+.estimateValue { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .75rem 0 .25rem; border-top: 1px solid var(--line); }
+.estimateDate { color: var(--ink); font-size: clamp(1.05rem,2vw,1.25rem); font-weight: 700; line-height: 1.35; }
+.estimateClock { color: var(--ink); font-size: clamp(1.45rem,2.8vw,1.85rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.15; white-space: nowrap; }
+.estimateClock span { color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .04em; }
+.estimatePending { margin: 0; color: var(--ink); font-size: .95rem; font-weight: 650; line-height: 1.5; }
+.estimateBasis { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+
+/* Branch card keeps the map compact and its address easy to scan. */
+.mapPanel { display: grid; gap: .7rem; padding: clamp(1rem,2vw,1.35rem); border-radius: 1.2rem; box-shadow: none; }
+.mapHeading { display: flex; align-items: center; gap: .7rem; }
+.mapIcon { display: grid; place-items: center; width: 2.35rem; height: 2.35rem; flex: 0 0 auto; border: 1px solid var(--line); border-radius: .75rem; background: var(--mist); color: var(--brass-text); }
+.locationEyebrow { color: var(--muted); font-size: .65rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.mapHeading h2 { margin: .1rem 0 0; color: var(--ink); font-size: 1rem; line-height: 1.35; }
+.mapHeading p { margin: .18rem 0 0; color: var(--muted); font-size: .78rem; line-height: 1.45; }
+.map { height: clamp(12rem,24vw,18rem); border-radius: .9rem; }
+.waitConfirmation { display: flex; align-items: center; gap: .5rem; padding: .6rem .75rem; border-radius: .75rem; background: var(--mist); font-size: .8rem; line-height: 1.45; }
+.waitConfirmation svg { flex: 0 0 auto; color: var(--brass-text); }
+.mapLink { font-size: .84rem; }
+
+@media (max-width: 45rem) {
+  .estimateValue { align-items: flex-start; flex-direction: column; gap: .2rem; }
+  .estimateCurrent { padding: .3rem .45rem; font-size: .62rem; }
+  .mapHeading { align-items: flex-start; }
+  .mapIcon { margin-top: .1rem; }
+}
+
+/* Keep the pass seam aligned with its grid column and use a richer navy gradient. */
+.pass::before, .pass::after { left: clamp(13rem,30%,21.6rem); }
+.pass { background: linear-gradient(118deg,#102347 0%,#183762 54%,#244c79 100%); }
+.ticket { background: linear-gradient(138deg,#0b1d3d 0%,#15345e 48%,#285486 100%); }
+.ticket::after { content: none; }
+
+/* The current request status sits just below the pass, with its dot centered. */
+/* Light mode uses Attentive navy headings; dark mode keeps accessible contrast. */
+.visit { background: var(--paper); border-color: var(--line-strong); color: var(--ink); }
+.visit > p { color: var(--muted); }
+.step { background: var(--paper); }
+.stepNumber { top: .75rem; left: .8rem; }
+.step h3 { color: light-dark(#14284b,#f8f5ee); }
+.step p { color: var(--muted); }
+.waitConfirmation { margin: -.8rem 0 0; }
+.onsiteArt { background-image: url('/brand/urgent-onsite-steps-v5.png'); }
+
+/* Confirmation pages get the same soft, sectioned rhythm as the booking flow. */
+.page {
+  width: min(100%,84rem);
+  box-sizing: border-box;
+  gap: clamp(1.25rem,2.4vw,1.8rem);
+  padding: 1rem clamp(1rem,3vw,2.25rem) 3rem;
+  background: var(--surface);
+}
+:global(body):has(.page) { background: var(--surface); }
+.back { color: var(--ink); }
+.heading { margin-top: clamp(1rem,3vw,2rem); margin-bottom: .2rem; }
+.heading p { color: var(--muted); }
+.seal { background: linear-gradient(135deg,#f3d58e,#d6a74d); color: #142c52; box-shadow: 0 10px 28px light-dark(#142c521c,#00000033); }
+.seal[data-state="confirmed"], .seal[data-state="completed"] { background: linear-gradient(135deg,#cce7d4,#55956b); color: #133d2b; }
+.seal[data-state="inSession"] { background: linear-gradient(135deg,#d8e6f6,#7e9ec4); color: #142c52; }
+.seal[data-state="cancelled"] { background: linear-gradient(135deg,#f1d2d2,#c76c73); color: #641d2b; }
+
+.confirmActions { margin: 0 auto; padding: clamp(1rem,2vw,1.4rem); border: 1px solid var(--line); border-radius: 1.25rem; background: linear-gradient(120deg,var(--paper),light-dark(#f6f0e3,#172a46)); box-shadow: var(--shadow-card); }
+.estimate { background: linear-gradient(120deg,light-dark(#fffdf8,#142743),light-dark(#f3ead8,#1b3150)); }
+.mapPanel { background: linear-gradient(120deg,light-dark(#f1f4f8,#142743),light-dark(#fffdf8,#1b3150)); box-shadow: var(--shadow-card); }
+.visit { background: linear-gradient(125deg,light-dark(#f4eee1,#142743),light-dark(#edf2f8,#1b3150)); }
+
+@media (max-width: 42rem) {
+  .page { padding-inline: 1rem; }
+}
+
+.notice { display: flex; align-items: flex-start; gap: .55rem; padding: .7rem .85rem; border: 1px solid var(--line); border-radius: .85rem; background: #fefaf6; color: var(--ink); font-size: .78rem; line-height: 1.5; }
+.notice svg { flex: 0 0 auto; margin-top: .08rem; color: var(--brass-text); }
+
+/* Simple status rail, without a heading card. */
+.progressSteps { position: relative; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 0; width: min(100%,72rem); list-style: none; padding: 0; margin: 0 auto .2rem; }
+.progressStep { position: relative; z-index: 0; display: grid; justify-items: center; align-content: start; gap: .5rem; min-width: 0; padding: 0 .35rem; text-align: center; }
+.progressStep:not(:last-child)::after { content: ''; position: absolute; z-index: -1; top: 1.2rem; left: calc(50% + 1.2rem); width: calc(100% - 2.4rem); height: 2px; background: var(--line-strong); }
+.progressStep[data-state="complete"]::after { background: linear-gradient(90deg,#d6a74d,#b58a38); }
+.progressIcon { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--paper); color: var(--muted); }
+.progressStep[data-state="current"] .progressIcon { border-color: #d6a74d; background: linear-gradient(145deg,#f3d58e,#d6a74d); color: #142c52; box-shadow: 0 0 0 .2rem #d6a74d2b; }
+.progressStep[data-state="complete"] .progressIcon { border-color: #c9ab6a; background: light-dark(#f8f0df,#27344a); color: var(--brass-text); }
+.progressText { max-width: 14rem; }
+.progressText strong { display: block; color: var(--ink); font-size: .8rem; line-height: 1.35; }
+.progressStep[data-state="current"] .progressText strong { color: #142c52; }
+.progressText p { margin-top: .18rem; color: var(--muted); font-size: .69rem; line-height: 1.45; }
+
+/* Rounded two-part pass, with a clean divider and the reference's information layout. */
+.pass { grid-template-columns: minmax(13rem,30%) minmax(0,1fr); overflow: hidden; border: 1px solid var(--line); border-radius: 1.8rem; background: light-dark(rgb(255 255 255 / .82),rgb(15 28 54 / .92)); color: var(--ink); box-shadow: 0 14px 34px light-dark(#142c5212,#00000030); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.pass::before, .pass::after { content: none; }
+.ticket { justify-items: center; gap: 1.05rem; padding: clamp(1.25rem,3vw,2rem); border-radius: 1.8rem 0 0 1.8rem; background: light-dark(rgb(255 253 249 / .62),rgb(21 38 65 / .55)); color: var(--ink); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.ticket::after { content: none; }
+.ticket h2 { justify-self: start; color: var(--ink); font-size: clamp(1.35rem,2vw,1.7rem); }
+.qr { width: min(11rem,100%); border: 1px solid var(--line); box-shadow: 0 8px 22px #14284b12; }
+.details { border-radius: 0 1.8rem 1.8rem 0; background: transparent; color: var(--ink); }
+.details::before { border-left: 1px solid var(--line); border-left-style: solid; }
+.codeRow { border-color: var(--line); }
+.codeRow > div > p { color: var(--muted); }
+.badge { background: #e0b34f; color: #142c52; }
+.facts { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.facts > div { padding-inline: .7rem; border-color: var(--line); }
+.facts > div:nth-child(1), .facts > div:nth-child(2) { border-right: 1px solid var(--line); }
+.facts > div:nth-child(3) { border-bottom: 1px solid var(--line); }
+.facts > div:last-child { grid-column: 1/-1; border: 0; }
+.facts svg { color: var(--brass-text); }
+.facts dt { color: var(--muted); }
+.facts dd { color: var(--ink); }
+
+@media (max-width: 45rem) {
+  .progressSteps { gap: .2rem; }
+  .progressStep { padding-inline: .1rem; }
+  .progressText p { font-size: .65rem; }
+  .pass { grid-template-columns: minmax(0,1fr); }
+  .ticket { grid-template-columns: minmax(0,1fr) auto; justify-items: start; align-content: center; padding: 1.25rem; border-radius: 1.8rem 1.8rem 0 0; }
+  .ticket h2 { grid-column: 1; grid-row: 1; font-size: 1.25rem; }
+  .ticket .qr { grid-column: 2; grid-row: 1 / span 2; width: 8rem; }
+  .details { border-radius: 0 0 1.8rem 1.8rem; }
+  .details::before { display: none; }
+  .facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .facts > div:nth-child(2) { border-right: 0; }
+  .facts > div:nth-child(3) { border-bottom: 0; }
+}
+@media (max-width: 28rem) {
+  .progressStep { gap: .35rem; }
+  .progressIcon { width: 2.1rem; height: 2.1rem; }
+  .progressStep:not(:last-child)::after { top: 1.05rem; left: calc(50% + 1.05rem); width: calc(100% - 2.1rem); }
+  .progressText strong { font-size: .7rem; }
+  .progressText p { display: none; }
+  .facts { grid-template-columns: minmax(0,1fr); }
+  .facts > div, .facts > div:nth-child(1), .facts > div:nth-child(2) { border-right: 0; }
+}
+.onsiteArt { background-image: url('/brand/urgent-onsite-steps-v6.png'); }
+.facts > div:last-child > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: .4rem; }
+.facts > div:last-child dt { margin: 0; }
+.facts > div:last-child dd { display: inline; }
+.onsiteArt { background-image: url('/brand/urgent-onsite-steps-v7.png'); }
+.onlineArt { background-image: url('/brand/urgent-online-steps-v4.png'); }
+
+/* Keep the three onsite scenes inside their cards; the source panels are not equal-width. */
+.onsiteArt { background-size: auto 114%; background-position: 0 center; }
+.steps > .step:nth-child(2) .onsiteArt { background-position: 47.5% center; }
+.steps > .step:nth-child(3) .onsiteArt { background-position: 95.3% center; }
+
+/* Balance the pass and its session details on wide screens. */
+.confirmationGrid {
+  display: grid;
+  grid-template-columns: minmax(0,1.68fr) minmax(19rem,1fr);
+  align-items: start;
+  gap: clamp(1rem,2vw,1.5rem);
+  min-width: 0;
+}
+.passColumn, .sessionColumn { display: grid; align-content: start; gap: 1rem; min-width: 0; }
+.pass { width: 100%; max-width: none; margin: 0; }
+.confirmActions { width: 100%; margin: 0; border-color: var(--line); background: var(--paper); }
+
+/* Use theme tokens for every surface and label that appears in this page. */
+.notice { border-color: var(--line); background: var(--mist); color: var(--ink); }
+.progressText strong, .progressStep[data-state="current"] .progressText strong { color: var(--ink); }
+.visit > p, .step p, .stepText { color: var(--muted); }
+.step { border-color: var(--line); background: var(--paper); }
+.stepText { background: var(--paper); }
+.step h3 { color: var(--ink); }
+
+@media (max-width: 68rem) {
+  .confirmationGrid { grid-template-columns: minmax(0,1fr); }
+  .sessionColumn { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .confirmationGrid[data-session-type="online"] .sessionColumn { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 45rem) {
+  .sessionColumn { grid-template-columns: minmax(0,1fr); }
+}
+
+/* Final finish for the booking pass and its metadata rows. */
+.pass { background: light-dark(#fff,#0f1c36); }
+.ticket { background: transparent; }
+.details { background: transparent; }
+.visit { background: var(--paper); border-color: var(--line); }
+.waitConfirmation { padding: .5rem .65rem; font-size: .72rem; line-height: 1.4; }
+.facts > div:last-child { align-items: center; }
+.facts > div:last-child svg { align-self: center; margin-top: 0; }
+.facts > div:last-child > div { display: flex; align-items: center; flex-wrap: wrap; gap: .15rem .4rem; min-width: 0; }
+.facts > div:last-child dt { margin: 0; line-height: 1.4; }
+.facts > div:last-child dd { display: inline; line-height: 1.4; }
+
+.code {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  padding: .08em .28em;
+  border: 1px solid #9c701c;
+  border-radius: .58rem;
+  background: linear-gradient(125deg,#986913 0%,#bd8a24 28%,#d8ad48 52%,#b27d1d 76%,#8f6416 100%);
+  color: #14284b;
+  text-shadow: 0 1px 0 #ffffff70;
+  box-shadow: inset 0 1px 0 #fff8,0 4px 10px #14284b26;
+}
+.code > span { position: relative; z-index: 1; }
+.code::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -45% auto -45% -50%;
+  width: 34%;
+  background: linear-gradient(105deg,transparent,#fff9,transparent);
+  transform: translateX(-160%) skewX(-22deg);
+  animation: bookingCodeShine 4.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes bookingCodeShine {
+  0%,35% { transform: translateX(-160%) skewX(-22deg); }
+  70%,100% { transform: translateX(480%) skewX(-22deg); }
+}
+@media (prefers-reduced-motion: reduce) { .code::after { animation: none; } }
+
+/* Match the reference image's photo-and-steps composition and generous spacing. */
+.page { gap: clamp(1.7rem,3vw,2.5rem); }
+.back { min-height: 2.25rem; gap: .45rem; font-size: .78rem; }
+.heading { margin-top: clamp(2.5rem,6vw,4.25rem); margin-bottom: .75rem; }
+.confirmationGrid { gap: clamp(1.25rem,2.4vw,1.9rem); margin-bottom: .35rem; }
+.visit { gap: .9rem; padding: clamp(1.4rem,3vw,2.4rem); background: var(--paper); }
+.visit > p { max-width: 48rem; margin: 0 auto; line-height: 1.65; }
+.visitLayout {
+  display: grid;
+  grid-template-columns: minmax(0,.95fr) minmax(0,1.05fr);
+  align-items: stretch;
+  gap: clamp(1rem,2.2vw,1.75rem);
+  margin-top: .65rem;
+  text-align: left;
+}
+.visitPhoto {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 31rem;
+  max-height: 38rem;
+  aspect-ratio: .92;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--mist);
+  box-shadow: var(--shadow-card);
+}
+.visitPhoto::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 25% 0 0;
+  background: linear-gradient(180deg,transparent 10%,rgba(12,29,55,.62) 100%);
+  pointer-events: none;
+}
+.visitPhotoImage { object-fit: cover; object-position: center; }
+.visitPhotoCaption {
+  position: absolute;
+  z-index: 1;
+  inset: auto 1rem 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: .95rem;
+  background: linear-gradient(115deg,rgba(13,31,58,.9),rgba(13,31,58,.72));
+  color: #fffaf2;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.visitPhotoCaption strong { display: block; font-size: 1.05rem; line-height: 1.4; }
+.visitPhotoCaption p { margin: .3rem 0 0; color: #f1eee8; font-size: .84rem; line-height: 1.55; }
+.stepsPanel {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: clamp(1.2rem,2.6vw,2rem);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--mist);
+}
+.stepsPanelHeading h3 { color: var(--ink); font-size: clamp(1.3rem,2.3vw,1.75rem); line-height: 1.25; letter-spacing: -.025em; }
+.steps { grid-template-columns: minmax(0,1fr); gap: .85rem; margin: 0; }
+.step {
+  display: grid;
+  grid-template-columns: 2.65rem minmax(0,1fr);
+  align-items: start;
+  gap: .9rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: .95rem;
+  background: var(--paper);
+  box-shadow: 0 5px 14px light-dark(#14284b0c,#00000020);
+  transition: none;
+}
+.step:hover { transform: none; box-shadow: 0 5px 14px light-dark(#14284b0c,#00000020); }
+.stepNumber { position: static; width: 2.45rem; height: 2.45rem; border: 0; border-radius: .65rem; background: var(--board); color: var(--board-text); box-shadow: none; font-size: 1rem; }
+.stepText { padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; }
+.stepText h4 { margin: .05rem 0 .3rem; color: var(--ink); font-size: .98rem; line-height: 1.4; }
+.stepText p { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.55; }
+
+/* Use the same gold and moving glare as the My Bookings ticket reference. */
+.code { border-color: #bd903b; background: #d6a74d; color: #142c52; text-shadow: none; box-shadow: none; }
+.code::after { content: none; }
+.code > .codeGlare {
+  position: absolute;
+  z-index: 2;
+  inset: -30% auto -30% -65%;
+  width: 35%;
+  background: linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);
+  transform: skewX(-18deg);
+  pointer-events: none;
+  animation: bookingCodeGlare 7s ease-in-out infinite;
+}
+@keyframes bookingCodeGlare { 0%,65% { left:-65%; } 85%,100% { left:140%; } }
+
+@media (max-width: 56rem) {
+  .visitLayout { grid-template-columns: minmax(0,1fr); }
+  .visitPhoto { min-height: 24rem; max-height: 32rem; aspect-ratio: 1.45; }
+}
+@media (max-width: 45rem) {
+  .page { gap: 1.55rem; }
+  .heading { margin-top: 2rem; }
+  .visit { padding: 1.15rem; }
+  .visitPhoto { min-height: 19rem; aspect-ratio: 1.1; }
+  .visitPhotoCaption { inset: auto .75rem .75rem; padding: .85rem; }
+  .stepsPanel { padding: 1rem; }
+  .step { grid-template-columns: 2.2rem minmax(0,1fr); gap: .7rem; padding: .85rem; }
+  .stepNumber { width: 2.1rem; height: 2.1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .code > .codeGlare { animation: none; display: none; } }
+
+/* Give the confirmation page one clear order: status, pass, session details, visit steps. */
+.page { gap: clamp(1.5rem,2.8vw,2.25rem); }
+.heading { margin-top: clamp(2rem,4vw,3rem); margin-bottom: .35rem; }
+.heading h1 { max-width: 18ch; font-size: clamp(1.7rem,3.4vw,2.45rem); }
+.heading p { max-width: 42rem; }
+.progressSteps {
+  width: 100%;
+  margin: 0;
+  padding: 1.15rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: 1.15rem;
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+}
+.progressStep { padding-inline: .6rem; }
+.progressText strong { font-size: .82rem; }
+.progressText p { font-size: .72rem; }
+.confirmationGrid { grid-template-columns: minmax(0,1fr); gap: 1.1rem; margin-bottom: .25rem; }
+.passColumn { grid-column: 1; gap: .9rem; }
+.pass { grid-template-columns: minmax(13rem,24%) minmax(0,1fr); width: 100%; }
+.ticket { background: var(--paper); }
+.details { background: var(--paper); }
+.confirmActions { background: var(--paper); }
+.sessionColumn { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+.confirmationGrid[data-session-type="online"] .sessionColumn { grid-template-columns: minmax(0,1fr); }
+.estimate, .mapPanel, .visit { background: var(--paper); }
+.estimate { align-content: start; align-self: start; height: auto; }
+.estimateValue { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; justify-content: start; gap: 1rem; padding: .8rem .9rem; border: 1px solid var(--line); border-radius: .9rem; background: var(--mist); }
+.estimateClock { padding: .45rem .65rem; border-radius: .65rem; background: var(--dawn); }
+.estimatePending { display: flex; align-items: flex-start; gap: .6rem; padding: .8rem .9rem; border: 1px dashed var(--line-strong); border-radius: .9rem; background: var(--mist); }
+.estimatePending svg { flex: 0 0 auto; margin-top: .1rem; color: var(--brass-text); }
+.estimatePending span { min-width: 0; }
+.estimateBasis { padding-left: .15rem; }
+.mapPanel { height: auto; }
+.map { height: clamp(13rem,23vw,17rem); }
+.visit { margin-top: .2rem; }
+
+@media (max-width: 64rem) {
+  .sessionColumn, .confirmationGrid[data-session-type="online"] .sessionColumn { grid-template-columns: minmax(0,1fr); }
+  .estimate, .mapPanel { height: auto; }
+}
+@media (max-width: 45rem) {
+  .progressSteps { padding: .9rem .3rem; }
+  .progressStep { padding-inline: .15rem; }
+  .progressText strong { font-size: .68rem; }
+  .progressText p { font-size: .62rem; }
+  .confirmationGrid { gap: .9rem; }
+  .pass { grid-template-columns: minmax(0,1fr); }
+  .estimateValue { align-items: flex-start; }
+  .estimateClock { justify-self: start; }
+  .map { height: 15rem; }
+}
+
+/* Match the client pages' compact page header and consistent card surfaces. */
+.page {
+  width: min(100%, 82rem);
+  gap: clamp(1.35rem, 2.4vw, 2rem);
+  padding: 1.25rem clamp(1rem, 3vw, 2.25rem) 3rem;
+  background: var(--surface);
+}
+.back { min-height: 2rem; font-size: .72rem; color: var(--muted); }
+.heading {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  justify-items: start;
+  align-items: center;
+  column-gap: 1rem;
+  row-gap: .25rem;
+  margin: 0 0 .35rem;
+  padding: .25rem 0 1.25rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.heading .seal { grid-column: 1; grid-row: 1 / span 2; width: 3.1rem; height: 3.1rem; }
+.heading h1 { grid-column: 2; grid-row: 1; max-width: none; font-size: clamp(1.75rem, 3vw, 2.3rem); }
+.heading p { grid-column: 2; grid-row: 2; max-width: 68ch; margin: 0; font-size: .84rem; line-height: 1.65; }
+.progressSteps { width: 100%; margin: 0; background: var(--paper); }
+.pass { background: var(--paper); border-color: var(--line); box-shadow: var(--shadow-card); }
+.ticket, .details { background: var(--paper); }
+.estimate, .mapPanel, .visit, .confirmActions { background: var(--paper); border-color: var(--line); box-shadow: var(--shadow-card); }
+.estimate { gap: .9rem; }
+.estimateValue { min-height: 3.6rem; }
+.estimatePending { width: 100%; min-height: 3.6rem; align-items: center; box-sizing: border-box; background: var(--mist); }
+.estimateBasis { line-height: 1.55; }
+.visit { border-radius: 1.2rem; }
+.stepsPanel { background: var(--mist); border-color: var(--line); }
+.step { background: var(--paper); }
+.stepText { background: var(--paper); }
+.step h3, .stepText h4 { color: var(--ink); }
+.step p { color: var(--muted); }
+.waitConfirmation { margin: 0; }
+
+@media (min-width: 78rem) {
+  .confirmationGrid { grid-template-columns: minmax(0, 1.65fr) minmax(18rem, 1fr); }
+  .sessionColumn { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 45rem) {
+  .page { gap: 1.35rem; padding-inline: 1rem; }
+  .heading { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+  .heading h1 { font-size: clamp(1.45rem, 7vw, 1.8rem); }
+  .heading p { font-size: .78rem; }
+}
+
+/* Keep the request state in the heading text and make the booking code plain. */
+.heading { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
+.heading h1 { grid-column: 1; grid-row: 1; }
+.heading p { grid-column: 1; grid-row: 2; }
+.code { padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--ink); text-shadow: none; box-shadow: none; }
+.code::after, .code > .codeGlare { display: none; animation: none; }
+.whatsappAction {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0 0 3px rgb(37 211 102 / 12%), 0 10px 23px rgb(24 135 84 / 24%);
+  transition: transform .18s ease, box-shadow .18s ease;
+  animation: whatsappActionGlow 2.8s ease-in-out infinite;
+}
+.whatsappAction:hover { transform: translateY(-3px); box-shadow: 0 0 0 5px rgb(37 211 102 / 15%), 0 15px 28px rgb(24 135 84 / 32%); }
+.whatsappAction:focus-visible { outline: 3px solid #25d366; outline-offset: 4px; }
+@keyframes whatsappActionGlow {
+  0%, 100% { box-shadow: 0 0 0 3px rgb(37 211 102 / 10%), 0 8px 20px rgb(24 135 84 / 20%); }
+  50% { box-shadow: 0 0 0 5px rgb(37 211 102 / 16%), 0 12px 25px rgb(24 135 84 / 29%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .whatsappAction { animation: none; transition: none; }
+  .whatsappAction:hover { transform: none; }
+}
+
+/* Give the booking pass a portrait shape, with the QR area above its details. */
+.pass {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.ticket {
+  grid-template-columns: minmax(0, 1fr) 12rem;
+  justify-items: start;
+  gap: 1rem;
+  padding: 1.5rem 2rem;
+  border-radius: 1.8rem 1.8rem 0 0;
+  text-align: left;
+}
+.ticketTitle { grid-column: 1; grid-row: 1; align-self: center; }
+.ticket h2 { justify-self: start; max-width: none; }
+.ticket .qr { grid-column: 2; grid-row: 1; justify-self: center; width: 12rem; }
+.details { border-radius: 0 0 1.8rem 1.8rem; padding: clamp(1.1rem, 3vw, 1.6rem); }
+.details::before { display: none; }
+.facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.facts > div:nth-child(1) { border-right: 1px solid var(--line); }
+.facts > div:nth-child(2) { border-right: 0; }
+.facts > div:nth-child(3) { border-bottom: 1px solid var(--line); }
+.facts > div:last-child { grid-column: 1 / -1; border: 0; }
+@media (max-width: 45rem) {
+  .ticket { grid-template-columns: minmax(0, 1fr) 9rem; padding: 1.15rem; }
+  .ticket .qr { width: 9rem; }
+}
+@media (max-width: 28rem) {
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .facts > div:nth-child(1), .facts > div:nth-child(2) { border-right: 0; }
+}
+
+/* Make live availability, typing status, and WhatsApp confirmation noticeable. */
+.estimateCurrent { display: inline-flex; align-items: center; gap: .4rem; }
+.availabilityPulse { width: .48rem; height: .48rem; flex: 0 0 auto; border-radius: 50%; background: #319466; animation: availabilityPulse 1.8s ease-out infinite; }
+.typingDots { display: inline-flex; gap: .035em; margin-left: .16em; vertical-align: baseline; }
+.typingDots span { display: inline-block; opacity: .22; animation: typingDot 1.2s ease-in-out infinite; }
+.typingDots span:nth-child(2) { animation-delay: .16s; }
+.typingDots span:nth-child(3) { animation-delay: .32s; }
+.whatsappAction:hover { animation-play-state: paused; transform: translateY(-3px) scale(1.02); }
+@keyframes typingDot {
+  0%, 60%, 100% { opacity: .22; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-.15em); }
+}
+@keyframes availabilityPulse {
+  0% { box-shadow: 0 0 0 0 rgb(49 148 102 / 38%); }
+  70%, 100% { box-shadow: 0 0 0 .35rem rgb(49 148 102 / 0%); }
+}
+@keyframes whatsappActionGlow {
+  0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 0 0 3px rgb(37 211 102 / 10%), 0 8px 20px rgb(24 135 84 / 20%); }
+  50% { transform: translateY(-2px) scale(1.012); box-shadow: 0 0 0 6px rgb(37 211 102 / 17%), 0 14px 28px rgb(24 135 84 / 31%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typingDots span, .availabilityPulse, .whatsappAction { animation: none; }
+  .typingDots span { opacity: 1; transform: none; }
+  .whatsappAction, .whatsappAction:hover { transform: none; }
+}
+
+/* Keep the confirmation action stationary while its glow pulses. */
+.whatsappAction { transition: box-shadow .18s ease; }
+.whatsappAction:hover { transform: none; box-shadow: 0 0 0 6px rgb(37 211 102 / 17%), 0 14px 28px rgb(24 135 84 / 31%); }
+@keyframes whatsappActionGlow {
+  0%, 100% { box-shadow: 0 0 0 3px rgb(37 211 102 / 10%), 0 8px 20px rgb(24 135 84 / 20%); }
+  50% { box-shadow: 0 0 0 6px rgb(37 211 102 / 17%), 0 14px 28px rgb(24 135 84 / 31%); }
+}
+.typingDots { gap: .16em; }
+.estimateEyebrow, .estimateHeading h2 { white-space: nowrap; }
+.notice { border-color: light-dark(#a9cde9,#416583); background: light-dark(#edf7ff,#162a3e); }
+.notice .noticeIcon { color: light-dark(#4087b4,#86c7ed); filter: drop-shadow(0 0 3px light-dark(#80bde8aa,#62b9e988)); animation: noticeIconPulse 2.1s ease-in-out infinite; }
+@keyframes noticeIconPulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px light-dark(#80bde866,#62b9e966)); }
+  50% { transform: scale(1.1); filter: drop-shadow(0 0 8px light-dark(#80bde8bb,#62b9e9bb)); }
+}
+@media (max-width: 45rem) {
+  .estimateHeading h2 { font-size: .95rem; }
+}
+@media (prefers-reduced-motion: reduce) { .notice .noticeIcon { animation: none; transform: none; } }
+.waitConfirmation {
+  border: 1px solid light-dark(#cfac4f, #8a7034);
+  background: light-dark(#fff8df, #342d1b);
+  color: light-dark(#614d1d, #f0dfad);
+}
+.waitConfirmation svg { color: light-dark(#a17a1d, #edce77); }
+
+/* Booking-pass layout: title, code and QR band, then a two-column detail card. */
+.pass { overflow: hidden; border-radius: 1.75rem; background: var(--paper); }
+.ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 1.1rem;
+  padding: clamp(1.15rem, 2.5vw, 1.7rem) clamp(1.2rem, 2.6vw, 2rem) 1rem;
+  border-radius: 1.75rem 1.75rem 0 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+.ticketTitle { display: flex; align-items: center; gap: .9rem; justify-self: start; }
+.ticketLogo { display: block; width: 7.5rem; height: auto; }
+.ticketTitle h2 { margin: 0; color: var(--ink); font-size: clamp(1.45rem, 2.5vw, 1.9rem); line-height: 1.2; text-transform: none; }
+.passCodePanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13rem;
+  align-items: center;
+  gap: clamp(1rem, 2.4vw, 2rem);
+  padding: clamp(1rem, 2.4vw, 1.5rem);
+  border: 1px solid light-dark(#d3e2f6, #334d70);
+  border-radius: 1.35rem;
+  background: linear-gradient(120deg, light-dark(#eef5ff, #142743) 0%, light-dark(#e2edff, #1b3150) 100%);
+}
+.passCodeInfo { min-width: 0; }
+.passCodeLabel { margin: 0 0 .3rem; color: var(--muted); font-size: .78rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.passCodePanel .code { font-size: clamp(2.5rem, 5vw, 3.9rem); line-height: 1.15; letter-spacing: -.035em; }
+.passCodePanel .copyIcon { background: var(--paper); }
+.ticket .qr { display: block; width: 13rem; height: auto; max-width: 100%; padding: .75rem; border: 1px solid light-dark(#e0e5ed, #41516a); border-radius: 1.15rem; background: #fff; box-shadow: var(--shadow-card); }
+.ticket .badge { justify-self: start; padding: .6rem 1.1rem; border: 1px solid light-dark(#ecd69b, #765e2b); background: light-dark(#fff0c9, #3b3019); color: light-dark(#80510b, #f2d794); font-size: .86rem; }
+.details { padding: .55rem clamp(.9rem, 2vw, 1.4rem) 1.1rem; border-radius: 0 0 1.75rem 1.75rem; background: var(--paper); }
+.details::before { display: none; }
+.facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.facts > div { align-items: center; gap: .8rem; min-width: 0; padding: .95rem .8rem; border-bottom: 1px solid var(--line); }
+.facts > div:nth-child(odd) { border-right: 1px solid var(--line); }
+.facts > div:nth-child(even) { border-right: 0; }
+.facts > div:nth-child(1), .facts > div:nth-child(2) { border-bottom: 1px solid var(--line); }
+.facts > div:nth-child(3), .facts > div:nth-child(4) { border-bottom: 0; }
+.facts > div:last-child { grid-column: auto; border: 0; }
+.facts > div:last-child > div { display: block; }
+.facts > div:last-child dt { margin-bottom: .2rem; }
+.facts > div:last-child dd { display: block; }
+.facts svg { box-sizing: border-box; width: 2.8rem; height: 2.8rem; margin: 0; padding: .55rem; border: 1px solid light-dark(#dce8fa, #334d70); border-radius: .8rem; background: light-dark(#edf4ff, #1b3150); color: var(--ink); }
+.facts dt { color: var(--muted); font-size: .78rem; }
+.facts dd { color: var(--ink); font-size: .96rem; line-height: 1.45; }
+@media (max-width: 45rem) {
+  .ticket { padding: 1rem; }
+  .ticketLogo { width: 6.3rem; }
+  .passCodePanel { grid-template-columns: minmax(0, 1fr) 9rem; gap: .75rem; padding: .85rem; }
+  .ticket .qr { width: 9rem; padding: .55rem; }
+  .passCodePanel .code { font-size: clamp(2.1rem, 8vw, 3rem); }
+  .facts > div { gap: .55rem; padding: .8rem .45rem; }
+  .facts svg { width: 2.4rem; height: 2.4rem; padding: .45rem; }
+}
+@media (max-width: 28rem) {
+  .ticketTitle { flex-wrap: wrap; gap: .6rem; }
+  .passCodePanel { grid-template-columns: minmax(0, 1fr); }
+  .ticket .qr { justify-self: start; width: 9rem; }
+  .facts > div:nth-child(n) { border-right: 0; border-bottom: 1px solid var(--line); }
+  .facts > div:last-child { border-bottom: 0; }
+}
+
+/* A quieter, more product-like pass treatment. */
+.pass {
+  border: 1px solid light-dark(#e4e5e8, #343943);
+  border-radius: 1.35rem;
+  background: var(--paper);
+  box-shadow: 0 2px 8px rgb(16 24 40 / 4%);
+}
+.ticket {
+  gap: 1.2rem;
+  padding: clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 3.2vw, 2.25rem) 1.1rem;
+  background: var(--paper);
+}
+.ticketTitle { gap: .7rem; }
+.brandMark {
+  display: block;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  background-image: url('/brand/attentive-logo.webp');
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: auto 100%;
+}
+.ticketTitle h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.passCodePanel {
+  grid-template-columns: minmax(0, 1fr) 12rem;
+  gap: clamp(1rem, 2.5vw, 2rem);
+  padding: clamp(1.1rem, 2.5vw, 1.6rem);
+  border: 1px solid light-dark(#ebedf0, #333a45);
+  border-radius: 1rem;
+  background: light-dark(#f5f6f8, #1b2028);
+}
+.passCodeLabel {
+  margin-bottom: .45rem;
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+}
+.passCodePanel .code {
+  font-size: clamp(2.35rem, 4.8vw, 3.45rem);
+  font-weight: 680;
+  letter-spacing: -.045em;
+}
+.passCodePanel .copyIcon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-color: transparent;
+  border-radius: .65rem;
+  background: transparent;
+  color: var(--muted);
+}
+.passCodePanel .copyIcon:hover {
+  background: light-dark(#e9ebef, #2b313b);
+  border-color: transparent;
+  transform: none;
+}
+.ticket .qr {
+  width: 12rem;
+  padding: .65rem;
+  border: 1px solid #e7e8eb;
+  border-radius: .9rem;
+  box-shadow: none;
+}
+.ticket .badge {
+  gap: .5rem;
+  padding: .4rem .65rem;
+  border: 0;
+  border-radius: .55rem;
+  background: light-dark(#f5f1e7, #302a1e);
+  color: light-dark(#765a1d, #ddc27d);
+  font-size: .76rem;
+  font-weight: 600;
+}
+.ticket .badge::before {
+  width: .38rem;
+  height: .38rem;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
+.details {
+  padding: .25rem clamp(1.1rem, 2.8vw, 1.8rem) 1.25rem;
+}
+.facts > div { gap: .8rem; padding: 1rem .9rem; }
+.facts svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.facts dt { font-size: .75rem; font-weight: 500; }
+.facts dd {
+  display: inline-block;
+  max-width: 100%;
+  padding: .22rem .5rem;
+  border: 1px solid light-dark(#eee7d6, #4a4029);
+  border-radius: .45rem;
+  background: light-dark(#f8f4e9, #302a1e);
+  color: var(--ink);
+  font-size: .91rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.facts { column-gap: .75rem; row-gap: .45rem; }
+.facts > div:nth-child(n) { border: 0; }
+.facts > div:last-child { grid-column: auto; }
+.ticket .badge {
+  gap: .45rem;
+  border: 0;
+  background: #d6a74d;
+  color: #fff;
+  font-weight: 750;
+}
+.ticket .badge::before { display: none; }
+.ticket .badge svg { color: #fff; }
+@media (max-width: 45rem) {
+  .brandMark { width: 1.8rem; height: 1.8rem; }
+  .passCodePanel { grid-template-columns: minmax(0, 1fr) 9rem; }
+  .ticket .qr { width: 9rem; }
+}
+@media (max-width: 28rem) {
+  .passCodePanel { grid-template-columns: minmax(0, 1fr); }
+  .ticket .qr { width: 9rem; }
+}
+
+/* Availability and location cards follow a calm, gold-accented information layout. */
+.estimate {
+  gap: 1.1rem;
+  padding: clamp(1.25rem, 2.8vw, 1.8rem);
+  border: 1px solid light-dark(#e9e4d9, #38342b);
+  border-radius: 1.5rem;
+  background: var(--paper);
+  box-shadow: 0 3px 14px rgb(25 30 40 / 4%);
+}
+.estimateHeader { gap: 1rem; }
+.estimateIcon {
+  width: 3.35rem;
+  height: 3.35rem;
+  border: 0;
+  border-radius: 1rem;
+  background: light-dark(#f5eddb, #342c1c);
+  color: light-dark(#8d691b, #e0bd68);
+}
+.estimateHeading { gap: .2rem; }
+.estimateEyebrow {
+  color: var(--muted);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.estimateHeading h2 {
+  color: var(--ink);
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+  font-weight: 680;
+  letter-spacing: -.025em;
+}
+.estimateCurrent {
+  margin-left: auto;
+  padding: .55rem .85rem;
+  border: 0;
+  border-radius: 999px;
+  background: light-dark(#eaf7ef, #19372b);
+  color: light-dark(#147447, #77d6a4);
+  font-size: .88rem;
+  font-weight: 650;
+}
+.estimateValue {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  min-height: 5.5rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid light-dark(#eadfca, #4a3d25);
+  border-radius: 1.1rem;
+  background: light-dark(#faf5e9, #2b251a);
+}
+.estimateDate {
+  color: var(--ink);
+  font-size: clamp(1.25rem, 2.1vw, 1.65rem);
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.estimateClock {
+  padding: .65rem .9rem;
+  border-radius: .85rem;
+  background: light-dark(#efe0bd, #4b3c20);
+  color: var(--ink);
+  font-size: clamp(1.55rem, 2.5vw, 2rem);
+  font-weight: 750;
+}
+.estimateClock span { color: var(--muted); }
+.estimatePending {
+  border: 1px solid light-dark(#eadfca, #4a3d25);
+  background: light-dark(#faf5e9, #2b251a);
+}
+.estimatePending svg { color: light-dark(#8d691b, #e0bd68); }
+.estimateBasis { color: var(--muted); font-size: .92rem; line-height: 1.55; }
+.busyWarning {
+  border-color: light-dark(#e7d5a8, #5b4926);
+  background: light-dark(#fbf5e6, #30291b);
+  color: light-dark(#70551c, #ecd99f);
+}
+.mapPanel {
+  gap: 1.1rem;
+  padding: clamp(1.25rem, 2.8vw, 1.8rem);
+  border: 1px solid light-dark(#e9e4d9, #38342b);
+  border-radius: 1.5rem;
+  background: var(--paper);
+  box-shadow: 0 3px 14px rgb(25 30 40 / 4%);
+}
+.mapHeading { align-items: flex-start; gap: 1rem; }
+.mapIcon {
+  width: 3.35rem;
+  height: 3.35rem;
+  border: 0;
+  border-radius: 1rem;
+  background: light-dark(#f5eddb, #342c1c);
+  color: light-dark(#8d691b, #e0bd68);
+}
+.locationEyebrow {
+  color: var(--muted);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .13em;
+}
+.mapHeading h2 {
+  margin-top: .12rem;
+  font-size: clamp(1.08rem, 2vw, 1.3rem);
+  font-weight: 680;
+  letter-spacing: -.025em;
+}
+.mapHeading p { margin-top: .35rem; font-size: .92rem; line-height: 1.55; }
+.map {
+  height: clamp(16rem, 32vw, 23rem);
+  border: 0;
+  border-radius: 1.15rem;
+  background: light-dark(#f5f5f2, #25282d);
+}
+.waitConfirmation {
+  gap: .7rem;
+  padding: .85rem 1rem;
+  border: 1px solid light-dark(#e7d6ad, #5c4924);
+  border-radius: .9rem;
+  background: light-dark(#fbf6e9, #30291b);
+  color: light-dark(#6c571f, #ead8a2);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.waitConfirmation svg { color: light-dark(#916d1d, #e0bd68); }
+.mapLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: .95rem .1rem .1rem;
+  border-top: 1px solid var(--line);
+  color: light-dark(#876116, #e1bf70);
+  font-size: .98rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.mapLink > span { display: inline-flex; align-items: center; gap: .75rem; }
+.mapLink > svg { color: var(--muted); }
+.mapLink:hover { color: light-dark(#69490c, #f1d58b); }
+@media (max-width: 35rem) {
+  .estimateHeader { flex-wrap: wrap; }
+  .estimateCurrent { margin-left: auto; }
+  .estimateValue { grid-template-columns: minmax(0,1fr); align-items: start; }
+  .estimateClock { justify-self: start; }
+  .mapHeading { gap: .75rem; }
+}
+
+/* Keep pass facts compact and unboxed for quick scanning. */
+.facts { column-gap: .35rem; row-gap: .1rem; }
+.facts > div { gap: .55rem; padding: .58rem .55rem; }
+.facts dt { margin-bottom: 0; line-height: 1.25; }
+.facts dd {
+  display: block;
+  max-width: 100%;
+  margin: .08rem 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: .91rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* Keep the side cards compact beside the pass while preserving readable details. */
+.sessionColumn { gap: .7rem; }
+.estimate {
+  gap: .7rem;
+  padding: .9rem .95rem;
+  border-radius: 1.15rem;
+}
+.estimateHeader { gap: .65rem; }
+.estimateIcon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: .75rem;
+}
+.estimateEyebrow { font-size: .56rem; letter-spacing: .11em; }
+.estimateHeading h2 { font-size: .94rem; letter-spacing: -.02em; }
+.estimateCurrent { padding: .38rem .58rem; font-size: .72rem; }
+.estimateValue {
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: .65rem;
+  min-height: 4rem;
+  padding: .7rem .8rem;
+  border-color: light-dark(#14284b, #14284b);
+  border-radius: .85rem;
+  background: #14284b;
+}
+.estimateDate {
+  color: #fff;
+  font-size: clamp(.95rem, 1.5vw, 1.15rem);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.estimateClock {
+  padding: .48rem .62rem;
+  border-radius: .65rem;
+  background: #0b1b34;
+  color: #fff;
+  font-size: clamp(1.2rem, 1.9vw, 1.5rem);
+}
+.estimateClock span { color: #d7e1ef; font-size: .62rem; }
+.estimateBasis { font-size: .7rem; line-height: 1.35; }
+.estimatePending {
+  min-height: 0;
+  padding: .65rem .75rem;
+  background: light-dark(#faf5e9, #2b251a);
+}
+.mapPanel {
+  gap: .7rem;
+  padding: .9rem .95rem;
+  border-radius: 1.15rem;
+}
+.mapHeading { gap: .65rem; }
+.mapIcon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: .75rem;
+}
+.locationEyebrow { font-size: .56rem; letter-spacing: .11em; }
+.mapHeading h2 { font-size: .95rem; line-height: 1.28; }
+.mapHeading p { margin-top: .25rem; font-size: .7rem; line-height: 1.35; }
+.map { height: clamp(10.5rem, 18vw, 13rem); border-radius: .85rem; }
+.waitConfirmation {
+  gap: .5rem;
+  padding: .58rem .7rem;
+  border-color: light-dark(#d8b64f, #806920);
+  border-radius: .75rem;
+  background: light-dark(#fff5ce, #382f1d);
+  color: light-dark(#654e16, #efdc9d);
+  font-size: .72rem;
+  line-height: 1.35;
+}
+.waitConfirmation svg { color: light-dark(#8d691b, #e0bd68); }
+.mapLink {
+  padding: .65rem .1rem .1rem;
+  color: light-dark(#0875f5, #72adff);
+  font-size: .82rem;
+}
+.mapLink:hover { color: light-dark(#005ecb, #a1c8ff); }
+@media (max-width: 35rem) {
+  .estimateHeading h2 { font-size: .9rem; }
+  .estimateValue { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+  .map { height: clamp(10rem, 56vw, 13rem); }
+}
+
+.typingDots { gap: .09em; }
+.estimate { background: var(--paper); }
+.estimateValue {
+  border-color: light-dark(#e1e4e9, #363c47);
+  background: light-dark(#f3f4f6, #20242c);
+}
+.estimateClock {
+  background: light-dark(#d1d4da, #3b414b);
+  color: light-dark(#14284b, #f2f5fa);
+}
+.estimateClock span { color: light-dark(#5f6b7d, #c0cad8); }
+.estimateDate { color: light-dark(#14284b, #f2f5fa); }

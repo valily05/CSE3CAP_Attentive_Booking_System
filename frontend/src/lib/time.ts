@@ -27,6 +27,11 @@ export function formatDate(w: When, l: Locale): string {
   return fmt(l, { weekday: "long", day: "numeric", month: "long" }).format(toDate(w));
 }
 
+/** Full weekday date, including the year, in WIB. */
+export function formatDateWithYear(w: When, l: Locale): string {
+  return fmt(l, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(toDate(w));
+}
+
 /** "Monday 9 March, 08:00 WIB". */
 export function formatDateTime(w: When, l: Locale): string {
   return `${formatDate(w, l)}, ${formatTime(w, l)} WIB`;

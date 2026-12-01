@@ -72,7 +72,9 @@ func (s *server) createUrgent(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, 201, map[string]any{"request": publicUrgentReceipt(result), "token": token})
+	receipt := publicUrgentReceipt(result)
+	s.addUrgentEstimate(r, receipt, result)
+	writeJSON(w, 201, map[string]any{"request": receipt, "token": token})
 }
 
 func (s *server) urgentReceipt(w http.ResponseWriter, r *http.Request) {
@@ -96,7 +98,25 @@ func (s *server) urgentReceipt(w http.ResponseWriter, r *http.Request) {
 	}
 	receipt := publicUrgentReceipt(result)
 	receipt["recent"] = recent
+	s.addUrgentEstimate(r, receipt, result)
 	writeJSON(w, 200, receipt)
+}
+
+// Estimates are an optional public projection: a scheduling lookup failure
+// must never hide a request that was already saved successfully.
+func (s *server) addUrgentEstimate(r *http.Request, receipt map[string]any, request store.UrgentRequest) {
+	estimate, err := s.app.EstimateUrgentSession(r.Context(), request)
+	if err != nil {
+		return
+	}
+	workflow, ok := receipt["workflow"].(map[string]any)
+	if !ok {
+		return
+	}
+	workflow["estimatedSessionAt"] = estimate.Start
+	workflow["scheduled"] = estimate.Scheduled
+	workflow["busyToday"] = estimate.BusyToday
+	workflow["estimateUpdatedAt"] = estimate.UpdatedAt
 }
 
 // Customer access exposes their receipt and arrival controls, with staff profile data omitted.

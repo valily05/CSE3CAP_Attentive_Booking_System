@@ -10,6 +10,8 @@
 @media(max-width:47.999rem) { .toast { right:.75rem;top:4.75rem;width:calc(100vw - 1.5rem); } }
 
 .toast a { gap:0; }
+.toast a.continueLink { color:#1686ff;text-decoration-color:#1686ff; }
+.toast a.continueLink:hover { color:#006fe6;text-decoration-color:#006fe6; }
 
 /* Align the status icon, first title line and close control on one row. */
 .toast { align-items:start;grid-template-columns:1.5rem minmax(0,1fr) 1.5rem; }

@@ -34,13 +34,17 @@ export type UrgentWorkflow = {
  arrivalStatus: string | null;
  estimatedDepartureAt: string | null;
  arrivalUpdatedAt: string | null;
+ estimatedSessionAt?: string | null;
+ scheduled?: boolean;
+ busyToday?: boolean;
+ estimateUpdatedAt?: string;
  readiness: string;
  address: string;
  mapsUrl: string;
  isUrgent: boolean;
 };
 export type UrgentReceipt = Pick<UrgentRequest, "customerName" | "bookingCode" | "sessionType" | "locationName" | "status"> & {
- workflow: Pick<UrgentWorkflow, "submittedAt" | "arrivalStatus" | "estimatedDepartureAt" | "arrivalUpdatedAt" | "address" | "mapsUrl" | "isUrgent">;
+ workflow: Pick<UrgentWorkflow, "submittedAt" | "arrivalStatus" | "estimatedDepartureAt" | "arrivalUpdatedAt" | "address" | "mapsUrl" | "isUrgent"> & Pick<UrgentWorkflow, "estimatedSessionAt" | "scheduled" | "busyToday" | "estimateUpdatedAt">;
  recent?: boolean;
 };
 export const urgentStatuses = ["PENDING", "CONTACTED", "CHECKED_IN", "ASSIGNED", "CONFIRMED", "COMPLETED", "CANCELLED"] as const;

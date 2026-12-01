@@ -1,5 +1,4 @@
 "use client";
-import {ForwardArrow} from "@/components/ui/ForwardArrow";
 import {useEffect,useState} from "react";
 import Link from "next/link";
 import {MailCheck,CircleX, X} from "lucide-react";
@@ -13,6 +12,6 @@ export function EmailVerificationToast(){
  useEffect(()=>{if(!notice)return;let timer:ReturnType<typeof setTimeout>|undefined;const schedule=()=>{if(timer)clearTimeout(timer);if(document.visibilityState==='visible')timer=setTimeout(()=>setNotice(null),20000)};schedule();document.addEventListener('visibilitychange',schedule);return()=>{if(timer)clearTimeout(timer);document.removeEventListener('visibilitychange',schedule)}},[notice]);
  if(!notice)return null;const success=notice.type==='verified';const recovery=readRegistrationRecovery();const href=success?(recovery?.residence&&recovery.email===notice.email.trim().toLowerCase()?'/signin?next=/account/residence':'/signin'):'/resend-verification';
  return <aside data-site-toast data-toast-tone={success?"success":"error"} className={styles.toast} role={success?'status':'alert'} aria-live={success?'polite':'assertive'} data-email-verification-toast={notice.type}>
- {success?<MailCheck size={23} aria-hidden="true"/>:<CircleX size={23} aria-hidden="true"/>}<div><p data-toast-heading className={styles.title}>{t(success?'verificationToastTitle':'verificationToastErrorTitle')}</p><p className={styles.body}>{success?t('verificationToastBody'):['not_found','bad_request'].includes(notice.code)?t('verificationLinkInvalid'):errors.has(notice.code)?errors(notice.code):errors('internal')}</p><Link href={href}>{t(success?'continueToLogin':'resendVerification')}<ForwardArrow/></Link></div><button type="button" aria-label={t('dismissVerificationNotice')} onClick={()=>setNotice(null)}><X size={17} aria-hidden="true"/></button>
+ {success?<MailCheck size={23} aria-hidden="true"/>:<CircleX size={23} aria-hidden="true"/>}<div><p data-toast-heading className={styles.title}>{t(success?'verificationToastTitle':'verificationToastErrorTitle')}</p><p className={styles.body}>{success?t('verificationToastBody'):['not_found','bad_request'].includes(notice.code)?t('verificationLinkInvalid'):errors.has(notice.code)?errors(notice.code):errors('internal')}</p><Link className={success?styles.continueLink:undefined} href={href}>{t(success?'continueToLogin':'resendVerification')}</Link></div><button type="button" aria-label={t('dismissVerificationNotice')} onClick={()=>setNotice(null)}><X size={17} aria-hidden="true"/></button>
  </aside>;
 }

@@ -1,18 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
-import { ArrowLeft, CalendarDays, CarFront, Check, CheckCircle2, Clock3, Copy, Download, Info, MapPin, UserRound, Video, Zap } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, CheckCircle2, ChevronRight, Clock3, Copy, Download, Info, MapPin, Send, UserRound, Video, Zap } from "lucide-react";
 import { api, errorCode } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { useAppLocale } from "@/lib/i18n";
-import { formatFullDateTime as formatDateTime } from "@/lib/time";
+import { formatDateWithYear as formatSessionDate, formatFullDateTime as formatDateTime, formatTime } from "@/lib/time";
 import type { UrgentReceipt } from "./types";
 import styles from "./Confirmation.module.css";
 import { readUrgentNotifications, saveUrgentNotification } from "@/lib/urgentNotifications";
+
+const requestProgressSteps = [
+ { title: "progressPendingTitle", body: "progressPendingBody", Icon: Clock3 },
+ { title: "progressConfirmedTitle", body: "progressConfirmedBody", Icon: CalendarDays },
+ { title: "progressInSessionTitle", body: "progressInSessionBody", Icon: Video },
+ { title: "progressCompletedTitle", body: "progressCompletedBody", Icon: CheckCircle2 },
+] as const;
 
 export function UrgentConfirmation({ code = "", mode }: { code?: string; mode?: "online" | "onsite" }) {
  const t = useTranslations("urgent");
@@ -22,8 +29,8 @@ export function UrgentConfirmation({ code = "", mode }: { code?: string; mode?: 
  const [token, setToken] = useState("");
  const [qr, setQr] = useState("");
  const [error, setError] = useState("");
- const [notice, setNotice] = useState("");
- const [busy, setBusy] = useState(false);
+ const [codeCopied, setCodeCopied] = useState(false);
+ const copyTimer = useRef<number | null>(null);
  const { data: config } = useApi<{ whatsappNumber: string }>("/api/urgent-requests/config");
  const load = useCallback(async (access: string) => {
    const result = await api.post<UrgentReceipt>("/api/urgent-requests/receipt", { token: access });
@@ -40,6 +47,19 @@ export function UrgentConfirmation({ code = "", mode }: { code?: string; mode?: 
   }).catch((exception) => { if (live) setError(errorCode(exception)); });
   return () => { live = false; };
  }, [code, load]);
+ useEffect(() => {
+  if (!token) return;
+  let live = true;
+  const refresh = async () => {
+   try {
+    const updated = await load(token);
+    if (live) { saveUrgentNotification(updated, token); setReceipt(updated); }
+   } catch { /* Keep the last saved receipt visible during temporary API outages. */ }
+  };
+  const timer = window.setInterval(() => void refresh(), 30_000);
+  return () => { live = false; window.clearInterval(timer); };
+ }, [load, token]);
+ useEffect(() => () => { if (copyTimer.current !== null) window.clearTimeout(copyTimer.current); }, []);
  if (!receipt) return <div className={styles.page}>
    {error ? <p role="alert">{errors(error)}</p> : <p role="status">{t("loading")}</p>}
    {error && <p>{t("savedAccessUnavailable")}</p>}
@@ -49,64 +69,93 @@ export function UrgentConfirmation({ code = "", mode }: { code?: string; mode?: 
  const workflow = receipt.workflow;
  const message = t(onsite ? "onsiteMessage" : "onlineMessage", { code: receipt.bookingCode, name: receipt.customerName });
  const whatsapp = config?.whatsappNumber ? `https://wa.me/${config.whatsappNumber}?text=${encodeURIComponent(message)}` : "";
- let maps = workflow.mapsUrl;
- if (!maps && workflow.address) maps = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(workflow.address);
+ const mapQuery = [t("mapSearchQuery", { location: receipt.locationName }), workflow.address].filter(Boolean).join(", ");
+ const maps = workflow.mapsUrl || (workflow.address ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}` : "");
+ const mapEmbed = workflow.address ? `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed` : "";
  const confirmed = receipt.status === "CONFIRMED";
- const closed = ["COMPLETED", "CANCELLED"].includes(receipt.status);
+ const cancelled = receipt.status === "CANCELLED";
+ const completed = receipt.status === "COMPLETED";
+ const inSession = receipt.status === "CHECKED_IN";
+ const progressIndex = completed ? 3 : inSession ? 2 : confirmed ? 1 : 0;
+ const headingTitle = cancelled ? "requestCancelled" : completed ? "sessionCompleted" : inSession ? "sessionInProgress" : confirmed ? "bookingConfirmed" : "waitingForConfirmation";
+ const headingBody = cancelled ? "requestCancelledBody" : completed ? "sessionCompletedBody" : inSession ? "sessionInProgressBody" : confirmed ? "bookingConfirmedBody" : "waitingForConfirmationBody";
+ const waitingForConfirmation = headingTitle === "waitingForConfirmation";
+ async function copyBookingCode(code: string) {
+  try {
+   await navigator.clipboard.writeText(code);
+   setCodeCopied(true);
+   if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+   copyTimer.current = window.setTimeout(() => setCodeCopied(false), 1800);
+  } catch { setError("internal"); }
+ }
+ const actionPanel = <div className={styles.confirmActions}>
+  {whatsapp ? <p className={styles.confirmHint}><WhatsAppIcon size={19} aria-hidden="true" />{t("confirmByWhatsapp")}</p> : <p className={styles.confirmHint}><Info size={19} aria-hidden="true" />{t("whatsappMissing")}</p>}
+  <div className={styles.actions}>
+   {whatsapp && <a className={`${styles.action} ${styles.whatsappAction}`} href={whatsapp} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={24} />{t("contactWhatsapp")}</a>}
+   <a className={styles.action} href={qr} download={receipt.bookingCode + "-QR.png"}><Download size={24} aria-hidden="true" />{t("download")}</a>
+  </div>
+ </div>;
  return <div className={styles.page}>
   <Link href="/" className={styles.back}><ArrowLeft size={19} aria-hidden="true" />{t("backHome")}</Link>
   <div className={styles.heading}>
-   <span className={styles.seal}>{confirmed ? <Check size={32} aria-hidden="true" /> : <CheckCircle2 size={32} aria-hidden="true" />}</span>
-   <h1>{t(confirmed ? "bookingConfirmed" : "received")}</h1>
-   <p>{t(confirmed ? "bookingConfirmedBody" : "receivedBody")}</p>
+   <h1>{t(headingTitle)}{waitingForConfirmation && <span className={styles.typingDots} aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>}</h1>
+   <p>{t(headingBody)}</p>
   </div>
-  <section className={styles.pass} aria-label={t("bookingPass")}>
-   <div className={styles.ticket}>
-    <h2>{t("bookingPass")}</h2>
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img className={styles.qr} src={qr} alt={t("qrAlt", { code: receipt.bookingCode })} width={220} height={220} />
+  {!cancelled && <ol className={styles.progressSteps} aria-label={t("progressLabel")}>
+   {requestProgressSteps.map((step, index) => {
+    const StepIcon = step.Icon;
+    const state = index < progressIndex ? "complete" : index === progressIndex ? "current" : "upcoming";
+    return <li className={styles.progressStep} data-state={state} aria-current={state === "current" ? "step" : undefined} key={step.title}>
+     <span className={styles.progressIcon}><StepIcon size={21} aria-hidden="true" /></span>
+     <div className={styles.progressText}><strong>{t(step.title)}</strong><p>{t(step.body)}</p></div>
+    </li>;
+   })}
+  </ol>}
+  <div className={styles.confirmationGrid} data-session-type={onsite ? "onsite" : "online"}>
+   <div className={styles.passColumn}>
+    <section className={styles.pass} aria-label={t("bookingPass")}>
+     <div className={styles.ticket}>
+      <div className={styles.ticketTitle}><span className={styles.brandMark} aria-hidden="true" /><h2>{t("bookingPass")}</h2></div>
+      <div className={styles.passCodePanel}>
+       <div className={styles.passCodeInfo}><p className={styles.passCodeLabel}>{t("reference")}</p><div className={styles.codeCopyWrap}><strong className={styles.code}><span>{receipt.bookingCode}</span></strong><button type="button" className={styles.copyIcon} aria-label={t("copy")} title={t("copy")} onClick={() => void copyBookingCode(receipt.bookingCode)}>{codeCopied?<Check size={19} aria-hidden="true"/>:<Copy size={19} aria-hidden="true"/>}</button>{codeCopied&&<span className={styles.copyToast} role="status"><Check size={14} aria-hidden="true"/>{t("copied")}</span>}</div></div>
+       {/* eslint-disable-next-line @next/next/no-img-element */}
+       <img className={styles.qr} src={qr} alt={t("qrAlt", { code: receipt.bookingCode })} width={260} height={260} />
+      </div>
+      <span className={styles.badge}><Zap size={15} aria-hidden="true" />{t("badge")}</span>
+     </div>
+     <div className={styles.details}>
+      <dl className={styles.facts}>
+       <div><UserRound aria-hidden="true" /><div><dt>{t("name")}</dt><dd>{receipt.customerName}</dd></div></div>
+       <div><CalendarDays aria-hidden="true" /><div><dt>{t("session")}</dt><dd>{t(receipt.sessionType)}</dd></div></div>
+       <div>{onsite ? <MapPin aria-hidden="true" /> : <Video aria-hidden="true" />}<div><dt>{t("location")}</dt><dd>{onsite ? receipt.locationName : t("online")}</dd></div></div>
+       <div><Clock3 aria-hidden="true" /><div><dt>{t("urgentBookingMadeOn")}</dt><dd>{formatDateTime(workflow.submittedAt, locale)}</dd></div></div>
+      </dl>
+     </div>
+    </section>
+    {actionPanel}
+    {receipt.recent && <p className={styles.notice}><Send className={styles.noticeIcon} size={17} aria-hidden="true" /><span>{t("repeatSaved")}</span></p>}
    </div>
-   <div className={styles.details}>
-    <div className={styles.codeRow}><div><p>{t("reference")}</p><strong className={styles.code}>{receipt.bookingCode}</strong></div><span className={styles.badge}><Zap size={16} aria-hidden="true" />{t("badge")}</span></div>
-    <dl className={styles.facts}>
-     <div><UserRound aria-hidden="true" /><div><dt>{t("name")}</dt><dd>{receipt.customerName}</dd></div></div>
-     <div><CheckCircle2 aria-hidden="true" /><div><dt>{t("statusLabel")}</dt><dd>{t(`statuses.${receipt.status}`)}</dd></div></div>
-     <div><CalendarDays aria-hidden="true" /><div><dt>{t("session")}</dt><dd>{t(receipt.sessionType)}</dd></div></div>
-     <div>{onsite ? <MapPin aria-hidden="true" /> : <Video aria-hidden="true" />}<div><dt>{t("location")}</dt><dd>{onsite ? receipt.locationName : t("online")}</dd></div></div>
-     <div><Clock3 aria-hidden="true" /><div><dt>{t("submitted")}</dt><dd>{formatDateTime(workflow.submittedAt, locale)}</dd></div></div>
-    </dl>
+   <div className={styles.sessionColumn}>
+    <section className={`${styles.panel} ${styles.estimate}`} aria-labelledby="session-estimate-title">
+     <div className={styles.estimateHeader}>
+      <span className={styles.estimateIcon}><CalendarDays size={23} aria-hidden="true" /></span>
+      <div className={styles.estimateHeading}><span className={styles.estimateEyebrow}>{t("estimateEyebrow")}</span><h2 id="session-estimate-title">{t(workflow.scheduled ? "scheduledSessionTime" : "estimatedSessionTime")}</h2></div>
+      {!workflow.scheduled && <span className={styles.estimateCurrent}><span className={styles.availabilityPulse} aria-hidden="true" />{t("estimateCurrent")}</span>}
+     </div>
+     <div className={styles.estimateValue}>
+      {workflow.estimatedSessionAt ? <><span className={styles.estimateDate}>{formatSessionDate(workflow.estimatedSessionAt, locale)}</span><strong className={styles.estimateClock}>{formatTime(workflow.estimatedSessionAt, locale)} <span>WIB</span></strong></> : <p className={styles.estimatePending}><Clock3 size={18} aria-hidden="true" /><span>{t("estimatePending")}</span></p>}
+     </div>
+     {!workflow.scheduled && <p className={styles.estimateBasis}>{t("estimateBasis", { place: onsite ? receipt.locationName : t("online") })}</p>}
+     {workflow.busyToday && !workflow.scheduled && <p className={styles.busyWarning} role="status"><Info size={18} aria-hidden="true" />{t("busyTodayWarning")}</p>}
+    </section>
+    {onsite && <section className={`${styles.panel} ${styles.mapPanel}`} aria-labelledby="visit-location-title">
+     <div className={styles.mapHeading}><span className={styles.mapIcon}><MapPin size={19} aria-hidden="true" /></span><div><span className={styles.locationEyebrow}>{t("location")}</span><h2 id="visit-location-title">{t("mapBranchTitle", { location: receipt.locationName })}</h2><p>{workflow.address}</p></div></div>
+     {mapEmbed && <iframe className={styles.map} title={t("mapTitle", { location: receipt.locationName })} src={mapEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />}
+     <p className={styles.waitConfirmation}><Info size={14} aria-hidden="true" />{t("waitConfirmation")}</p>
+     {maps && <a className={styles.mapLink} href={maps} target="_blank" rel="noopener noreferrer"><span><Send size={18} aria-hidden="true" />{t("directions")}</span><ChevronRight size={20} aria-hidden="true" /> </a>}
+    </section>}
    </div>
-  </section>
-  <p className={styles.hint}><Info size={20} aria-hidden="true" />{t(onsite ? "passHint" : "passHintOnline")}</p>
-  {receipt.recent && <p className={styles.notice}>{t("repeatSaved")}</p>}
-  <section className={`${styles.panel} ${styles.visit}`} aria-labelledby="visit-steps-title">
-   <h2 id="visit-steps-title">{t(onsite ? "visitTitle" : "onlineVisitTitle")}</h2><p>{t("visitBody")}</p>
-   <ol className={styles.steps}>{[1,2,3].map(step => <li className={styles.step} key={step}>
-    <div className={styles.art} aria-hidden="true" /><span className={styles.stepNumber} aria-hidden="true">{step}</span>
-    <div className={styles.stepText}><h3>{t(`${onsite ? "visit" : "onlineVisit"}Step${step}Title`)}</h3><p>{t(`${onsite ? "visit" : "onlineVisit"}Step${step}Body`)}</p></div>
-   </li>)}</ol>
-  </section>
-  {onsite && <section className={styles.panel} aria-labelledby="arrival-title">
-   <div className={styles.etaHeading}><CarFront size={42} aria-hidden="true" /><div><h2 id="arrival-title">{t("updateEta")}</h2><p>{t("arrivalBody")}</p></div></div>
-   <div className={styles.arrivalChoices} role="group" aria-label={t("arrivalChoice")}>
-    {["now","10","20","30","later"].map(choice => <button type="button" key={choice} aria-pressed={workflow.arrivalStatus === choice} disabled={busy || closed} onClick={async () => {
-     setBusy(true); setError(""); setNotice("");
-     try { await api.post("/api/urgent-requests/arrival", { token, choice }); const updated = await load(token); setReceipt(updated); saveUrgentNotification(updated, token); setNotice(t("arrivalSaved")); }
-     catch(exception) { setError(errorCode(exception)); } finally { setBusy(false); }
-    }}>{t(`arrival.${choice}`)}</button>)}
-   </div>
-   {workflow.arrivalUpdatedAt && <div className={styles.arrivalStatus}><CheckCircle2 size={30} aria-hidden="true" /><div><strong>{t("arrivalSaved")}</strong><p>{t("updatedAt")} {formatDateTime(workflow.arrivalUpdatedAt, locale)}</p></div></div>}
-   <p className={styles.disclaimer}>{t("arrivalDisclaimer")}</p>
-  </section>}
-  {onsite && <div className={styles.location}><strong>{receipt.locationName}</strong><p>{workflow.address || t("addressPending")}</p>{!confirmed && !closed && <p>{t("waitConfirmation")}</p>}</div>}
-  <div className={styles.actions}>
-   <a className={styles.action} href={qr} download={receipt.bookingCode + "-QR.png"}><Download size={26} aria-hidden="true" />{t("download")}</a>
-   <button type="button" className={styles.action} onClick={async () => { try { await navigator.clipboard.writeText(receipt.bookingCode); setNotice(t("copied")); } catch { setError("internal"); } }}><Copy size={25} aria-hidden="true" />{t("copy")}</button>
-   {onsite && maps && <a className={styles.action} href={maps} target="_blank" rel="noopener noreferrer"><MapPin size={26} aria-hidden="true" />{t("directions")}</a>}
-   {whatsapp && <a className={styles.action} href={whatsapp} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={26} />{t(onsite ? "contactWhatsapp" : "continueWhatsapp")}</a>}
   </div>
-  {!whatsapp && <p className={styles.footer}>{t("whatsappMissing")}</p>}
-  {notice && <p role="status" className={styles.notice}>{notice}</p>}
   {error && <p role="alert" className={styles.error}>{errors(error)}</p>}
   {mode && mode !== receipt.sessionType && <p>{t("correctReceipt")}</p>}
   <p className={styles.footer}>{t("notificationSaved")}</p>

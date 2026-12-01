@@ -37,7 +37,11 @@ services:
       PUBLIC_URL: http://localhost:3000
       RUN_JOBS: "true"
       RUN_WAITING_LIST: "true"
-      MAIL_PROVIDER: smtp
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-smtp}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-}
+      BREVO_SENDER_NAME: ${BREVO_SENDER_NAME:-Attentive}
+      URGENT_WHATSAPP_NUMBER: ${URGENT_WHATSAPP_NUMBER:-}
       SMTP_ADDR: mail:1025
       SMTP_FROM: "Attentive <no-reply@attentive.test>"
       SMTP_USER: ""
