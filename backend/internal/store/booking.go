@@ -74,8 +74,8 @@ func (s *Store) insertBooking(ctx context.Context, code string, b NewBooking) (s
 			var client, psych, service, channel, code, status, existing string
 			var start time.Time
 			err := tx.QueryRow(ctx, `SELECT COALESCE(client_id::text,''),COALESCE(assigned_psychologist_id::text,''),
-    COALESCE(assigned_service_id,''),COALESCE(assigned_channel,''),booking_code,status,COALESCE(appointment_id::text,''),proposed_start
-    FROM urgent_request WHERE id=$1 FOR UPDATE`, b.UrgentID).Scan(&client, &psych, &service, &channel, &code, &status, &existing, &start)
+				COALESCE(assigned_service_id,''),COALESCE(assigned_channel,''),booking_code,status,COALESCE(appointment_id::text,''),proposed_start
+				FROM urgent_request WHERE id=$1 FOR UPDATE`, b.UrgentID).Scan(&client, &psych, &service, &channel, &code, &status, &existing, &start)
 			if err != nil {
 				return err
 			}

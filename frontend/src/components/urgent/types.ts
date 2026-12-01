@@ -26,6 +26,9 @@ export type UrgentWorkflow = {
  channel: string | null;
  start: string | null;
  assignedAt: string | null;
+ whatsappReceivedAt: string | null;
+ proposedSlotResponse: "yes" | "no" | "";
+ proposedResponseAt: string | null;
  confirmedAt: string | null;
  checkedInAt: string | null;
  completedAt: string | null;

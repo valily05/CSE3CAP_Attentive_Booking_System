@@ -7,7 +7,8 @@ import { api, errorCode } from "@/lib/api";
 import { formatDateTime } from "@/lib/time";
 import { useAppLocale } from "@/lib/i18n";
 import {useAdminBranch} from "./AdminBranch";
-import styles from "./Admin.module.css";
+import {ChevronDown,History as HistoryIcon} from "lucide-react";
+import styles from "./History.module.css";
 
 type Entry = { at: string; actor: string; action: string; code?: string };
 
@@ -18,23 +19,27 @@ export function History() {
   const query = searchParams.get("q")?.trim() ?? "";
   const t = useTranslations();
   const locale = useAppLocale();
-  const [entries, setEntries] = useState<Entry[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ requestKey: string; entries: Entry[] } | null>(null);
+  const [failure, setFailure] = useState<{ requestKey: string; error: string } | null>(null);
+  const [userFilter, setUserFilter] = useState("");
+  const [actionFilter, setActionFilter] = useState("");
+  const requestKey = `${branch}\n${query}`;
 
   useEffect(() => {
     let live = true;
-    setEntries(null);
-    setError(null);
     const params = new URLSearchParams();
     if (branch !== "all") params.set("location", branch);
     if (query) params.set("q", query);
     const suffix = params.size ? `?${params.toString()}` : "";
     api.get<{ entries: Entry[] }>(`/api/admin/history${suffix}`).then(
-      (r) => { if (live) setEntries(r.entries); },
-      (e) => { if (live) setError(errorCode(e)); },
+      (r) => { if (live) setResult({ requestKey, entries: r.entries }); },
+      (e) => { if (live) setFailure({ requestKey, error: errorCode(e) }); },
     );
     return () => { live = false; };
-  }, [branch, query]);
+  }, [branch, query, requestKey]);
+
+  const entries = result?.requestKey === requestKey ? result.entries : null;
+  const error = failure?.requestKey === requestKey ? failure.error : null;
 
   const describe = (a: string) => {
     if (a.startsWith("status:")) {
@@ -44,19 +49,42 @@ export function History() {
     return a === "created" || a === "reschedule" || a === "settings" ? t(`admin.action.${a}`) : a;
   };
 
-  if (error) return <p role="alert">{t(`errors.${error}`)}</p>;
-  if (entries?.length === 0) return <p className={styles.muted}>{t("admin.historyEmpty")}</p>;
+  const users = [...new Set((entries ?? []).map((entry) => entry.actor))].sort((a, b) => a.localeCompare(b));
+  const actions = [...new Set((entries ?? []).map((entry) => entry.action))].sort((a, b) => describe(a).localeCompare(describe(b)));
+  const visibleEntries = (entries ?? []).filter((entry) => (!userFilter || entry.actor === userFilter) && (!actionFilter || entry.action === actionFilter));
+
   return (
-    <ul className={styles.rows}>
-      {entries?.map((e, i) => (
-        <li key={i} className={styles.historyRow}>
-          <span>{t("admin.historyRow", { actor: e.actor, action: describe(e.action) })}</span>
-          {e.code && <span className={styles.code}>{e.code}</span>}
-          <time dateTime={e.at} className={styles.muted}>
-            {formatDateTime(e.at, locale)}
-          </time>
-        </li>
-      ))}
-    </ul>
+    <div className={styles.audit}>
+      <div className={styles.filters} role="group" aria-label={t("adminPortal.auditFilters")}>
+        <label className={styles.filterLabel}>
+          <span>{t("adminPortal.auditFilterUser")}</span>
+          <span className={styles.selectWrap}><select value={userFilter} onChange={(event) => setUserFilter(event.target.value)}>
+            <option value="">{t("adminPortal.allUsers")}</option>
+            {users.map((user) => <option key={user} value={user}>{user}</option>)}
+          </select><ChevronDown size={15}/></span>
+        </label>
+        <label className={styles.filterLabel}>
+          <span>{t("adminPortal.auditFilterAction")}</span>
+          <span className={styles.selectWrap}><select value={actionFilter} onChange={(event) => setActionFilter(event.target.value)}>
+            <option value="">{t("adminPortal.allActions")}</option>
+            {actions.map((action) => <option key={action} value={action}>{describe(action)}</option>)}
+          </select><ChevronDown size={15}/></span>
+        </label>
+      </div>
+      {error ? <p role="alert" className={styles.error}>{t(`errors.${error}`)}</p> : entries === null ? <p role="status" className={styles.empty}>{t("adminPortal.auditLoading")}</p> : visibleEntries.length === 0 ? <p className={styles.empty}>{t("admin.historyEmpty")}</p> :
+        <ul className={styles.entries}>
+          {visibleEntries.map((e, i) => (
+            <li key={`${e.at}:${i}`} className={styles.entry}>
+              <span className={styles.entryIcon}><HistoryIcon size={17}/></span>
+              <div className={styles.entryBody}>
+                <p><strong>{e.actor}</strong> {describe(e.action)}</p>
+                <time dateTime={e.at}>{formatDateTime(e.at, locale)}</time>
+              </div>
+              {e.code && <span className={styles.code}>{e.code}</span>}
+            </li>
+          ))}
+        </ul>
+      }
+    </div>
   );
 }

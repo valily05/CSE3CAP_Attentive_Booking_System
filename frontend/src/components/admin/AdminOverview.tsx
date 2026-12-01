@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight, CalendarDays, CheckCircle2, Siren, UserRound } from "lucide-react";
 import { useApi } from "@/lib/useApi";
-import { addDays, todayKey, dateKey, formatDate, formatTime } from "@/lib/time";
+import { addDays, todayKey, dateKey, formatDateWithYear, formatDateNumeric, formatTime } from "@/lib/time";
 import { useAppLocale } from "@/lib/i18n";
 import type { Booking } from "@/lib/types";
 import { useDirectory } from "./useDirectory";
@@ -12,7 +12,7 @@ import { useAdminBranch, branchLocation, adminHref } from "./AdminBranch";
 import { AdminCharts } from "./AdminCharts";
 import styles from "./AdminPortal.module.css";
 
-type Request = { bookingCode: string; customerName: string; sessionType: string; status: string };
+type Request = { bookingCode: string; customerName: string; sessionType: string; status: string; workflow?: { submittedAt?: string }; submittedAt?: string; createdAt?: string };
 type Totals = { Sessions: number; Attended: number; NoShows: number; Cancellations: number; NoShowRate: number };
 type Report = { totals: Totals; byService: Record<string, Totals>; byPlace: Record<string, Totals> };
 
@@ -56,7 +56,7 @@ export function AdminOverview() {
           <h1>{t("welcome")}</h1>
           <p>{t("dashboardBody")}</p>
         </div>
-        <span className={styles.date}><CalendarDays size={15} />{formatDate(`${today}T05:00:00Z`, locale)}</span>
+        <span className={styles.date}><CalendarDays size={15} />{formatDateWithYear(`${today}T05:00:00Z`, locale)}</span>
       </header>
 
       <div className={styles.dashboardColumns}>
@@ -85,23 +85,32 @@ export function AdminOverview() {
 
         <section className={styles.panel}>
           <header>
-            <div><h2>{t("urgent")}</h2><p>{t("urgentBody")}</p></div>
-            <span className={styles.count}>{urgent.data?.counts?.PENDING ?? pending.length}</span>
+            <Link className={styles.panelHeadingLink} href={adminHref("/admin/urgent-requests", branch)}>
+              <div><h2>{t("urgent")}</h2><p>{t("urgentBody")}</p></div>
+              <span className={styles.count}>{urgent.data?.counts?.PENDING ?? pending.length}</span>
+            </Link>
           </header>
           {pending.length ? (
             <ul className={styles.urgentList}>
-              {pending.slice(0, 5).map((request) => (
-                <li key={request.bookingCode}>
-                  <span><Siren size={17} /></span>
-                  <div><strong>{request.customerName}</strong><small>{request.bookingCode} · {all(`urgent.${request.sessionType === "online" ? "online" : "onsite"}`)}</small></div>
-                  <Link aria-label={t("openRequest", { code: request.bookingCode })} href={adminHref(`/admin/urgent-requests/${request.bookingCode}`, branch)}><ArrowUpRight size={17} /></Link>
-                </li>
-              ))}
+              {pending.slice(0, 5).map((request) => {
+                const submittedAt = request.workflow?.submittedAt ?? request.submittedAt ?? request.createdAt;
+                return (
+                  <li key={request.bookingCode}>
+                    <Link className={styles.urgentRow} aria-label={t("openRequest", { code: request.bookingCode })} href={adminHref(`/admin/urgent-requests/${request.bookingCode}`, branch)}>
+                      <span><Siren size={17} /></span>
+                      <div>
+                        <strong>{request.customerName}</strong>
+                        <small>{request.bookingCode} · {all(`urgent.${request.sessionType === "online" ? "online" : "onsite"}`)}</small>
+                        {submittedAt && <time dateTime={submittedAt}>{formatDateNumeric(submittedAt, locale)} · {formatTime(submittedAt, locale)} WIB</time>}
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <div className={styles.empty}><CheckCircle2 size={28} /><h3>{t("queueClear")}</h3><p>{t("queueClearBody")}</p></div>
           )}
-          <Link className={styles.panelLink} href={adminHref("/admin/urgent-requests", branch)}>{t("manageUrgent")}<ArrowUpRight size={15} /></Link>
         </section>
       </div>
 
@@ -113,9 +122,10 @@ export function AdminOverview() {
           </article>
         ))}
       </div>
+
       {error && <p role="alert">{all(`errors.${error}`)}</p>}
 
-      <AdminCharts days={days} report={monthly.data ?? null} catalog={catalog} />
+      <AdminCharts days={days} report={monthly.data ?? null} catalog={catalog} month={monthStart.slice(0, 7)} />
     </div>
   );
 }

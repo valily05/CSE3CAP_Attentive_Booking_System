@@ -82,3 +82,51 @@
 .horizontalTrack i{background:linear-gradient(90deg,#c28a2d,#e1b34e)}
 @media(max-width:900px){.insightStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.chartSectionHeading{align-items:flex-start;flex-direction:column}.chartPeriod{align-self:flex-start}.insightStats{gap:.65rem}.insightStat{grid-template-columns:2.5rem minmax(0,1fr);gap:.65rem;padding:.85rem}.insightStatIcon{width:2.5rem;height:2.5rem}.insightStatCopy strong{font-size:1.4rem}.outcomeContent{grid-template-columns:1fr}.donut{width:10rem;justify-self:center}.chartLegend{width:100%}.horizontalRow{grid-template-columns:minmax(5rem,7rem) minmax(1.5rem,1fr) 1.8rem 2.8rem;gap:.4rem}.horizontalRow>span{font-size:.58rem}.horizontalRow>small{font-size:.53rem}}
+
+/* Dashboard interaction and Attentive navy chart accents. */
+.panel>header>.panelHeadingLink{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:100%;min-width:0;color:inherit;text-decoration:none}
+.panel>header>.panelHeadingLink:hover{color:var(--ink)}
+.panelHeadingLink>div{min-width:0}
+.panelHeadingLink:focus-visible{outline:2px solid var(--brass);outline-offset:4px;border-radius:.35rem}
+.urgentList li{padding:0}
+.urgentList .urgentRow{display:flex;place-items:initial;width:100%;height:auto;border:0;border-radius:0;background:transparent}
+.urgentRow{display:flex;align-items:center;gap:.65rem;width:100%;min-height:4.2rem;padding:1rem 1.3rem;color:inherit;text-decoration:none;transition:background-color .15s ease}
+.urgentRow:hover{background:light-dark(#142c5209,#ffffff0a)}
+.urgentRow:focus-visible{position:relative;z-index:1;outline:2px solid var(--brass);outline-offset:-3px;border-radius:.35rem}
+.urgentRow>span{display:grid;place-items:center;flex-shrink:0;width:2rem;height:2rem;background:light-dark(#fbecee,#472c38);border-radius:.6rem;color:light-dark(#b03746,#f4b2bc)}
+.urgentRow>div{flex:1;min-width:0}
+.urgentRow strong{display:block;font-size:.71rem;font-weight:500}
+.urgentRow small,.urgentRow time{display:block;font-size:.59rem;line-height:1.65;color:var(--muted);margin-top:.2rem}
+.dashboardColumns>section:first-child .empty a:hover{background:light-dark(rgb(20 44 82 / 13%),rgb(20 44 82 / 58%));border-color:#142c52;color:light-dark(#142c52,#f5f7fb)}
+.trendBar{fill:light-dark(#17345d,#829cc1)}
+.trendBar[data-peak=true]{fill:#d7a23e}
+.outcomeConfirmed{background:#17345d;stroke:#17345d}
+.insightStatIcon{background:light-dark(#eaf0f8,#2e3d51);color:light-dark(#17345d,#b3c7e2)}
+.horizontalTrack i{background:linear-gradient(90deg,#17345d,#486b99)}
+@media(prefers-reduced-motion:reduce){.urgentRow{transition:none}}
+
+/* Calm, space-balanced dashboard charts. */
+.chartPanel{display:flex;flex-direction:column;border-color:color-mix(in srgb,var(--line) 76%,transparent);border-radius:1rem}
+.chartPanel>header{padding:1rem 1.15rem;border-bottom-color:color-mix(in srgb,var(--line) 72%,transparent)}
+.chartPanel h3{letter-spacing:-.015em}
+.trendGridLine{opacity:.58}
+.trendBar,.trendBar[data-peak=true]{fill:light-dark(#17345d,#829cc1)}
+.outcomeContent{flex:1;grid-template-columns:minmax(8rem,10rem) minmax(0,1fr);align-content:center;gap:1.25rem;padding:1rem 1.35rem}
+.donut{width:min(100%,10rem)}
+.donut circle{transition:stroke-dasharray .25s ease}
+.chartLegend{grid-template-columns:minmax(0,1fr);align-self:center;width:100%;padding:0}
+.chartLegend li{grid-template-columns:.55rem minmax(0,1fr) auto auto;gap:.6rem;padding:.72rem 0;border-bottom-color:color-mix(in srgb,var(--line) 68%,transparent)}
+.chartLegend li[data-empty=true]{color:var(--muted);opacity:.65}
+.chartLegend small{min-width:0;padding:0;border-radius:0;background:transparent;font-size:.6rem}
+.horizontalChart{flex:1;align-content:center;gap:.95rem;padding:1.1rem 1.2rem}
+.horizontalRow{gap:.75rem}
+.horizontalTrack{height:.45rem;background:light-dark(#eef0f3,#26364c)}
+.horizontalTrack i{background:#17345d}
+.horizontalRow>small{padding:0;border-radius:0;background:transparent;font-size:.6rem}
+.chartPanel>.chartLoading{margin:auto 0}
+.trendBar[data-peak=true]{fill:#d8a845}
+.insightStat[data-tone="total"] .insightStatIcon{background:light-dark(#eaf0f8,#2e3d51);color:light-dark(#17345d,#b3c7e2)}
+.insightStat[data-tone="attended"] .insightStatIcon{background:light-dark(#e8f3eb,#294536);color:light-dark(#347653,#a8d5b6)}
+.insightStat[data-tone="noShows"] .insightStatIcon{background:light-dark(#fbf0df,#443927);color:light-dark(#ad6c18,#e8c47e)}
+.insightStat[data-tone="cancelled"] .insightStatIcon{background:light-dark(#fbecee,#4c303c);color:light-dark(#ae3e4d,#ffb2bc)}
+@media(max-width:600px){.outcomeContent{grid-template-columns:1fr;gap:.65rem;padding:1rem}.chartLegend{width:100%;align-self:stretch}.chartLegend li{padding:.58rem 0}.horizontalChart{padding:1rem}.horizontalTrack{height:.4rem}}

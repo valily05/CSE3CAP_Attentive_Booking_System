@@ -118,6 +118,7 @@ const urgentColumns = `u.id,u.booking_code,u.customer_name,u.email,COALESCE(u.wh
  'psychologistId',u.assigned_psychologist_id,'serviceId',u.assigned_service_id,'channel',u.assigned_channel,'start',u.proposed_start,
  'assignedAt',u.assigned_at,'confirmedAt',u.confirmed_at,'checkedInAt',u.checked_in_at,'completedAt',u.completed_at,'cancelledAt',u.cancelled_at,
  'linkedAt',u.linked_at,'arrivalStatus',u.arrival_status,'estimatedDepartureAt',u.estimated_departure_at,'arrivalUpdatedAt',u.arrival_updated_at,
+ 'whatsappReceivedAt',u.customer_whatsapp_received_at,'proposedSlotResponse',COALESCE(u.proposed_slot_response,''),'proposedResponseAt',u.proposed_response_at,
  'readiness',u.readiness,'address',COALESCE(l.address,''),'mapsUrl',COALESCE(l.maps_url,''),'isUrgent',true,
  'waitingMinutes',GREATEST(0,floor(extract(epoch from CURRENT_TIMESTAMP-u.submitted_at)/60)))`
 

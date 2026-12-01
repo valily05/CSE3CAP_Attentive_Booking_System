@@ -1,0 +1,20 @@
+.audit{display:grid;gap:1rem;min-width:0}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;padding:1.1rem 1.2rem;border:1px solid var(--line);border-radius:.9rem;background:var(--paper)}
+.filterLabel{display:grid;gap:.45rem;min-width:0}
+.filterLabel>span:first-child{font-size:.64rem;font-weight:600;color:var(--muted)}
+.selectWrap{position:relative;display:block;min-width:0}
+.selectWrap select{appearance:none;width:100%;min-height:2.65rem;padding:.65rem 2.3rem .65rem .8rem;border:1px solid var(--line);border-radius:.65rem;background:var(--paper);color:var(--ink);font:inherit;font-size:.7rem;outline:none;transition:border-color .15s ease,box-shadow .15s ease}
+.selectWrap select:focus-visible{border-color:var(--brass);box-shadow:0 0 0 3px light-dark(#d8a84526,#d8a84530)}
+.selectWrap svg{position:absolute;right:.8rem;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted)}
+.entries{display:grid;gap:.55rem;list-style:none;padding:0;margin:0}
+.entry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.8rem;min-width:0;padding:.9rem 1rem;border:1px solid var(--line);border-radius:.8rem;background:var(--paper);transition:border-color .15s ease,background .15s ease}
+.entry:hover{border-color:light-dark(#d6c9ae,#56627a);background:light-dark(#fffefa,#1b2d42)}
+.entryIcon{display:grid;place-items:center;width:2.35rem;height:2.35rem;border-radius:.72rem;background:light-dark(#f5efdf,#343a45);color:var(--brass-text)}
+.entryBody{display:grid;gap:.28rem;min-width:0}
+.entryBody p{font-size:.7rem;line-height:1.6;overflow-wrap:anywhere}
+.entryBody strong{font-weight:600;color:var(--ink)}
+.entryBody time{font-size:.61rem;line-height:1.5;color:var(--muted);font-variant-numeric:tabular-nums}
+.code{justify-self:end;padding:.28rem .55rem;border:1px solid var(--line);border-radius:999px;background:light-dark(#faf8f2,#1b2d42);color:var(--ink);font-size:.61rem;font-weight:600;white-space:nowrap}
+.empty,.error{padding:1rem 1.2rem;border:1px solid var(--line);border-radius:.8rem;background:var(--paper);font-size:.69rem;line-height:1.7;color:var(--muted)}
+.error{color:light-dark(#a43b43,#ffb2bc)}
+@media(max-width:650px){.filters{grid-template-columns:1fr;padding:.9rem}.entry{grid-template-columns:auto minmax(0,1fr);gap:.65rem;padding:.8rem}.entry .code{grid-column:2;justify-self:start}}

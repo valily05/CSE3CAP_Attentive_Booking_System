@@ -27,6 +27,11 @@ export function formatDate(w: When, l: Locale): string {
   return fmt(l, { weekday: "long", day: "numeric", month: "long" }).format(toDate(w));
 }
 
+/** Numeric calendar date (DD/MM/YYYY), always in WIB. */
+export function formatDateNumeric(w: When, l: Locale): string {
+  return fmt(l, { day: "2-digit", month: "2-digit", year: "numeric" }).format(toDate(w));
+}
+
 /** Full weekday date, including the year, in WIB. */
 export function formatDateWithYear(w: When, l: Locale): string {
   return fmt(l, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(toDate(w));

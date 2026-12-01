@@ -129,6 +129,14 @@ func (a *App) UrgentAction(ctx context.Context, act Actor, code, action, value s
 		return err
 	}
 	switch action {
+	case "whatsapp-received":
+		if request.WhatsAppNumber == "" {
+			return ErrBadRequest
+		}
+	case "slot-response":
+		if (value != "yes" && value != "no") || request.Workflow.Start == nil || request.Status != "ASSIGNED" {
+			return ErrBadRequest
+		}
 	case "cancel":
 		if request.Workflow.AppointmentID != "" {
 			return a.Cancel(ctx, act, request.Workflow.AppointmentID, "")
@@ -151,14 +159,14 @@ func (a *App) UrgentAction(ctx context.Context, act Actor, code, action, value s
 	return a.store.UrgentEvent(ctx, code, action, value, act.UserID)
 }
 
-func (a *App) UrgentQueue(ctx context.Context, act Actor, query, status, mode, location string, offset int) (map[string]any, error) {
+func (a *App) UrgentQueue(ctx context.Context, act Actor, query, status, mode, location, sort string, offset int) (map[string]any, error) {
 	if !act.IsAdmin() {
 		return nil, ErrForbidden
 	}
-	if len(query) > 254 || len(location) > 100 || offset < 0 || offset > 1000000 {
+	if len(query) > 254 || len(location) > 100 || (sort != "" && sort != "latest" && sort != "oldest") || offset < 0 || offset > 1000000 {
 		return nil, ErrBadRequest
 	}
-	requests, counts, total, err := a.store.UrgentQueue(ctx, query, status, mode, location, offset)
+	requests, counts, total, err := a.store.UrgentQueue(ctx, query, status, mode, location, sort, offset)
 	return map[string]any{"requests": requests, "counts": counts, "remainingCodes": 10000 - total, "offset": offset, "hasMore": len(requests) == 200}, err
 }
 

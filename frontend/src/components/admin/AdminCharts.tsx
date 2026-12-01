@@ -2,7 +2,7 @@
 
 import { CalendarDays, CheckCircle2, UserRound, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { formatWeekdayShort, type Locale } from "@/lib/time";
+import { formatMonth, formatWeekdayShort, type Locale } from "@/lib/time";
 import { useAppLocale } from "@/lib/i18n";
 import type { Catalog } from "@/lib/types";
 import styles from "./AdminPortal.module.css";
@@ -23,9 +23,10 @@ function shareLabel(value: number, total: number, locale: string) {
   return `${new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(percent)}%`;
 }
 
-export function AdminCharts({ days, report, catalog }: { days: DayPoint[] | null; report: Report | null; catalog: Catalog }) {
+export function AdminCharts({ days, report, catalog, month }: { days: DayPoint[] | null; report: Report | null; catalog: Catalog; month: string }) {
   const t = useTranslations("adminPortal");
   const locale = useAppLocale();
+  const monthLabel = formatMonth(month, locale);
   const totalBookings = report ? report.totals.Sessions + report.totals.Cancellations : null;
   const confirmed = report ? Math.max(0, report.totals.Sessions - report.totals.Attended - report.totals.NoShows) : null;
   const metrics = [
@@ -51,10 +52,31 @@ export function AdminCharts({ days, report, catalog }: { days: DayPoint[] | null
         <div>
           <p className={styles.eyebrow}>{t("insightsEyebrow")}</p>
           <h2 id="dashboard-insights-title">{t("insightsTitle")}</h2>
-          <p>{t("insightsBody")}</p>
+          <p>{t("insightsBody", { month: monthLabel })}</p>
         </div>
-        <span className={styles.chartPeriod}><CalendarDays size={15} />{t("insightsPeriod")}</span>
+        <span className={styles.chartPeriod}><CalendarDays size={15} />{monthLabel}</span>
       </header>
+
+      <div className={styles.chartGrid}>
+        <section className={styles.chartPanel} aria-labelledby="bookings-trend-title">
+          <header>
+            <div><h3 id="bookings-trend-title">{t("chartTrend")}</h3><p>{t("chartTrendBody")}</p></div>
+          </header>
+          {days ? <TrendChart days={days} locale={locale} title={t("chartTrend")} /> : <p className={styles.chartLoading}>{t("chartLoading")}</p>}
+        </section>
+
+        <section className={styles.chartPanel} aria-labelledby="session-outcomes-title">
+          <header>
+            <div><h3 id="session-outcomes-title">{t("chartOutcomes")}</h3><p>{t("chartOutcomesBody", { month: monthLabel })}</p></div>
+          </header>
+          {report && totalBookings !== null
+            ? <OutcomeChart totals={report.totals} confirmed={confirmed ?? 0} total={totalBookings} locale={locale} />
+            : <p className={styles.chartLoading}>{t("chartLoading")}</p>}
+        </section>
+
+        <HorizontalChart title={t("chartServices")} description={t("chartServicesBody", { month: monthLabel })} rows={serviceRows} total={report?.totals.Sessions ?? null} loading={!report} locale={locale} />
+        <HorizontalChart title={t("chartLocations")} description={t("chartLocationsBody", { month: monthLabel })} rows={placeRows} total={report?.totals.Sessions ?? null} loading={!report} locale={locale} />
+      </div>
 
       <div className={styles.insightStats}>
         {metrics.map(({ key, label, value, Icon }) => (
@@ -67,27 +89,6 @@ export function AdminCharts({ days, report, catalog }: { days: DayPoint[] | null
             </div>
           </article>
         ))}
-      </div>
-
-      <div className={styles.chartGrid}>
-        <section className={styles.chartPanel} aria-labelledby="bookings-trend-title">
-          <header>
-            <div><h3 id="bookings-trend-title">{t("chartTrend")}</h3><p>{t("chartTrendBody")}</p></div>
-          </header>
-          {days ? <TrendChart days={days} locale={locale} title={t("chartTrend")} /> : <p className={styles.chartLoading}>{t("chartLoading")}</p>}
-        </section>
-
-        <section className={styles.chartPanel} aria-labelledby="session-outcomes-title">
-          <header>
-            <div><h3 id="session-outcomes-title">{t("chartOutcomes")}</h3><p>{t("chartOutcomesBody")}</p></div>
-          </header>
-          {report && totalBookings !== null
-            ? <OutcomeChart totals={report.totals} confirmed={confirmed ?? 0} total={totalBookings} locale={locale} />
-            : <p className={styles.chartLoading}>{t("chartLoading")}</p>}
-        </section>
-
-        <HorizontalChart title={t("chartServices")} description={t("chartServicesBody")} rows={serviceRows} total={report?.totals.Sessions ?? null} loading={!report} locale={locale} />
-        <HorizontalChart title={t("chartLocations")} description={t("chartLocationsBody")} rows={placeRows} total={report?.totals.Sessions ?? null} loading={!report} locale={locale} />
       </div>
     </section>
   );
@@ -103,7 +104,7 @@ function TrendChart({ days, locale, title }: { days: DayPoint[]; locale: Locale;
   const plotHeight = plotBottom - plotTop;
   const firstCenter = 88;
   const step = 68;
-  const barWidth = 38;
+  const barWidth = 30;
 
   return (
     <svg
@@ -129,7 +130,7 @@ function TrendChart({ days, locale, title }: { days: DayPoint[]; locale: Locale;
         return (
           <g key={day.date}>
             {height > 0 && <rect className={styles.trendBar} data-peak={isPeak || undefined} x={center - barWidth / 2} y={y} width={barWidth} height={height} rx="7" />}
-            <text className={styles.trendValue} x={center} y={Math.max(15, y - 8)} textAnchor="middle">{countLabel(day.count, locale)}</text>
+            {day.count > 0 && <text className={styles.trendValue} x={center} y={Math.max(15, y - 8)} textAnchor="middle">{countLabel(day.count, locale)}</text>}
             <text className={styles.trendDay} x={center} y="218" textAnchor="middle">{formatWeekdayShort(`${day.date}T05:00:00Z`, locale)}</text>
           </g>
         );
@@ -173,7 +174,7 @@ function OutcomeChart({ totals, confirmed, total, locale }: { totals: Totals; co
       </svg>
       <ul className={styles.chartLegend}>
         {items.map((item) => (
-          <li key={item.key}>
+          <li key={item.key} data-empty={item.value === 0 ? "true" : undefined}>
             <span className={item.className} aria-hidden="true" />
             <span>{item.label}</span>
             <strong>{countLabel(item.value, locale)}</strong>
