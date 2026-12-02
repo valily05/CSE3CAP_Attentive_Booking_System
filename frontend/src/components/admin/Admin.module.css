@@ -269,3 +269,5 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+.rows>li,.totals,.filters{border-color:var(--line);box-shadow:none}.filters{background:var(--paper)}

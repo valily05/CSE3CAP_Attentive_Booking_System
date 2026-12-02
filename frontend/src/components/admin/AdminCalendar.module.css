@@ -561,3 +561,5 @@
 .facts {
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
 }
+
+.sideCard{background:var(--paper);border-color:var(--line);box-shadow:none}.sideTitle{font-weight:600}.toolbar{background:var(--paper)}

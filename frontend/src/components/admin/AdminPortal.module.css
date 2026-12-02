@@ -130,3 +130,5 @@
 .insightStat[data-tone="noShows"] .insightStatIcon{background:light-dark(#fbf0df,#443927);color:light-dark(#ad6c18,#e8c47e)}
 .insightStat[data-tone="cancelled"] .insightStatIcon{background:light-dark(#fbecee,#4c303c);color:light-dark(#ae3e4d,#ffb2bc)}
 @media(max-width:600px){.outcomeContent{grid-template-columns:1fr;gap:.65rem;padding:1rem}.chartLegend{width:100%;align-self:stretch}.chartLegend li{padding:.58rem 0}.horizontalChart{padding:1rem}.horizontalTrack{height:.4rem}}
+
+.panel,.stats article,.insightStat,.chartPanel,.forecastCard{background:var(--paper);border-color:var(--line);box-shadow:0 3px 14px -12px #252a3225}.quickNote{background:var(--paper);border-color:var(--line)}.table th{background:var(--surface)}.psychGrid article{background:var(--paper);box-shadow:none}.directoryToolbar,.table td,.panel>header{border-color:var(--line)}.psychIdentity>span,.person>span{background:var(--mist);color:var(--ink-soft)}.assistant>span{background:var(--dawn)}.notice{background:var(--surface)}.count{background:var(--dawn);color:var(--brass-text)}.agenda time{background:var(--surface)}

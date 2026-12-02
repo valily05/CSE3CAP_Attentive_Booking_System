@@ -18,3 +18,5 @@
 .empty,.error{padding:1rem 1.2rem;border:1px solid var(--line);border-radius:.8rem;background:var(--paper);font-size:.69rem;line-height:1.7;color:var(--muted)}
 .error{color:light-dark(#a43b43,#ffb2bc)}
 @media(max-width:650px){.filters{grid-template-columns:1fr;padding:.9rem}.entry{grid-template-columns:auto minmax(0,1fr);gap:.65rem;padding:.8rem}.entry .code{grid-column:2;justify-self:start}}
+
+.entry:hover{background:var(--surface);border-color:var(--line-strong)}.entryIcon{background:var(--mist);color:var(--ink-soft)}

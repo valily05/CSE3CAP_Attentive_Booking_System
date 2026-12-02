@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useApi } from "@/lib/useApi";
 import { api, errorCode } from "@/lib/api";
 import { useAppLocale } from "@/lib/i18n";
-import { formatFullDateTime as formatDateTime, todayKey } from "@/lib/time";
+import { formatFullDateTime as formatDateTime } from "@/lib/time";
 import { useDirectory } from "@/components/admin/useDirectory";
-import type { Day } from "@/lib/types";
+import {UrgentAvailability} from "./UrgentAvailability";
 import type { UrgentRequest } from "./types";
 import Link from "next/link";
-import {ArrowLeft,ClipboardList,Users,CalendarDays,CalendarCheck,History,Mail,Phone,UserRound,Link2,MapPin,CheckCircle2,Download} from "lucide-react";
+import {ArrowLeft,ClipboardList,Users,CalendarDays,CalendarCheck,History,Mail,Phone,UserRound,Link2,MapPin,CheckCircle2,Download,Search,X} from "lucide-react";
 import {useAdminBranch,adminHref} from "@/components/admin/AdminBranch";
 import {showToast} from "@/lib/toast";
 import styles from "./AdminUrgent.module.css";
@@ -26,6 +26,10 @@ export function UrgentDetail({ code }: { code: string }) {
  const { data, error: loadError, reload } = useApi<{ request: UrgentRequest; activity: Activity[] }>("/api/admin/urgent-requests/" + encodeURIComponent(code));
  const { catalog, psychologists } = useDirectory();
  const [clientQuery, setClientQuery] = useState("");
+ const [clientSearch,setClientSearch]=useState("");
+ const [accountTab,setAccountTab]=useState("access");
+ const clientSearchRef=useRef<HTMLInputElement>(null);
+ const clearClientSearch=()=>{setClientSearch("");setClientQuery("");setPendingLinkId("");setLinkVerified(false);clientSearchRef.current?.focus()};
  const [pendingLinkId, setPendingLinkId] = useState("");
  const [linkVerified, setLinkVerified] = useState(false);
  const [pendingGuest, setPendingGuest] = useState(false);
@@ -34,20 +38,16 @@ export function UrgentDetail({ code }: { code: string }) {
  const [emailConsent, setEmailConsent] = useState(false);
  const [emailSentTo, setEmailSentTo] = useState("");
  const [emailError, setEmailError] = useState("");
- const [psychId, setPsychId] = useState("");
- const [serviceId, setServiceId] = useState("");
- const [channel, setChannel] = useState("");
- const [from, setFrom] = useState(todayKey);
  const [busy, setBusy] = useState(false);
+ const [editingAssignment,setEditingAssignment]=useState(false);
+ const [availabilityRevision,setAvailabilityRevision]=useState(0);
+ const [now,setNow]=useState(()=>Date.now());
  const [error, setError] = useState("");
  const hits = useApi<{ clients: ClientHit[] }>(clientQuery.length >= 2 ? "/api/admin/clients?q=" + encodeURIComponent(clientQuery) : null);
  const request = data?.request;
- const psych = psychologists.find((item) => item.id === psychId);
  const mode = request?.sessionType === "onsite" ? "in_person" : "online";
- const slotQuery = new URLSearchParams({ service: serviceId, from, days: "7", mode, location: request?.locationId || "" });
- const slots = useApi<{ days: Day[] }>(psychId && serviceId ? `/api/psychologists/${psychId}/slots?${slotQuery}` : null);
  useEffect(() => {
-  const timer = setInterval(() => { if (!document.hidden) reload(); }, 10000);
+  const timer = setInterval(() => { if (!document.hidden) {setNow(Date.now());reload();} }, 10000);
   return () => clearInterval(timer);
  }, [reload]);
 
@@ -60,21 +60,13 @@ export function UrgentDetail({ code }: { code: string }) {
   } catch (exception) { setError(errorCode(exception));showToast(errors(errorCode(exception)),true); return false; }
   finally { setBusy(false); }
  }
- async function assign(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault();
-  const fields = new FormData(event.currentTarget);
-  const start = String(fields.get("start") ?? "");
-  await action("assign", { psychologistId: psychId, serviceId, channel: mode === "online" ? channel : "", start });
- }
  if (!request) return <p role={loadError ? "alert" : "status"}>{loadError ? errors(loadError) : t("loading")}</p>;
   const currentRequest = request;
  const w = request.workflow;
  const terminal = ["COMPLETED", "CANCELLED"].includes(request.status);
+ const canEditAssignment=!terminal&&Boolean(w.start)&&now<Date.parse(w.start!)-3600000;
  const eligible = psychologists.filter((item) => mode === "in_person" ? item.sessionTypes.includes("in_person") && item.locationIds.includes(request.locationId) : item.sessionTypes.some((value) => value !== "in_person"));
  const requestedService = w.serviceId ? catalog.services.find((item) => item.id === w.serviceId)?.name ?? w.serviceId : t("serviceNotSelected");
- async function confirmAppointment() {
-  await action("confirm");
- }
  function downloadRequestSummary() {
   const contents = [
    t("originalRequest"),
@@ -100,12 +92,10 @@ export function UrgentDetail({ code }: { code: string }) {
    <section className={`${styles.card} ${styles.requestCard}`}>
     <header className={styles.cardHeading}><span><ClipboardList size={20}/></span><div><h2>{t("originalRequest")}</h2><p>{ui("careBody")}</p></div></header>
     <dl className={`${styles.facts} ${styles.requestFacts}`}>
-     <div><dt><span className={styles.requestFactIcon}><ClipboardList size={19}/></span>{t("requestCode")}</dt><dd>{request.bookingCode}</dd></div>
+     <div><dt><span className={styles.requestFactIcon}><UserRound size={19}/></span>{t("name")}</dt><dd>{request.customerName}</dd></div>
      <div><dt><span className={styles.requestFactIcon}><CalendarDays size={19}/></span>{ui("createdAtLabel")}</dt><dd>{formatDateTime(request.createdAt, locale)}</dd></div>
      <div><dt><span className={styles.requestFactIcon}><CalendarCheck size={19}/></span>{t("requestType")}</dt><dd>{t(request.sessionType)}</dd></div>
      <div><dt><span className={styles.requestFactIcon}><MapPin size={19}/></span>{t("location")}</dt><dd>{request.locationName || t("online")}</dd></div>
-     <div><dt><span className={styles.requestFactIcon}><CalendarCheck size={19}/></span>{ui("requestedService")}</dt><dd>{requestedService}</dd></div>
-     <div><dt><span className={styles.requestFactIcon}><CheckCircle2 size={19}/></span>{t("statusLabel")}</dt><dd><span className={styles.requestStatus} data-status={request.status}>{request.status === "PENDING" ? t("submittedStatus") : t(`statuses.${request.status}`)}</span></dd></div>
     </dl>
     <div className={`${styles.actions} ${styles.requestActions}`}>
      {request.sessionType === "onsite" && <button className="button" disabled={busy || terminal || Boolean(w.checkedInAt)} onClick={() => action("check-in")}>{t("checkIn")}</button>}
@@ -119,29 +109,29 @@ export function UrgentDetail({ code }: { code: string }) {
     <header className={styles.cardHeading}><span><Users size={20}/></span><div><h2>{t("linkClient")}</h2><p>{ui("linkBody")}</p></div></header>
     <div className={styles.identityCompare}>
      <article className={styles.identityPanel}>
-      <header className={styles.identityPanelHeading}><div><h3>{ui("requestContact")}</h3><p>{ui("requestContactBody")}</p></div><span className={styles.identityPill} data-linked="false" data-submitted="true" role="img" title={ui("submitted")} aria-label={ui("submitted")}><CheckCircle2 size={14} aria-hidden="true"/></span></header>
+      <header className={styles.identityPanelHeading}><div><h3>{ui("requestContact")}</h3></div><span className={styles.identityPill} data-linked="false" data-submitted="true" role="img" title={ui("submitted")} aria-label={ui("submitted")}><CheckCircle2 size={14} aria-hidden="true"/></span></header>
       <strong className={styles.identityName}>{request.customerName}</strong>
       <div className={styles.identityMethods}><a href={"mailto:"+request.email}><Mail size={14}/>{request.email}</a>{request.whatsappNumber?<a href={"https://wa.me/"+request.whatsappNumber.slice(1)} target="_blank" rel="noopener noreferrer"><Phone size={14}/>{request.whatsappNumber}</a>:<span><Phone size={14}/>{t("unavailable")}</span>}</div>
      </article>
      <article className={styles.identityPanel}>
-      <header className={styles.identityPanelHeading}><div><h3>{ui("linkedProfile")}</h3><p>{ui("linkedProfileBody")}</p></div><span className={styles.identityPill} data-linked={Boolean(w.clientId)}>{w.clientId?ui("linked"):ui("notLinked")}</span></header>
+      <header className={styles.identityPanelHeading}><div><h3>{ui("linkedProfile")}</h3></div><span className={styles.identityPill} data-linked={Boolean(w.clientId)}>{w.clientId?ui("linked"):ui("notLinked")}</span></header>
       {w.clientId?<><strong className={styles.identityName}>{w.clientName||w.clientEmail||ui("linked")}</strong><div className={styles.identityMethods}>{w.clientEmail&&<a href={"mailto:"+w.clientEmail}><Mail size={14}/>{w.clientEmail}</a>}{w.linkedAt&&<span><Link2 size={14}/>{formatDateTime(w.linkedAt,locale)}</span>}</div></>:<p className={styles.identityEmpty}><UserRound size={16}/>{ui("noLinkedProfile")}</p>}
      </article>
     </div>
     <>
-     <form onSubmit={(event) => { event.preventDefault(); setClientQuery(String(new FormData(event.currentTarget).get("query")).trim()); }}>
-      <label className="field"><span>{ui("findExistingClient")}</span><input name="query" minLength={2} required /></label>
-      <button className="button-quiet">{t("search")}</button>
+     <form className={styles.clientSearchForm} onSubmit={event=>{event.preventDefault();setPendingLinkId("");setLinkVerified(false);setClientQuery(clientSearch.trim());if(clientQuery===clientSearch.trim())hits.reload()}}>
+      <label htmlFor="urgent-client-search">{ui("findExistingClient")}</label>
+      <div className={styles.clientSearchBar}><Search size={17} aria-hidden="true"/><input id="urgent-client-search" ref={clientSearchRef} name="query" type="search" value={clientSearch} onChange={event=>setClientSearch(event.target.value)} placeholder={ui("clientSearchPlaceholder")} minLength={2} required/>{(clientSearch||clientQuery)&&<button type="button" className={styles.clearClientSearch} aria-label={ui("clearClientSearch")} onClick={clearClientSearch}><X size={16}/></button>}<button className={styles.submitClientSearch} type="submit" aria-label={t("search")}><Search size={16}/><span>{t("search")}</span></button></div>
      </form>
-     {hits.error && <p role="alert">{errors(hits.error)}</p>}
-     <ul className={styles.list}>{hits.data?.clients.map((client) => <li key={client.id}>
-      <div className={styles.identityResult}><strong>{client.name}</strong><span>{client.email}</span><span>{client.phone}</span></div>
-      {pendingLinkId !== client.id && <button type="button" className="button-quiet" disabled={busy} onClick={() => {setPendingLinkId(client.id);setLinkVerified(false)}}>{t("reviewClientLink")}</button>}
+     {clientQuery&&<div className={styles.clientSearchStatus} role="status">{hits.error?errors(hits.error):!hits.data?ui("searchingClients"):ui(hits.data.clients.length?"clientMatches":"noClientMatches",{count:hits.data.clients.length})}</div>}
+     <ul className={`${styles.list} ${styles.clientResults}`} aria-label={ui("clientResults")}>{hits.data?.clients.map((client) => <li key={client.id}>
+      <div className={styles.identityResult}><strong>{client.name}</strong><a href={"mailto:"+client.email}><Mail size={16}/><span>{client.email}</span></a>{client.phone&&<a href={"tel:"+client.phone}><Phone size={16}/><span>{client.phone}</span></a>}</div>
+      {pendingLinkId !== client.id && <button type="button" className={`button-quiet ${styles.reviewClientButton}`} disabled={busy} onClick={() => {setPendingLinkId(client.id);setLinkVerified(false)}}>{t("reviewClientLink")}</button>}
       {pendingLinkId === client.id && <div className={styles.linkConfirmation}>
        <p>{t("confirmClientLink", { name: client.name, email: client.email })}</p>
        <label className={styles.ack}><input type="checkbox" checked={linkVerified} onChange={(event) => setLinkVerified(event.target.checked)} /><span>{t("identityVerified")}</span></label>
        <div className={styles.confirmActions}>
-        <button type="button" className="button-quiet" disabled={!linkVerified || busy} onClick={() => {
+        <button type="button" className={`button-quiet ${styles.confirmClientButton}`} disabled={!linkVerified || busy} onClick={() => {
          if (w.clientId && w.clientId !== client.id && !window.confirm(t("relinkConfirm"))) return;
          void action("link-client", { value: client.id, verified: linkVerified }).then((saved) => {if(saved){setPendingLinkId("");setLinkVerified(false)}});
         }}>{t("linkThisClient")}</button>
@@ -159,13 +149,13 @@ export function UrgentDetail({ code }: { code: string }) {
       </div>
      </div>}
     </>
-    {w.clientId && <>
-     <div className={styles.accountAction}>
-      <header><h3>{t("invite")}</h3><p>{t("activationInviteBody")}</p></header>
+    {w.clientId && <details className={styles.identityOptions}><summary>{ui("accountOptions")}</summary><div className={styles.accountTabs} role="tablist" aria-label={ui("accountOptions")} onKeyDown={event=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;event.preventDefault();const next=event.key==="Home"?"access":event.key==="End"?"email":accountTab==="access"?"email":"access";setAccountTab(next);event.currentTarget.querySelector<HTMLButtonElement>(`[data-account-tab="${next}"]`)?.focus()}}><button type="button" role="tab" id="account-access-tab" data-account-tab="access" aria-selected={accountTab==="access"} aria-controls="account-access-panel" tabIndex={accountTab==="access"?0:-1} onClick={()=>setAccountTab("access")}><UserRound size={15}/>{ui("accountAccess")}</button><button type="button" role="tab" id="account-email-tab" data-account-tab="email" aria-selected={accountTab==="email"} aria-controls="account-email-panel" tabIndex={accountTab==="email"?0:-1} onClick={()=>setAccountTab("email")}><Mail size={15}/>{ui("accountEmail")}</button></div>
+     <div className={`${styles.accountAction} ${styles.accountOptionPanel}`} role="tabpanel" id="account-access-panel" aria-labelledby="account-access-tab" hidden={accountTab!=="access"}>
+      <header className={styles.accountOptionHeading}><span data-tone="gold"><UserRound size={19}/></span><div><h3>{t("invite")}</h3><p>{t("activationInviteBody")}</p></div></header><div className={styles.activationRecipient}><Mail size={14}/><span>{w.clientEmail||request.email}</span></div>
       <label className={styles.ack}><input type="checkbox" checked={activationConsent} onChange={(event) => setActivationConsent(event.target.checked)} /><span>{t("accessConsent")}</span></label>
       <button type="button" className="button-quiet" disabled={!activationConsent || busy} onClick={() => {void action("invite", { verified: true, consent: activationConsent, locale }).then((saved) => {if(saved)setActivationConsent(false)})}}>{t("invite")}</button>
      </div>
-     <form className={styles.emailUpdate} onSubmit={async (event) => {
+     <form className={`${styles.emailUpdate} ${styles.accountOptionPanel}`} role="tabpanel" id="account-email-panel" aria-labelledby="account-email-tab" hidden={accountTab!=="email"} onSubmit={async (event) => {
       event.preventDefault();
       const form = event.currentTarget;
       const email = String(new FormData(form).get("email") ?? "").trim();
@@ -175,7 +165,7 @@ export function UrgentDetail({ code }: { code: string }) {
       const saved = await action("change-email", { email, consent: emailConsent, verified: true, locale });
       if (saved) { setEmailSentTo(email); setEmailConsent(false); form.reset(); }
      }}>
-      <header><h3>{t("emailUpdateTitle")}</h3><p>{t("emailUpdateBody")}</p></header>
+      <header className={styles.accountOptionHeading}><span><Mail size={19}/></span><div><h3>{t("emailUpdateTitle")}</h3><p>{t("emailUpdateBody")}</p></div></header>
       <p className={styles.currentEmail}><span>{t("currentEmail")}</span><strong>{w.clientEmail || request.email}</strong></p>
       <label className="field"><span>{t("newEmail")}</span><input name="email" type="email" required onChange={() => {setEmailError("");setEmailSentTo("")}} /></label>
       <label className={styles.ack}><input type="checkbox" checked={emailConsent} onChange={(event) => setEmailConsent(event.target.checked)} /><span>{t("emailUpdateConsent")}</span></label>
@@ -183,28 +173,14 @@ export function UrgentDetail({ code }: { code: string }) {
       <button className="button-quiet" disabled={!emailConsent || busy}>{t("sendEmailVerification")}</button>
       {emailSentTo && <p role="status" className={styles.emailSent}><CheckCircle2 size={15}/>{t("emailVerificationSent", { email: emailSentTo })}</p>}
      </form>
-    </>}
+    </details>}
    </section>
    <section className={`${styles.card} ${styles.assignmentCard}`}>
-    <header className={styles.cardHeading}><span><CalendarDays size={20}/></span><div><h2>{t("assignment")}</h2><p>{ui("assignBody")}</p></div></header>
-    {w.psychologistId && <p className={styles.assignedSummary}><strong>{ui("currentAssignment")}</strong><span>{psychologists.find((item) => item.id === w.psychologistId)?.name}</span>{w.start&&<span>{formatDateTime(w.start,locale)}</span>}</p>}
-    {(!w.appointmentId) && <form onSubmit={assign} className={styles.assignmentForm}>
-     <label className="field"><span>{t("psychologist")}</span><select aria-label={t("psychologist")} value={psychId} onChange={(event) => { setPsychId(event.target.value); setServiceId(""); setChannel(""); }} required>
-      <option value="">{t("choosePsychologist")}</option>{eligible.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-     </select></label>
-     <label className="field"><span>{t("service")}</span><select aria-label={t("service")} value={serviceId} onChange={(event) => setServiceId(event.target.value)} required>
-      <option value="">{t("chooseService")}</option>{catalog.services.filter((service) => psych?.serviceIds.includes(service.id)).map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
-     </select></label>
-     {mode === "online" && <label className="field"><span>{t("channel")}</span><select aria-label={t("channel")} value={channel} onChange={(event) => setChannel(event.target.value)} required><option value="">{t("chooseChannel")}</option>{psych?.sessionTypes.filter((value) => value !== "in_person").map((value) => <option key={value} value={value}>{t(`channels.${value}`)}</option>)}</select></label>}
-     <label className="field"><span>{t("starting")}</span><input type="date" value={from} onChange={(event) => setFrom(event.target.value)} required /></label>
-     <label className="field"><span>{t("availableSlot")}</span><select aria-label={t("availableSlot")} name="start" required key={psychId + serviceId + from} defaultValue="">
-      <option value="">{t("chooseSlot")}</option>{slots.data?.days.flatMap((day) => day.slots.map((slot) => <option key={slot.Start} value={slot.Start}>{formatDateTime(slot.Start, locale)}</option>))}
-     </select></label>
-     {slots.error && <p role="alert">{errors(slots.error)}</p>}
-     <button className="button-quiet" disabled={busy || terminal}>{w.start ? t("proposeAnotherTime") : t("assign")}</button>
-    </form>}
-    {!w.appointmentId && <button className="button" disabled={busy || terminal || !w.clientId || !w.start || request.status !== "ASSIGNED"} onClick={confirmAppointment}>{t("confirmSchedule")}</button>}
-    <p className={styles.muted}>{t("assignmentHint")}</p>
+    <header className={styles.cardHeading}><span><CalendarDays size={20}/></span><div><h2>{t("assignment")}</h2><p>{ui("assignBody")}</p></div>{(!w.appointmentId||(editingAssignment&&canEditAssignment))&&<button type="button" className={styles.headerClearFilters} disabled={busy||terminal} onClick={()=>setAvailabilityRevision(value=>value+1)}>{ui("clear")}</button>}</header>
+    {w.psychologistId && <div className={styles.assignedSummary}><div className={styles.assignmentSessionInfo}><strong>{w.appointmentId?ui("confirmedSession"):ui("currentAssignment")}</strong><span>{psychologists.find((item) => item.id === w.psychologistId)?.name}</span>{w.start&&<span>{formatDateTime(w.start,locale)}</span>}</div>{w.appointmentId&&<button type="button" className={styles.editSessionLink} disabled={busy||!canEditAssignment} onClick={()=>setEditingAssignment(!editingAssignment)}>{t(editingAssignment?"cancelAssignmentEdit":"editAssignment")}</button>}</div>}
+    {w.appointmentId&&<p className={styles.muted}>{t(canEditAssignment?"editAssignmentHint":"assignmentEditClosed")}</p>}
+    {(!w.appointmentId||(editingAssignment&&canEditAssignment))&&<UrgentAvailability key={availabilityRevision} showClearFilters={false} code={code} psychologists={eligible} services={catalog.services} online={mode==="online"} busy={busy} disabled={terminal} proposed={Boolean(w.start)} submitLabel={w.appointmentId?t("saveAssignment"):undefined} onPropose={async value=>{const saved=await action(w.appointmentId?"edit-assignment":"book",value);if(saved)setEditingAssignment(false);return saved}}/>}
+
    </section>
 
    <section className={`${styles.card} ${styles.historyCard}`}>

@@ -80,8 +80,17 @@ func (s *server) urgentAction(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 200, map[string]string{"clientId": id})
 			return
 		}
+	case "edit-assignment":
+		err = s.app.EditUrgentAssignment(r.Context(), actor, code, in.UrgentAssignment)
 	case "assign":
 		err = s.app.AssignUrgent(r.Context(), actor, code, in.UrgentAssignment)
+	case "book":
+		var created any
+		created, err = s.app.BookUrgent(r.Context(), actor, code, in.UrgentAssignment)
+		if err == nil {
+			writeJSON(w, 200, created)
+			return
+		}
 	case "confirm":
 		var created any
 		created, err = s.app.ConfirmUrgent(r.Context(), actor, code)

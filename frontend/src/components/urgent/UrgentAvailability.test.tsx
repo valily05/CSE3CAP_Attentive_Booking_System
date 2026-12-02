@@ -1,0 +1,24 @@
+import {describe,it,expect,vi} from "vitest";
+import {screen,within,waitFor} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import {http,HttpResponse} from "msw";
+import {server} from "@/test/server";
+import {renderWithIntl} from "@/test/render";
+import {addDays,todayKey} from "@/lib/time";
+import {UrgentAvailability} from "./UrgentAvailability";
+const services=[{id:"adult",name:"Adult counseling",lengthMinutes:60,ageGroup:"adult" as const,active:true},{id:"child",name:"Child counseling",lengthMinutes:90,ageGroup:"child_teen" as const,active:true}];
+const psychologists=[{id:"alpha",name:"Alpha",title:"",specialty:"",bio:"",photoUrl:"",sessionTypes:["video" as const,"voice" as const],locationIds:[],serviceIds:["adult"]},{id:"beta",name:"Beta",title:"",specialty:"",bio:"",photoUrl:"",sessionTypes:["video" as const,"voice" as const],locationIds:[],serviceIds:["child"]}];
+const day=addDays(todayKey(),1),slots=[{start:day+"T02:00:00Z",end:day+"T03:30:00Z",psychologistId:"beta",psychologistName:"Beta",serviceId:"child",serviceName:"Child counseling",channels:["video","voice"]},{start:day+"T03:00:00Z",end:day+"T04:00:00Z",psychologistId:"alpha",psychologistName:"Alpha",serviceId:"adult",serviceName:"Adult counseling",channels:["video","voice"]}];
+describe("Urgent availability",()=>{
+ it("orders earliest first, supports grouping and only proposes after explicit confirmation",async()=>{
+ server.use(http.get("*/api/admin/urgent-availability/ATT1234",()=>HttpResponse.json({slots})));
+ const propose=vi.fn().mockResolvedValue(true);renderWithIntl(<UrgentAvailability code="ATT1234" psychologists={psychologists} services={services} online busy={false} disabled={false} proposed={false} onPropose={propose}/>);const user=userEvent.setup();
+ expect(screen.queryByRole("button",{name:"Show earliest"})).not.toBeInTheDocument();const radios=await screen.findAllByRole("radio");expect(screen.getByText("Ends 10:30")).toBeInTheDocument();expect(radios[0]).toHaveAccessibleName(/09:00.*Beta.*Child counseling/);await user.selectOptions(screen.getByRole("combobox",{name:"Sort results"}),"psychologist");expect(screen.getAllByRole("radio")[0]).toHaveAccessibleName(/Alpha/);
+ const confirm=screen.getByRole("button",{name:"Confirm booking"});expect(confirm).toBeDisabled();await user.click(screen.getByRole("radio",{name:/Beta/}));expect(propose).not.toHaveBeenCalled();expect(confirm).toBeDisabled();await user.selectOptions(screen.getByRole("combobox",{name:/channel/i}),"video");expect(confirm).toBeEnabled();await user.click(confirm);expect(propose).toHaveBeenCalledWith({psychologistId:"beta",serviceId:"child",channel:"video",start:slots[0].start});await user.click(screen.getByRole("button",{name:"Clear filters"}));expect(screen.getByRole("combobox",{name:"Sort results"})).toHaveValue("earliest");expect(confirm).toBeDisabled();
+ });
+ it("filters on the server, clears stale selection and navigates to another week",async()=>{
+ const queries:URL[]=[];server.use(http.get("*/api/admin/urgent-availability/ATT1234",({request})=>{const u=new URL(request.url);queries.push(u);return HttpResponse.json({slots:slots.filter(s=>(!u.searchParams.get("psychologist")||s.psychologistId===u.searchParams.get("psychologist"))&&(!u.searchParams.get("service")||s.serviceId===u.searchParams.get("service")))})}));
+ renderWithIntl(<UrgentAvailability code="ATT1234" psychologists={psychologists} services={services} online={false} busy={false} disabled={false} proposed={false} onPropose={vi.fn()}/>);const user=userEvent.setup();await user.click((await screen.findAllByRole("radio"))[0]);expect(screen.getByRole("button",{name:"Confirm booking"})).toBeEnabled();await user.selectOptions(screen.getByRole("combobox",{name:"Psychologist"}),"alpha");await waitFor(()=>expect(screen.getAllByRole("radio")).toHaveLength(1));expect(screen.getByRole("button",{name:"Confirm booking"})).toBeDisabled();await user.selectOptions(screen.getByRole("combobox",{name:"Service"}),"adult");await waitFor(()=>expect(queries.at(-1)?.searchParams.get("service")).toBe("adult"));await user.click(screen.getByRole("button",{name:"Next 7 days"}));await waitFor(()=>expect(queries.at(-1)?.searchParams.get("from")).toBe(addDays(todayKey(),7)));
+ });
+ it("shows an empty result without enabling a proposal",async()=>{server.use(http.get("*/api/admin/urgent-availability/ATT1234",()=>HttpResponse.json({slots:[]})));renderWithIntl(<UrgentAvailability code="ATT1234" psychologists={psychologists} services={services} online busy={false} disabled={false} proposed={false} onPropose={vi.fn()}/>);expect(await screen.findByText("No available times in these 7 days.")).toBeInTheDocument();expect(screen.getByRole("button",{name:"Confirm booking"})).toBeDisabled();expect(within(screen.getByRole("group",{name:"Available dates"})).getAllByRole("button")).toHaveLength(7)});
+});

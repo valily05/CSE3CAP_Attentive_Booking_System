@@ -11,6 +11,7 @@ import (
 
 func (s *server) adminRoutes(mux *http.ServeMux) {
 	admin := func(h http.HandlerFunc) http.HandlerFunc { return s.authed(h, "admin") }
+	mux.HandleFunc("GET /api/admin/urgent-availability/{code}", admin(s.urgentAvailability))
 	mux.HandleFunc("GET /api/admin/bookings", admin(s.calendar))
 	mux.HandleFunc("GET /api/admin/search", admin(s.adminSearch))
 	mux.HandleFunc("GET /api/admin/client-directory", admin(s.clientDirectory))

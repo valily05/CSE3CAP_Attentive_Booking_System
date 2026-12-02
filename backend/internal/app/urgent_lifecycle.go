@@ -274,6 +274,38 @@ func (a *App) ConfirmUrgent(ctx context.Context, act Actor, code string) (store.
 	return created, nil
 }
 
+// BookUrgent confirms a selected slot once. An unlinked request receives a contact-only
+// client record in the booking transaction; an existing account can be linked later.
+func (a *App) BookUrgent(ctx context.Context, act Actor, code string, in UrgentAssignment) (store.Created, error) {
+	request, err := a.UrgentDetail(ctx, act, code)
+	if err != nil {
+		return store.Created{}, err
+	}
+	if request.Workflow.AppointmentID != "" {
+		return store.Created{ID: request.Workflow.AppointmentID, Code: code}, nil
+	}
+	if request.Status == "CANCELLED" || request.Status == "COMPLETED" {
+		return store.Created{}, store.ErrNotChangeable
+	}
+	place, svc, err := a.urgentPlace(ctx, request, in)
+	if err != nil {
+		current, lookupErr := a.UrgentDetail(ctx, act, code)
+		if lookupErr == nil && current.Workflow.AppointmentID != "" {
+			return store.Created{ID: current.Workflow.AppointmentID, Code: code}, nil
+		}
+		return store.Created{}, err
+	}
+	settings, err := a.store.Settings(ctx)
+	if err != nil {
+		return store.Created{}, err
+	}
+	created, err := a.store.CreateBooking(ctx, store.NewBooking{UrgentDirect: true, UrgentID: request.ID, UrgentCode: code, ClientID: place.ClientID, PsychologistID: place.PsychologistID, ServiceID: place.ServiceID, Mode: schedule.Mode(place.Mode), OnlineChannel: place.OnlineChannel, LocationID: place.LocationID, Start: place.Start, End: place.Start.Add(time.Duration(svc.LengthMinutes) * time.Minute), Break: settings.Break, CreatedBy: act.UserID})
+	if err == nil && created.Fresh {
+		a.emailClient(ctx, created.ID, email.BookingConfirmed)
+	}
+	return created, err
+}
+
 func (a *App) UrgentRecovery(ctx context.Context, code, address, locale string) error {
 	if !urgentCode.MatchString(code) {
 		return ErrBadRequest

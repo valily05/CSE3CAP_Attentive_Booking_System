@@ -25,6 +25,7 @@ const (
 // NewBooking is a booking about to be made. Status is always Confirmed in
 // Group 09's system (no payment step).
 type NewBooking struct {
+	UrgentDirect                        bool // Confirm the selected slot without a separate proposal or account-link step.
 	UrgentID, UrgentCode                string
 	ClientID, PsychologistID, ServiceID string
 	Mode                                schedule.Mode
@@ -72,7 +73,7 @@ func (s *Store) insertBooking(ctx context.Context, code string, b NewBooking) (s
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if b.UrgentID != "" {
 			var client, psych, service, channel, code, status, existing string
-			var start time.Time
+			var start *time.Time
 			err := tx.QueryRow(ctx, `SELECT COALESCE(client_id::text,''),COALESCE(assigned_psychologist_id::text,''),
 				COALESCE(assigned_service_id,''),COALESCE(assigned_channel,''),booking_code,status,COALESCE(appointment_id::text,''),proposed_start
 				FROM urgent_request WHERE id=$1 FOR UPDATE`, b.UrgentID).Scan(&client, &psych, &service, &channel, &code, &status, &existing, &start)
@@ -83,7 +84,24 @@ func (s *Store) insertBooking(ctx context.Context, code string, b NewBooking) (s
 				id = existing
 				return nil
 			}
-			if status != "ASSIGNED" || client != b.ClientID || psych != b.PsychologistID || service != b.ServiceID || channel != b.OnlineChannel || code != b.UrgentCode || !start.Equal(b.Start) {
+			if b.UrgentDirect {
+				if status == "CANCELLED" || status == "COMPLETED" || code != b.UrgentCode {
+					return ErrNotChangeable
+				}
+				// A contact record has no login account. Never infer account ownership from an email match.
+				if client == "" {
+					if err := tx.QueryRow(ctx, `INSERT INTO client(name,email,phone) SELECT customer_name,email,COALESCE(whatsapp_number,'') FROM urgent_request WHERE id=$1 RETURNING id`, b.UrgentID).Scan(&client); err != nil {
+						return err
+					}
+					if err := audit(ctx, tx, b.CreatedBy, "urgent:create-booking-contact", "", map[string]any{"urgentCode": code, "clientId": client}); err != nil {
+						return err
+					}
+				}
+				b.ClientID = client
+				if _, err := tx.Exec(ctx, `UPDATE urgent_request SET client_id=$2,assigned_psychologist_id=$3,assigned_service_id=$4,assigned_channel=NULLIF($5,''),proposed_start=$6,assigned_at=CURRENT_TIMESTAMP,assigned_by_admin_id=$7,proposed_slot_response=NULL,proposed_response_at=NULL WHERE id=$1`, b.UrgentID, client, b.PsychologistID, b.ServiceID, b.OnlineChannel, b.Start, b.CreatedBy); err != nil {
+					return err
+				}
+			} else if status != "ASSIGNED" || client != b.ClientID || psych != b.PsychologistID || service != b.ServiceID || channel != b.OnlineChannel || code != b.UrgentCode || start == nil || !start.Equal(b.Start) {
 				return ErrNotChangeable
 			}
 		}
