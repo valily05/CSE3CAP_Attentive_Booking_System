@@ -10,6 +10,7 @@ import { useAppLocale } from "@/lib/i18n";
 import { urgentStatuses, type UrgentRequest } from "./types";
 import {useAdminBranch,adminHref} from "@/components/admin/AdminBranch";
 import {Siren,Clock3,UserRound,CalendarCheck,Search,ScanLine,RefreshCw,ChevronDown,Mail,Phone,MapPin,Video,CheckCircle2,X} from "lucide-react";
+import {urgentNextAction} from "./progress";
 import styles from "./AdminUrgent.module.css";
 
 type QRDetector = { detect: (video: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
@@ -22,7 +23,8 @@ export function UrgentAdmin({ verify = false }: { verify?: boolean }) {
   const t = useTranslations("urgent");
   const errors = useTranslations("errors");
   const locale = useAppLocale();
-  const [query, setQuery] = useState("");
+  const [now,setNow]=useState(()=>Date.now());
+ const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [mode, setMode] = useState("");
   const [sort, setSort] = useState<"oldest" | "latest">("oldest");
@@ -34,9 +36,9 @@ export function UrgentAdmin({ verify = false }: { verify?: boolean }) {
   const requestParams = new URLSearchParams(lookup || "");
   if (branch !== "all") requestParams.set("location", branch);
   const requestUrl = lookup === null ? null : `/api/admin/urgent-requests?${requestParams.toString()}`;
-  const { data, error: loadError, reload } = useApi<{ requests: UrgentRequest[]; counts?: Record<string, number>; remainingCodes?: number; offset?: number; hasMore?: boolean }>(requestUrl);
+  const { data, error: loadError, reload } = useApi<{ requests: UrgentRequest[]; waitWarningMinutes?:number; counts?: Record<string, number>; remainingCodes?: number; offset?: number; hasMore?: boolean }>(requestUrl);
   useEffect(() => {
-    const timer = setInterval(() => { if (!document.hidden) reload(); }, 10000);
+    const timer = setInterval(() => { if (!document.hidden){setNow(Date.now());reload();} }, 10000);
     return () => clearInterval(timer);
   }, [reload]);
   useEffect(() => {
@@ -123,12 +125,14 @@ export function UrgentAdmin({ verify = false }: { verify?: boolean }) {
    {notice&&<p role="status" className={styles.notice}>{notice}</p>}{(error||loadError)&&<p role="alert" className={styles.error}>{errors(error||loadError||"internal")}</p>}
    {!data&&!loadError&&<p role="status" className={styles.loading}>{t("loading")}</p>}
    {data&&requests.length===0?<div className={styles.empty}><span><CheckCircle2 size={32}/></span><h3>{ui("emptyTitle")}</h3><p>{ui("emptyBody")}</p></div>:<div className={styles.tableScroll}><table className={styles.queue}><thead><tr><th>{ui("request")}</th><th>{ui("contact")}</th><th>{ui("session")}</th><th>{ui("submissionTime")}</th><th>{t("statusLabel")}</th></tr></thead><tbody>{requests.map(request=>{
-    const detailHref=adminHref("/admin/urgent-requests/"+request.bookingCode,branch);
-    return <tr key={request.id} tabIndex={0} role="link" aria-label={ui("openRequest",{code:request.bookingCode})} onClick={()=>router.push(detailHref)} onKeyDown={event=>{if(event.target!==event.currentTarget)return;if(event.key==="Enter"||event.key===" "){event.preventDefault();router.push(detailHref)}}}>
-    <td data-label={ui("request")}><Link className={styles.code} href={detailHref} onClick={event=>event.stopPropagation()}>{request.bookingCode}</Link><strong className={styles.customer}>{request.customerName}</strong></td>
+    const waiting=Math.max(0,Math.floor((now-Date.parse(request.workflow.submittedAt))/60000));
+ const active=!request.workflow.appointmentId&&!["CANCELLED","COMPLETED"].includes(request.status);const threshold=data?.waitWarningMinutes??30;
+ const detailHref=adminHref("/admin/urgent-requests/"+request.bookingCode,branch);
+    return <tr data-overdue={active&&threshold>0&&waiting>=threshold||undefined} key={request.id} tabIndex={0} role="link" aria-label={ui("openRequest",{code:request.bookingCode})} onClick={()=>router.push(detailHref)} onKeyDown={event=>{if(event.target!==event.currentTarget)return;if(event.key==="Enter"||event.key===" "){event.preventDefault();router.push(detailHref)}}}>
+    <td data-label={ui("request")}><Link className={styles.code} href={detailHref} onClick={event=>event.stopPropagation()}>{request.bookingCode}</Link><strong className={styles.customer}>{request.customerName}</strong><span className={styles.nextAction}>{ui("next."+urgentNextAction(request))}</span></td>
     <td data-label={ui("contact")}><div className={styles.contact}><a href={"mailto:"+request.email} onClick={event=>event.stopPropagation()}><Mail size={13}/><span>{request.email}</span></a>{request.whatsappNumber?<a href={"https://wa.me/"+request.whatsappNumber.slice(1)} target="_blank" rel="noopener noreferrer" onClick={event=>event.stopPropagation()}><Phone size={13}/><span>{request.whatsappNumber}</span></a>:<span className={styles.muted}>{t("unavailable")}</span>}</div></td>
     <td data-label={ui("session")}><div className={styles.session}>{request.sessionType==="online"?<Video size={15}/>:<MapPin size={15}/>}<span>{t(request.sessionType)}</span></div>{request.locationName&&<small className={styles.secondary}>{request.locationName}</small>}</td>
-    <td data-label={ui("submissionTime")}><time dateTime={request.workflow.submittedAt}>{formatDateTime(request.workflow.submittedAt,locale)}</time></td>
+    <td data-label={ui("submissionTime")}><time dateTime={request.workflow.submittedAt}>{formatDateTime(request.workflow.submittedAt,locale)}</time>{active&&<span className={styles.waitingAge} data-overdue={threshold>0&&waiting>=threshold||undefined}><Clock3 size={12}/>{ui("waitingAge",{minutes:waiting})}</span>}</td>
     <td data-label={t("statusLabel")}><span className={styles.status} data-status={request.status}><span/>{t(`statuses.${request.status}`)}</span></td>
    </tr>})}</tbody></table></div>}
    <footer className={styles.queueFooter}><span>{ui("records",{from:requests.length?(data?.offset||0)+1:0,to:(data?.offset||0)+requests.length})}</span><div><button className="button-quiet" disabled={!data?.offset} onClick={()=>{const params=new URLSearchParams(lookup||"");params.set("offset",String(Math.max(0,(data?.offset||0)-200)));setLookup("?"+params.toString())}}>{t("previousPage")}</button><button className="button-quiet" disabled={!data?.hasMore} onClick={()=>{const params=new URLSearchParams(lookup||"");params.set("offset",String((data?.offset||0)+200));setLookup("?"+params.toString())}}>{t("nextPage")}</button></div></footer>

@@ -32,13 +32,14 @@ func (s *Store) ReportRows(ctx context.Context, from, to time.Time) ([]reports.R
 
 // Settings are the admin-adjustable "starting numbers" (G09-9).
 type Settings struct {
-	MinLead          time.Duration `json:"minLead"`
-	ChangeCutoff     time.Duration `json:"changeCutoff"` // time of day, WIB
-	Break            time.Duration `json:"break"`
-	ReminderFirst    time.Duration `json:"reminderFirst"`
-	ReminderSecond   time.Duration `json:"reminderSecond"`
-	FollowUpAfter    time.Duration `json:"followUpAfter"`
-	FollowUpCooldown time.Duration `json:"followUpCooldown"`
+	UrgentWaitWarning time.Duration `json:"urgentWaitWarning"`
+	MinLead           time.Duration `json:"minLead"`
+	ChangeCutoff      time.Duration `json:"changeCutoff"` // time of day, WIB
+	Break             time.Duration `json:"break"`
+	ReminderFirst     time.Duration `json:"reminderFirst"`
+	ReminderSecond    time.Duration `json:"reminderSecond"`
+	FollowUpAfter     time.Duration `json:"followUpAfter"`
+	FollowUpCooldown  time.Duration `json:"followUpCooldown"`
 }
 
 // ErrInvalidSetting means a value is outside what the appendix allows.
@@ -55,13 +56,14 @@ func (st *Settings) fields() map[string]struct {
 		unit time.Duration
 	}
 	return map[string]f{
-		"min_lead_minutes":        {&st.MinLead, time.Minute},
-		"change_cutoff_minute":    {&st.ChangeCutoff, time.Minute},
-		"break_minutes":           {&st.Break, time.Minute},
-		"reminder_first_minutes":  {&st.ReminderFirst, time.Minute},
-		"reminder_second_minutes": {&st.ReminderSecond, time.Minute},
-		"follow_up_days":          {&st.FollowUpAfter, day},
-		"follow_up_cooldown_days": {&st.FollowUpCooldown, day},
+		"urgent_wait_warning_minutes": {&st.UrgentWaitWarning, time.Minute},
+		"min_lead_minutes":            {&st.MinLead, time.Minute},
+		"change_cutoff_minute":        {&st.ChangeCutoff, time.Minute},
+		"break_minutes":               {&st.Break, time.Minute},
+		"reminder_first_minutes":      {&st.ReminderFirst, time.Minute},
+		"reminder_second_minutes":     {&st.ReminderSecond, time.Minute},
+		"follow_up_days":              {&st.FollowUpAfter, day},
+		"follow_up_cooldown_days":     {&st.FollowUpCooldown, day},
 	}
 }
 

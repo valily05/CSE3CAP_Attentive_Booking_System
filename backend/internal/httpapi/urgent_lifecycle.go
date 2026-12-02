@@ -69,7 +69,7 @@ func (s *server) urgentAction(w http.ResponseWriter, r *http.Request) {
 	code := r.PathValue("code")
 	var err error
 	switch r.PathValue("action") {
-	case "check-in", "readiness", "cancel", "whatsapp-received", "slot-response":
+	case "check-in", "readiness", "cancel", "whatsapp-received", "slot-response", "meeting-joined":
 		err = s.app.UrgentAction(r.Context(), actor, code, r.PathValue("action"), in.Value, in.Verified)
 	case "link-client":
 		err = s.app.UrgentAction(r.Context(), actor, code, "link", in.Value, in.Verified)
@@ -82,6 +82,8 @@ func (s *server) urgentAction(w http.ResponseWriter, r *http.Request) {
 		}
 	case "edit-assignment":
 		err = s.app.EditUrgentAssignment(r.Context(), actor, code, in.UrgentAssignment)
+	case "send-meeting-link":
+		err = s.app.SendUrgentMeetingLink(r.Context(), actor, code, in.Value)
 	case "assign":
 		err = s.app.AssignUrgent(r.Context(), actor, code, in.UrgentAssignment)
 	case "book":

@@ -655,7 +655,8 @@
     "prevWeek": "Previous week",
     "nextWeek": "Next week",
     "prevDay": "Previous day",
-    "nextDay": "Next day"
+    "nextDay": "Next day",
+    "urgentWaitWarningMinutes": "Urgent request waiting alert (minutes; 0 disables)"
   },
   "common": {
     "loading": "Loading…",
@@ -951,7 +952,9 @@
       "urgent:arrival": "Customer arrival intention updated",
       "urgent:cancel": "Request cancelled",
       "created": "Appointment reserved",
-      "urgent:assignment-updated": "Assignment updated"
+      "urgent:assignment-updated": "Assignment updated",
+      "urgent:meeting-link": "Meeting link emailed",
+      "urgent:meeting-joined": "Client joined online session"
     },
     "actors": {
       "customer": "Customer",
@@ -1507,7 +1510,41 @@
     "accountOptions": "Account options",
     "confirmedSession": "Confirmed session",
     "accountAccess": "Account access",
-    "accountEmail": "Email address"
+    "accountEmail": "Email address",
+    "waitingAge": "Waiting {minutes} min",
+    "progressTitle": "Request progress",
+    "recordWhatsapp": "Mark WhatsApp code received",
+    "whatsappRecorded": "WhatsApp code received",
+    "meetingLink": "Google Meet link",
+    "sendMeeting": "Email meeting link",
+    "resendMeeting": "Resend meeting link",
+    "meetingSentAt": "Meeting link emailed {time}",
+    "recordJoined": "Mark client joined",
+    "joinedRecorded": "Client joined",
+    "recordReady": "Mark session ready",
+    "readyRecorded": "Session ready",
+    "cancelledActivity": "Session cancelled — time released",
+    "next": {
+      "receiveCode": "Receive WhatsApp code",
+      "chooseSession": "Choose a session",
+      "checkIn": "Check in client",
+      "sendMeeting": "Send meeting link",
+      "joinMeeting": "Await online check-in",
+      "checkReadiness": "Confirm session readiness",
+      "ready": "Ready for session",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "progress": {
+      "received": "Request received",
+      "whatsapp": "WhatsApp received",
+      "scheduled": "Session booked",
+      "meeting": "Meeting link sent",
+      "joined": "Client joined",
+      "arrived": "Client arrived",
+      "ready": "Session ready"
+    },
+    "meetingPlaceholder": "https://meet.google.com/abc-defg-hij"
   },
   "urgentAvailability": {
     "allPsychologists": "All psychologists",
@@ -1540,6 +1577,8 @@
     "proposeNew": "Confirm booking",
     "rules": "Availability is checked again when you confirm. The booking is added to the schedule immediately; you can link a client account later.",
     "clearFilters": "Clear filters",
-    "endsAt": "Ends {time}"
+    "endsAt": "Ends {time}",
+    "broadenSearch": "Try all psychologists & services",
+    "tryNextWeek": "Check next 7 days"
   }
 }

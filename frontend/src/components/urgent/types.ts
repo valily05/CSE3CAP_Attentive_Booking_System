@@ -15,6 +15,7 @@ export type UrgentRequest = {
 };
 
 export type UrgentWorkflow = {
+ meetingLink?: string; meetingLinkSentAt?:string|null;joinedAt?:string|null;
  submittedAt: string;
  waitingMinutes: number;
  clientId: string | null;

@@ -655,7 +655,8 @@
     "prevWeek": "Minggu sebelumnya",
     "nextWeek": "Minggu berikutnya",
     "prevDay": "Hari sebelumnya",
-    "nextDay": "Hari berikutnya"
+    "nextDay": "Hari berikutnya",
+    "urgentWaitWarningMinutes": "Peringatan waktu tunggu permintaan mendesak (menit; 0 nonaktif)"
   },
   "common": {
     "loading": "Memuat…",
@@ -951,7 +952,9 @@
       "urgent:arrival": "Rencana kedatangan diperbarui",
       "urgent:cancel": "Permintaan dibatalkan",
       "created": "Janji temu dipesan",
-      "urgent:assignment-updated": "Penugasan diperbarui"
+      "urgent:assignment-updated": "Penugasan diperbarui",
+      "urgent:meeting-link": "Tautan pertemuan dikirim",
+      "urgent:meeting-joined": "Klien bergabung ke sesi online"
     },
     "actors": {
       "customer": "Pelanggan",
@@ -1507,7 +1510,41 @@
     "accountOptions": "Opsi akun",
     "confirmedSession": "Sesi terkonfirmasi",
     "accountAccess": "Akses akun",
-    "accountEmail": "Alamat email"
+    "accountEmail": "Alamat email",
+    "waitingAge": "Menunggu {minutes} menit",
+    "progressTitle": "Progres permintaan",
+    "recordWhatsapp": "Tandai kode WhatsApp diterima",
+    "whatsappRecorded": "Kode WhatsApp diterima",
+    "meetingLink": "Tautan Google Meet",
+    "sendMeeting": "Kirim tautan lewat email",
+    "resendMeeting": "Kirim ulang tautan",
+    "meetingSentAt": "Tautan dikirim {time}",
+    "recordJoined": "Tandai klien bergabung",
+    "joinedRecorded": "Klien bergabung",
+    "recordReady": "Tandai sesi siap",
+    "readyRecorded": "Sesi siap",
+    "cancelledActivity": "Sesi dibatalkan — waktu tersedia kembali",
+    "next": {
+      "receiveCode": "Terima kode WhatsApp",
+      "chooseSession": "Pilih sesi",
+      "checkIn": "Check-in klien",
+      "sendMeeting": "Kirim tautan pertemuan",
+      "joinMeeting": "Menunggu check-in online",
+      "checkReadiness": "Konfirmasi kesiapan sesi",
+      "ready": "Siap untuk sesi",
+      "completed": "Selesai",
+      "cancelled": "Dibatalkan"
+    },
+    "progress": {
+      "received": "Permintaan diterima",
+      "whatsapp": "WhatsApp diterima",
+      "scheduled": "Sesi dipesan",
+      "meeting": "Tautan dikirim",
+      "joined": "Klien bergabung",
+      "arrived": "Klien tiba",
+      "ready": "Sesi siap"
+    },
+    "meetingPlaceholder": "https://meet.google.com/abc-defg-hij"
   },
   "urgentAvailability": {
     "allPsychologists": "Semua psikolog",
@@ -1540,6 +1577,8 @@
     "proposeNew": "Konfirmasi pemesanan",
     "rules": "Ketersediaan diperiksa kembali saat konfirmasi. Pemesanan langsung ditambahkan ke jadwal; akun klien dapat ditautkan nanti.",
     "clearFilters": "Hapus filter",
-    "endsAt": "Selesai {time}"
+    "endsAt": "Selesai {time}",
+    "broadenSearch": "Coba semua psikolog & layanan",
+    "tryNextWeek": "Periksa 7 hari berikutnya"
   }
 }

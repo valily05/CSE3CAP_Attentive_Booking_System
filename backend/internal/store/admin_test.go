@@ -31,7 +31,7 @@ func TestSettings_DefaultsMatchTheAppendixAndCanBeChanged(t *testing.T) {
 	s := seed(t, 0).s
 	got, err := s.Settings(ctx)
 	must(t, err)
-	want := store.Settings{MinLead: 24 * time.Hour, ChangeCutoff: 8 * time.Hour, Break: 15 * time.Minute,
+	want := store.Settings{UrgentWaitWarning: 30 * time.Minute, MinLead: 24 * time.Hour, ChangeCutoff: 8 * time.Hour, Break: 15 * time.Minute,
 		ReminderFirst: 24 * time.Hour, ReminderSecond: 2 * time.Hour, FollowUpAfter: 60 * 24 * time.Hour, FollowUpCooldown: 30 * 24 * time.Hour}
 	if got != want {
 		t.Fatalf("defaults = %+v\nwant       %+v", got, want)

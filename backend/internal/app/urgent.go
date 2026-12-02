@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 	"net/mail"
+	"net/url"
+	"os"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -58,7 +60,7 @@ func (a *App) CreateUrgent(ctx context.Context, in UrgentInput) (store.UrgentReq
 		CustomerName: in.CustomerName, Email: in.Email, WhatsAppNumber: in.WhatsAppNumber,
 		SessionType: in.SessionType, LocationID: in.LocationID}, hash, a.clock.Now())
 	if err == nil && previousErr != nil {
-		a.send(ctx, in.Email, in.Locale, email.UrgentReceived, email.Data{Code: result.BookingCode, Link: a.base + "/"})
+		a.send(ctx, in.Email, in.Locale, email.UrgentReceived, email.Data{FirstName: firstName(result.CustomerName), RequestMode: result.SessionType, Code: result.BookingCode, Link: a.base + "/", WhatsAppLink: urgentWhatsAppLink(result.BookingCode, in.Locale)})
 	}
 	return result, token, err
 }
@@ -97,4 +99,16 @@ func (a *App) UpdateUrgent(ctx context.Context, act Actor, id, status, previous 
 		return ErrBadRequest
 	}
 	return a.store.UpdateUrgent(ctx, id, status, previous, act.UserID, a.clock.Now())
+}
+
+func urgentWhatsAppLink(code, locale string) string {
+	number := strings.TrimPrefix(strings.TrimSpace(os.Getenv("URGENT_WHATSAPP_NUMBER")), "+")
+	if !urgentPhone.MatchString("+" + number) {
+		return ""
+	}
+	message := "Hi Attentive, my urgent booking code is " + code + ". Please help me arrange the earliest available session."
+	if locale != "en" {
+		message = "Halo Attentive, kode pemesanan mendesak saya " + code + ". Mohon bantu atur sesi yang paling awal tersedia."
+	}
+	return "https://wa.me/" + number + "?text=" + url.QueryEscape(message)
 }

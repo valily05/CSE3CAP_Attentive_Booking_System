@@ -7,10 +7,11 @@ import { api, errorCode } from "@/lib/api";
 import { useAppLocale } from "@/lib/i18n";
 import { formatFullDateTime as formatDateTime } from "@/lib/time";
 import { useDirectory } from "@/components/admin/useDirectory";
+import {urgentNextAction} from "./progress";
 import {UrgentAvailability} from "./UrgentAvailability";
 import type { UrgentRequest } from "./types";
 import Link from "next/link";
-import {ArrowLeft,ClipboardList,Users,CalendarDays,CalendarCheck,History,Mail,Phone,UserRound,Link2,MapPin,CheckCircle2,Download,Search,X} from "lucide-react";
+import {ArrowLeft,ClipboardList,Users,CalendarDays,CalendarCheck,History,Mail,Phone,UserRound,Link2,MapPin,CheckCircle2,Download,Search,X,Clock3} from "lucide-react";
 import {useAdminBranch,adminHref} from "@/components/admin/AdminBranch";
 import {showToast} from "@/lib/toast";
 import styles from "./AdminUrgent.module.css";
@@ -97,6 +98,11 @@ export function UrgentDetail({ code }: { code: string }) {
      <div><dt><span className={styles.requestFactIcon}><CalendarCheck size={19}/></span>{t("requestType")}</dt><dd>{t(request.sessionType)}</dd></div>
      <div><dt><span className={styles.requestFactIcon}><MapPin size={19}/></span>{t("location")}</dt><dd>{request.locationName || t("online")}</dd></div>
     </dl>
+    <section className={styles.urgentProgress} aria-label={ui("progressTitle")}><header><strong>{ui("progressTitle")}</strong><span>{ui("next."+urgentNextAction(request))}</span></header><ol>{(request.sessionType==="online"?[{key:"received",done:true},{key:"whatsapp",done:Boolean(w.whatsappReceivedAt)},{key:"scheduled",done:Boolean(w.appointmentId)},{key:"meeting",done:Boolean(w.meetingLinkSentAt)},{key:"joined",done:Boolean(w.joinedAt)}]:[{key:"received",done:true},{key:"arrived",done:Boolean(w.checkedInAt)},{key:"scheduled",done:Boolean(w.appointmentId)},{key:"ready",done:w.readiness==="ready"}]).map(step=><li key={step.key} data-done={step.done||undefined}><span>{step.done?<CheckCircle2 size={14}/>:<Clock3 size={14}/>}</span>{ui("progress."+step.key)}</li>)}</ol>
+     {request.sessionType==="onsite"&&w.arrivalStatus&&<p className={styles.muted}>{t("arrivalChoice")}: {t("arrival."+w.arrivalStatus)}</p>}
+     {!terminal&&request.sessionType==="online"&&<div className={styles.progressControls}><button type="button" className="button-quiet" disabled={busy||Boolean(w.whatsappReceivedAt)} onClick={()=>action("whatsapp-received")}>{ui(w.whatsappReceivedAt?"whatsappRecorded":"recordWhatsapp")}</button>{w.appointmentId&&<><form onSubmit={async event=>{event.preventDefault();const value=String(new FormData(event.currentTarget).get("meetingLink")||"").trim();await action("send-meeting-link",{value})}}><label className="field"><span>{ui("meetingLink")}</span><input type="url" name="meetingLink" placeholder={ui("meetingPlaceholder")} defaultValue={w.meetingLink||""} required maxLength={1000}/></label><button className="button-quiet" disabled={busy}>{ui(w.meetingLinkSentAt?"resendMeeting":"sendMeeting")}</button></form>{w.meetingLinkSentAt&&<p className={styles.muted}>{ui("meetingSentAt",{time:formatDateTime(w.meetingLinkSentAt,locale)})}</p>}<button type="button" className="button-quiet" disabled={busy||!w.meetingLinkSentAt||Boolean(w.joinedAt)} onClick={()=>action("meeting-joined")}>{ui(w.joinedAt?"joinedRecorded":"recordJoined")}</button></>}</div>}
+     {!terminal&&w.appointmentId&&<button type="button" className="button-quiet" disabled={busy||w.readiness==="ready"} onClick={()=>action("readiness",{value:"ready"})}>{ui(w.readiness==="ready"?"readyRecorded":"recordReady")}</button>}
+    </section>
     <div className={`${styles.actions} ${styles.requestActions}`}>
      {request.sessionType === "onsite" && <button className="button" disabled={busy || terminal || Boolean(w.checkedInAt)} onClick={() => action("check-in")}>{t("checkIn")}</button>}
      <button type="button" className={`button-quiet ${styles.downloadSummary}`} onClick={downloadRequestSummary}><Download size={17}/>{ui("downloadSummary")}</button>
@@ -186,7 +192,7 @@ export function UrgentDetail({ code }: { code: string }) {
    <section className={`${styles.card} ${styles.historyCard}`}>
     <header className={styles.cardHeading}><span><History size={20}/></span><div><h2>{t("activityTitle")}</h2><p>{ui("activityBody")}</p></div></header>
     {!data?.activity.length&&<p className={styles.muted}>{ui("noActivity")}</p>}<ol className={styles.timeline}>{data?.activity.map((entry, index) => <li key={entry.at + index}>
-     <p>{t.has("events." + entry.action) ? t("events." + entry.action) : t("updated")}</p>
+     <p>{entry.action.includes("cancelled")||entry.action==="urgent:cancel"?ui("cancelledActivity"):t.has("events." + entry.action) ? t("events." + entry.action) : t("updated")}</p>
      <p>{formatDateTime(entry.at, locale)} · {entry.actor === "customer" || entry.actor === "system" ? t("actors." + entry.actor) : entry.actor}</p>
     </li>)}</ol>
    </section>

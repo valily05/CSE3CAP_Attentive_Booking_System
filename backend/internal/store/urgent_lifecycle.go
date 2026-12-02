@@ -9,6 +9,9 @@ import (
 )
 
 type UrgentWorkflow struct {
+	MeetingLink          string     `json:"meetingLink"`
+	MeetingLinkSentAt    *time.Time `json:"meetingLinkSentAt"`
+	JoinedAt             *time.Time `json:"joinedAt"`
 	SubmittedAt          time.Time  `json:"submittedAt"`
 	WaitingMinutes       int        `json:"waitingMinutes"`
 	ClientID             string     `json:"clientId"`
@@ -65,13 +68,33 @@ func (s *Store) UrgentEvent(ctx context.Context, code, action, value, actor stri
 			return ErrNotChangeable
 		}
 		switch action {
+		case "meeting-link":
+			if status != "CONFIRMED" {
+				return ErrNotChangeable
+			}
+			if _, err := tx.Exec(ctx, `UPDATE urgent_request SET meeting_link=$2,meeting_link_sent_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=$1`, id, value); err != nil {
+				return err
+			}
+		case "meeting-joined":
+			if status != "CONFIRMED" {
+				return ErrNotChangeable
+			}
+			if _, err := tx.Exec(ctx, `UPDATE urgent_request SET joined_at=COALESCE(joined_at,CURRENT_TIMESTAMP),updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND session_type='online' AND meeting_link_sent_at IS NOT NULL`, id); err != nil {
+				return err
+			}
 		case "whatsapp-received":
 			var phone string
 			if err := tx.QueryRow(ctx, "SELECT COALESCE(whatsapp_number,'') FROM urgent_request WHERE id=$1", id).Scan(&phone); err != nil {
 				return err
 			}
 			if phone == "" {
-				return ErrInvalidSetting
+				var mode string
+				if err := tx.QueryRow(ctx, "SELECT session_type FROM urgent_request WHERE id=$1", id).Scan(&mode); err != nil {
+					return err
+				}
+				if mode != "online" {
+					return ErrInvalidSetting
+				}
 			}
 			if _, err := tx.Exec(ctx, `UPDATE urgent_request SET customer_whatsapp_received_at=COALESCE(customer_whatsapp_received_at,CURRENT_TIMESTAMP),
   status=CASE WHEN status='PENDING' THEN 'CONTACTED' ELSE status END,updated_at=CURRENT_TIMESTAMP WHERE id=$1`, id); err != nil {

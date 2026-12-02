@@ -129,8 +129,12 @@ func (a *App) UrgentAction(ctx context.Context, act Actor, code, action, value s
 		return err
 	}
 	switch action {
+	case "meeting-joined":
+		if request.SessionType != "online" || request.Workflow.MeetingLinkSentAt == nil {
+			return ErrBadRequest
+		}
 	case "whatsapp-received":
-		if request.WhatsAppNumber == "" {
+		if request.WhatsAppNumber == "" && request.SessionType != "online" {
 			return ErrBadRequest
 		}
 	case "slot-response":
@@ -167,7 +171,14 @@ func (a *App) UrgentQueue(ctx context.Context, act Actor, query, status, mode, l
 		return nil, ErrBadRequest
 	}
 	requests, counts, total, err := a.store.UrgentQueue(ctx, query, status, mode, location, sort, offset)
-	return map[string]any{"requests": requests, "counts": counts, "remainingCodes": 10000 - total, "offset": offset, "hasMore": len(requests) == 200}, err
+	if err != nil {
+		return nil, err
+	}
+	settings, err := a.store.Settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"waitWarningMinutes": int(settings.UrgentWaitWarning / time.Minute), "requests": requests, "counts": counts, "remainingCodes": 10000 - total, "offset": offset, "hasMore": len(requests) == 200}, err
 }
 
 func (a *App) UrgentActivity(ctx context.Context, act Actor, code string) ([]map[string]any, error) {

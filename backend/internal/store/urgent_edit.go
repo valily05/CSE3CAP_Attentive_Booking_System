@@ -30,7 +30,11 @@ func (s *Store) EditUrgentBooking(ctx context.Context, code, bookingID string, b
 		if _, err := tx.Exec(ctx, `UPDATE booking SET psychologist_id=$2,service_id=$3,online_channel=NULLIF($4,''),start_at=$5,end_at=$6,blocked_until=$7,updated_at=CURRENT_TIMESTAMP WHERE id=$1`, appointment, b.PsychologistID, b.ServiceID, b.OnlineChannel, b.Start, b.End, b.End.Add(b.Break)); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE urgent_request SET assigned_psychologist_id=$2,assigned_service_id=$3,assigned_channel=NULLIF($4,''),proposed_start=$5,assigned_at=CURRENT_TIMESTAMP,assigned_by_admin_id=$6,proposed_slot_response=NULL,proposed_response_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=$1`, id, b.PsychologistID, b.ServiceID, b.OnlineChannel, b.Start, b.CreatedBy); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE urgent_request SET assigned_psychologist_id=$2,assigned_service_id=$3,assigned_channel=NULLIF($4,''),proposed_start=$5,assigned_at=CURRENT_TIMESTAMP,assigned_by_admin_id=$6,proposed_slot_response=NULL,proposed_response_at=NULL,readiness='awaiting',meeting_link='',meeting_link_sent_at=NULL,joined_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=$1`, id, b.PsychologistID, b.ServiceID, b.OnlineChannel, b.Start, b.CreatedBy); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO account_notification(user_id,kind,created_at,details)
+ SELECT c.user_id,'booking_rescheduled',CURRENT_TIMESTAMP,jsonb_build_object('bookingId',b.id,'code',b.code,'from',$2::timestamptz,'start',b.start_at,'psychologistName',p.name,'link','/bookings') FROM booking b JOIN client c ON c.id=b.client_id JOIN psychologist p ON p.id=b.psychologist_id WHERE b.id=$1 AND c.user_id IS NOT NULL`, appointment, start); err != nil {
 			return err
 		}
 		return audit(ctx, tx, b.CreatedBy, "urgent:assignment-updated", appointment, map[string]any{"urgentCode": code, "from": start, "to": b.Start, "psychologistId": b.PsychologistID, "serviceId": b.ServiceID})
