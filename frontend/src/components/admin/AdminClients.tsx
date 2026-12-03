@@ -479,14 +479,17 @@ function FollowUpPreviewDialog({ locale, onClose }: { locale: string; onClose: (
   useEffect(() => {
     let cancelled = false;
     const switching = templateLoadedOnce.current;
-    if (switching) {
-      setLocaleBusy(true);
-      setPreviewBusy(true);
-    } else {
-      setInitialLoading(true);
-    }
-    setLoadError("");
-    setSaveError("");
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (switching) {
+        setLocaleBusy(true);
+        setPreviewBusy(true);
+      } else {
+        setInitialLoading(true);
+      }
+      setLoadError("");
+      setSaveError("");
+    });
     void api
       .get<{ subject: string; body: string }>(`/api/admin/follow-up-email-template?locale=${localePick}`)
       .then((data) => {
@@ -516,11 +519,15 @@ function FollowUpPreviewDialog({ locale, onClose }: { locale: string; onClose: (
 
   useEffect(() => {
     if (initialLoading || localeBusy || loadError || !subject.trim() || !body.trim()) {
-      if (initialLoading) setPreview(null);
+      queueMicrotask(() => {
+        if (initialLoading) setPreview(null);
+      });
       return;
     }
     let cancelled = false;
-    setPreviewBusy(true);
+    queueMicrotask(() => {
+      if (!cancelled) setPreviewBusy(true);
+    });
     const handle = window.setTimeout(() => {
       void api
         .post<{ subject: string; text: string; html?: string }>("/api/admin/follow-up-email-preview", {
@@ -598,7 +605,7 @@ function FollowUpPreviewDialog({ locale, onClose }: { locale: string; onClose: (
             aria-pressed={localePick === "id"}
             onClick={() => pickLocale("id")}
           >
-            ID
+            {t("previewFollowUpLocaleId")}
           </button>
           <button
             type="button"
@@ -607,7 +614,7 @@ function FollowUpPreviewDialog({ locale, onClose }: { locale: string; onClose: (
             aria-pressed={localePick === "en"}
             onClick={() => pickLocale("en")}
           >
-            EN
+            {t("previewFollowUpLocaleEn")}
           </button>
         </div>
         {loadError && (

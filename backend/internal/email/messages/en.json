@@ -11,8 +11,8 @@
   "reset_password.body": "Hi {{.FirstName}},\n\nUse this link to choose a new password:\n{{.Link}}\n\nThis link works for 1 hour. If you did not ask for this, you can ignore this email.",
   "booking_confirmed.subject": "Your session is booked ({{.Code}})",
   "booking_confirmed.body": "Hi {{.FirstName}},\n\nYour session is confirmed.\n\nDate: {{.Date}}\nTime: {{.Time}}\nWith: {{.Psychologist}}\nWhere: {{.Place}}\nBooking code: {{.Code}}\n\nSee or change your booking:\n{{.Link}}",
-  "booking_changed.subject": "Your session has moved ({{.Code}})",
-  "booking_changed.body": "Hi {{.FirstName}},\n\nYour session has a new time.\n\nDate: {{.Date}}\nTime: {{.Time}}\nWith: {{.Psychologist}}\nWhere: {{.Place}}\nBooking code: {{.Code}}\n\n{{.Link}}",
+  "booking_changed.subject": "Your session has been updated ({{.Code}})",
+  "booking_changed.body": "Hi {{.FirstName}},\n\nYour session details have been updated. This replaces the previous session details; your booking code stays the same.\n\nDate: {{.Date}}\nTime: {{.Time}}\nWith: {{.Psychologist}}\nWhere: {{.Place}}\nBooking code: {{.Code}}\n\n{{.Link}}",
   "booking_cancelled.subject": "Your session was cancelled ({{.Code}})",
   "booking_cancelled.body": "Hi {{.FirstName}},\n\nThe session on {{.Date}} at {{.Time}} with {{.Psychologist}} has been cancelled.\n\nYou can book a new time whenever you are ready:\n{{.Link}}",
   "reminder.subject": "Reminder: your session on {{.Date}}",
@@ -26,8 +26,8 @@
   "staff_booking_changed.body": "Hello,\n\nBooking {{.Code}} with {{.FirstName}} has changed.\n\nDate: {{.Date}}\nTime: {{.Time}}\nWhere: {{.Place}}\n\n{{.Link}}",
   "urgent_recovery.subject": "Recover your Attentive request {{.Code}}",
   "urgent_recovery.body": "Use this single-use link to access your existing request and regenerate its QR image. The link expires in 24 hours.\n{{.Link}}\n\nIf you did not request this email, you can ignore it.",
-  "urgent_received.subject": "Attentive request received - {{.Code}}",
-  "urgent_received.body": "Your request has been saved. Booking Code: {{.Code}}. Please wait for staff confirmation. Reopen your confirmation and QR code using the notification bell in the same browser where you submitted the request. Secure guest access lasts 30 days.\n{{.Link}}",
+  "urgent_received.subject": "We’ve received your urgent request — {{.Code}}",
+  "urgent_received.body": "Hi {{.FirstName}},\n\nWe’ve received your request. Our admin team will review it and help arrange the earliest available session.\n\nYour request code is {{.Code}}. This is a request receipt, not a confirmed appointment.\n{{if eq .RequestMode \"online\"}}Send this code to our admin on WhatsApp to continue arranging your online session.{{else}}Keep your booking QR code and show it to our admin when you arrive.{{end}}\n{{if .WhatsAppLink}}You can reach our admin here:\n{{.WhatsAppLink}}{{end}}\n\nYou can reopen your request through the notification bell in the browser you used.",
   "client_access.subject": "Your Attentive access link",
   "client_access.body": "Staff have requested account activation or email verification with your consent. Open this single-use link, valid for 24 hours, to continue. Your existing password will remain in place for an email address update.\n{{.Link}}",
   "email_change_request.subject": "Confirm your new email for Attentive",
@@ -41,5 +41,9 @@
   "verification.button": "Verify email address",
   "verification.expiry": "This secure link expires in 24 hours and can only be used once.",
   "verification.ignore": "If you did not create this account, you can safely ignore this email.",
-  "verification.signoff": "Warmly, the Attentive team"
+  "verification.signoff": "Warmly, the Attentive team",
+  "urgent.whatsappButton": "Send booking code on WhatsApp",
+  "urgent.meetingButton": "Open online meeting",
+  "meeting_ready.subject": "Your online session link — {{.Code}}",
+  "meeting_ready.body": "Hi {{.FirstName}},\n\nYour online meeting link is ready.\nDate: {{.Date}}\nTime: {{.Time}}\nWith: {{.Psychologist}}\nBooking code: {{.Code}}\n\nJoin at your arranged session time:\n{{.Link}}"
 }

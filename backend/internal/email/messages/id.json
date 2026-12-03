@@ -11,8 +11,8 @@
   "reset_password.body": "Halo {{.FirstName}},\n\nGunakan tautan ini untuk membuat kata sandi baru:\n{{.Link}}\n\nTautan ini berlaku 1 jam. Jika Anda tidak memintanya, abaikan email ini.",
   "booking_confirmed.subject": "Sesi Anda sudah terjadwal ({{.Code}})",
   "booking_confirmed.body": "Halo {{.FirstName}},\n\nSesi Anda sudah dikonfirmasi.\n\nTanggal: {{.Date}}\nWaktu: {{.Time}}\nBersama: {{.Psychologist}}\nTempat: {{.Place}}\nKode booking: {{.Code}}\n\nLihat atau ubah booking Anda:\n{{.Link}}",
-  "booking_changed.subject": "Jadwal sesi Anda berubah ({{.Code}})",
-  "booking_changed.body": "Halo {{.FirstName}},\n\nSesi Anda memiliki waktu baru.\n\nTanggal: {{.Date}}\nWaktu: {{.Time}}\nBersama: {{.Psychologist}}\nTempat: {{.Place}}\nKode booking: {{.Code}}\n\n{{.Link}}",
+  "booking_changed.subject": "Sesi Anda telah diperbarui ({{.Code}})",
+  "booking_changed.body": "Halo {{.FirstName}},\n\nDetail sesi Anda telah diperbarui. Detail berikut menggantikan detail sebelumnya; kode pemesanan tetap sama.\n\nTanggal: {{.Date}}\nWaktu: {{.Time}}\nDengan: {{.Psychologist}}\nLokasi: {{.Place}}\nKode pemesanan: {{.Code}}\n\n{{.Link}}",
   "booking_cancelled.subject": "Sesi Anda dibatalkan ({{.Code}})",
   "booking_cancelled.body": "Halo {{.FirstName}},\n\nSesi pada {{.Date}} pukul {{.Time}} bersama {{.Psychologist}} telah dibatalkan.\n\nAnda dapat memilih waktu baru kapan pun Anda siap:\n{{.Link}}",
   "reminder.subject": "Pengingat: sesi Anda pada {{.Date}}",
@@ -26,8 +26,8 @@
   "staff_booking_changed.body": "Halo,\n\nBooking {{.Code}} dengan {{.FirstName}} telah berubah.\n\nTanggal: {{.Date}}\nWaktu: {{.Time}}\nTempat: {{.Place}}\n\n{{.Link}}",
   "urgent_recovery.subject": "Pulihkan permintaan Attentive {{.Code}}",
   "urgent_recovery.body": "Gunakan tautan sekali pakai ini untuk mengakses permintaan dan mengunduh QR yang sama. Berlaku 24 jam.\n{{.Link}}\n\nAbaikan jika Anda tidak meminta email ini.",
-  "urgent_received.subject": "Permintaan Attentive diterima - {{.Code}}",
-  "urgent_received.body": "Permintaan tersimpan. Kode Booking: {{.Code}}. Tunggu konfirmasi staf. Buka konfirmasi dan kode QR melalui ikon lonceng pada browser yang digunakan untuk mengirim permintaan. Akses tamu aman berlaku 30 hari.\n{{.Link}}",
+  "urgent_received.subject": "Permintaan mendesak Anda telah kami terima — {{.Code}}",
+  "urgent_received.body": "Halo {{.FirstName}},\n\nPermintaan Anda telah kami terima. Admin akan meninjau dan membantu mengatur sesi paling awal yang tersedia.\n\nKode permintaan Anda {{.Code}}. Email ini adalah tanda terima, bukan konfirmasi janji temu.\n{{if eq .RequestMode \"online\"}}Kirim kode ini ke admin melalui WhatsApp untuk mengatur sesi online.{{else}}Simpan kode QR pemesanan dan tunjukkan kepada admin saat tiba.{{end}}\n{{if .WhatsAppLink}}Hubungi admin di sini:\n{{.WhatsAppLink}}{{end}}\n\nBuka kembali permintaan melalui lonceng notifikasi di browser yang Anda gunakan.",
   "client_access.subject": "Tautan akses Attentive Anda",
   "client_access.body": "Staf mengajukan aktivasi akun atau verifikasi email atas persetujuan Anda. Tautan sekali pakai berlaku 24 jam. Kata sandi lama tetap berlaku untuk perubahan alamat email.\n{{.Link}}",
   "email_change_request.subject": "Konfirmasi email baru Anda untuk Attentive",
@@ -41,5 +41,9 @@
   "verification.button": "Verifikasi alamat email",
   "verification.expiry": "Tautan aman ini berlaku selama 24 jam dan hanya dapat digunakan sekali.",
   "verification.ignore": "Jika Anda tidak membuat akun ini, abaikan email ini.",
-  "verification.signoff": "Salam hangat, tim Attentive"
+  "verification.signoff": "Salam hangat, tim Attentive",
+  "urgent.whatsappButton": "Kirim kode melalui WhatsApp",
+  "urgent.meetingButton": "Buka pertemuan online",
+  "meeting_ready.subject": "Tautan sesi online Anda — {{.Code}}",
+  "meeting_ready.body": "Halo {{.FirstName}},\n\nTautan pertemuan online Anda sudah siap.\nTanggal: {{.Date}}\nWaktu: {{.Time}}\nDengan: {{.Psychologist}}\nKode: {{.Code}}\n\nBergabung sesuai waktu sesi:\n{{.Link}}"
 }

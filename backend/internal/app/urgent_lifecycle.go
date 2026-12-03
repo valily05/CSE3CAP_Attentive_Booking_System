@@ -129,6 +129,18 @@ func (a *App) UrgentAction(ctx context.Context, act Actor, code, action, value s
 		return err
 	}
 	switch action {
+	case "meeting-joined":
+		if request.SessionType != "online" || request.Workflow.MeetingLinkSentAt == nil {
+			return ErrBadRequest
+		}
+	case "whatsapp-received":
+		if request.WhatsAppNumber == "" && request.SessionType != "online" {
+			return ErrBadRequest
+		}
+	case "slot-response":
+		if (value != "yes" && value != "no") || request.Workflow.Start == nil || request.Status != "ASSIGNED" {
+			return ErrBadRequest
+		}
 	case "cancel":
 		if request.Workflow.AppointmentID != "" {
 			return a.Cancel(ctx, act, request.Workflow.AppointmentID, "")
@@ -151,15 +163,22 @@ func (a *App) UrgentAction(ctx context.Context, act Actor, code, action, value s
 	return a.store.UrgentEvent(ctx, code, action, value, act.UserID)
 }
 
-func (a *App) UrgentQueue(ctx context.Context, act Actor, query, status, mode, location string, offset int) (map[string]any, error) {
+func (a *App) UrgentQueue(ctx context.Context, act Actor, query, status, mode, location, sort string, offset int) (map[string]any, error) {
 	if !act.IsAdmin() {
 		return nil, ErrForbidden
 	}
-	if len(query) > 254 || len(location) > 100 || offset < 0 || offset > 1000000 {
+	if len(query) > 254 || len(location) > 100 || (sort != "" && sort != "latest" && sort != "oldest") || offset < 0 || offset > 1000000 {
 		return nil, ErrBadRequest
 	}
-	requests, counts, total, err := a.store.UrgentQueue(ctx, query, status, mode, location, offset)
-	return map[string]any{"requests": requests, "counts": counts, "remainingCodes": 10000 - total, "offset": offset, "hasMore": len(requests) == 200}, err
+	requests, counts, total, err := a.store.UrgentQueue(ctx, query, status, mode, location, sort, offset)
+	if err != nil {
+		return nil, err
+	}
+	settings, err := a.store.Settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"waitWarningMinutes": int(settings.UrgentWaitWarning / time.Minute), "requests": requests, "counts": counts, "remainingCodes": 10000 - total, "offset": offset, "hasMore": len(requests) == 200}, err
 }
 
 func (a *App) UrgentActivity(ctx context.Context, act Actor, code string) ([]map[string]any, error) {
@@ -264,6 +283,38 @@ func (a *App) ConfirmUrgent(ctx context.Context, act Actor, code string) (store.
 		a.emailClient(ctx, created.ID, email.BookingConfirmed)
 	}
 	return created, nil
+}
+
+// BookUrgent confirms a selected slot once. An unlinked request receives a contact-only
+// client record in the booking transaction; an existing account can be linked later.
+func (a *App) BookUrgent(ctx context.Context, act Actor, code string, in UrgentAssignment) (store.Created, error) {
+	request, err := a.UrgentDetail(ctx, act, code)
+	if err != nil {
+		return store.Created{}, err
+	}
+	if request.Workflow.AppointmentID != "" {
+		return store.Created{ID: request.Workflow.AppointmentID, Code: code}, nil
+	}
+	if request.Status == "CANCELLED" || request.Status == "COMPLETED" {
+		return store.Created{}, store.ErrNotChangeable
+	}
+	place, svc, err := a.urgentPlace(ctx, request, in)
+	if err != nil {
+		current, lookupErr := a.UrgentDetail(ctx, act, code)
+		if lookupErr == nil && current.Workflow.AppointmentID != "" {
+			return store.Created{ID: current.Workflow.AppointmentID, Code: code}, nil
+		}
+		return store.Created{}, err
+	}
+	settings, err := a.store.Settings(ctx)
+	if err != nil {
+		return store.Created{}, err
+	}
+	created, err := a.store.CreateBooking(ctx, store.NewBooking{UrgentDirect: true, UrgentID: request.ID, UrgentCode: code, ClientID: place.ClientID, PsychologistID: place.PsychologistID, ServiceID: place.ServiceID, Mode: schedule.Mode(place.Mode), OnlineChannel: place.OnlineChannel, LocationID: place.LocationID, Start: place.Start, End: place.Start.Add(time.Duration(svc.LengthMinutes) * time.Minute), Break: settings.Break, CreatedBy: act.UserID})
+	if err == nil && created.Fresh {
+		a.emailClient(ctx, created.ID, email.BookingConfirmed)
+	}
+	return created, err
 }
 
 func (a *App) UrgentRecovery(ctx context.Context, code, address, locale string) error {

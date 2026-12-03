@@ -15,6 +15,7 @@ export type UrgentRequest = {
 };
 
 export type UrgentWorkflow = {
+ meetingLink?: string; meetingLinkSentAt?:string|null;joinedAt?:string|null;
  submittedAt: string;
  waitingMinutes: number;
  clientId: string | null;
@@ -26,6 +27,9 @@ export type UrgentWorkflow = {
  channel: string | null;
  start: string | null;
  assignedAt: string | null;
+ whatsappReceivedAt: string | null;
+ proposedSlotResponse: "yes" | "no" | "";
+ proposedResponseAt: string | null;
  confirmedAt: string | null;
  checkedInAt: string | null;
  completedAt: string | null;

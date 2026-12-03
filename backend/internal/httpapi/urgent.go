@@ -141,7 +141,7 @@ func (s *server) urgentRequests(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		result, err := s.app.UrgentQueue(r.Context(), actorFrom(r.Context()), q.Get("q"), q.Get("status"), q.Get("mode"), q.Get("location"), offset)
+		result, err := s.app.UrgentQueue(r.Context(), actorFrom(r.Context()), q.Get("q"), q.Get("status"), q.Get("mode"), q.Get("location"), q.Get("sort"), offset)
 		if err != nil {
 			writeError(w, r, err)
 			return

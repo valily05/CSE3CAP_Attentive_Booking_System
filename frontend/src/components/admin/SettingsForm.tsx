@@ -7,6 +7,7 @@ import { Field } from "@/components/ui/Field";
 import styles from "./Admin.module.css";
 
 type Settings = {
+ urgentWaitWarningMinutes:number;
   minLeadMinutes: number;
   changeCutoffMinute: number;
   breakMinutes: number;
@@ -15,7 +16,7 @@ type Settings = {
   followUpDays: number;
   followUpCooldownDays: number;
 };
-const NUMBERS: (keyof Settings)[] = ["minLeadMinutes", "changeCutoffMinute", "breakMinutes", "reminderFirstMinutes", "reminderSecondMinutes", "followUpCooldownDays"];
+const NUMBERS: (keyof Settings)[] = ["urgentWaitWarningMinutes","minLeadMinutes", "changeCutoffMinute", "breakMinutes", "reminderFirstMinutes", "reminderSecondMinutes", "followUpCooldownDays"];
 
 /** The admin's "starting numbers" (G09-9 settings page). */
 export function SettingsForm() {
@@ -26,7 +27,7 @@ export function SettingsForm() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.get<Settings>("/api/admin/settings").then(setS, (e) => setError(errorCode(e)));
+    api.get<Settings>("/api/admin/settings").then(value=>setS({...value,urgentWaitWarningMinutes:value.urgentWaitWarningMinutes??30}), (e) => setError(errorCode(e)));
   }, []);
 
   if (!s) return error ? <p role="alert">{te(error)}</p> : null;

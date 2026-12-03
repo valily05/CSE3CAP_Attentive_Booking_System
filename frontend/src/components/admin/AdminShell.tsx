@@ -5,7 +5,7 @@ import Image from "next/image";
 import type {Catalog} from "@/lib/types";
 import Link from "next/link";
 import {useLocale,useTranslations} from "next-intl";
-import {LayoutDashboard,Siren,CalendarDays,Users,UserRound,ChartNoAxesCombined,CreditCard,Bot,History,Settings,ScrollText,Plus,Search,MapPin,ChevronDown,Menu,X,LogOut} from "lucide-react";
+import {LayoutDashboard,Siren,CalendarDays,Users,UserRound,ChartNoAxesCombined,CreditCard,Bot,History,Settings,ScrollText,Plus,Search,MapPin,ChevronDown,Menu,X,LogOut,BellRing} from "lucide-react";
 import {rememberLocale} from "@/lib/locale";
 import {useSession} from "@/components/shell/Session";
 import {showToast} from "@/lib/toast";
@@ -39,7 +39,7 @@ export function AdminShell({children}:{children:ReactNode}){
  const value=params.get("branch"),branch:Branch=value||"all";
  const catalog=useApi<Catalog>("/api/catalog");
  const branchName=branch==="all"?t("branches.all"):catalog.data?.locations.find(item=>item.id===branch)?.name||branch;
- const [open,setOpen]=useState(false),[signOutOpen,setSignOutOpen]=useState(false),[query,setQuery]=useState(""),[debouncedQuery,setDebouncedQuery]=useState(""),[busy,setBusy]=useState(false);const search=useRef<HTMLInputElement>(null),menu=useRef<HTMLButtonElement>(null),aside=useRef<HTMLElement>(null);
+ const [open,setOpen]=useState(false),[signOutOpen,setSignOutOpen]=useState(false),[query,setQuery]=useState(""),[debouncedQuery,setDebouncedQuery]=useState(""),[busy,setBusy]=useState(false),[urgentAlert,setUrgentAlert]=useState<{bookingCode:string;customerName:string}|null>(null);const search=useRef<HTMLInputElement>(null),menu=useRef<HTMLButtonElement>(null),aside=useRef<HTMLElement>(null),seenUrgent=useRef<{scope:string;codes:Set<string>}|null>(null),audioContext=useRef<AudioContext|null>(null);
  const searchTerm=query.trim(),activeSearch=searchTerm.length>=2;
  useEffect(()=>{const timer=window.setTimeout(()=>setDebouncedQuery(query.trim()),220);return()=>window.clearTimeout(timer)},[query]);
  const searchParams=new URLSearchParams({q:debouncedQuery});if(branch!=="all")searchParams.set("location",branch);
@@ -48,8 +48,25 @@ export function AdminShell({children}:{children:ReactNode}){
  const pageItems=[...groups.flatMap(group=>group.items),...quickPages];
  const pageMatches=pageItems.filter(item=>t(item.key).toLowerCase().includes(searchTerm.toLowerCase()));
  const categoryLabels={client:t("searchClient"),psychologist:t("searchPsychologist"),booking:t("searchBooking"),urgent:t("searchUrgent"),service:t("searchService"),location:t("searchLocation"),log:t("searchLog")};
- const notices=useApi<{requests:{status:string}[];counts?:Record<string,number>}>("/api/admin/urgent-requests"+(branch==="all"?"":"?location="+branch));const pending=notices.data?.counts?.PENDING??notices.data?.requests.filter(x=>x.status==="PENDING").length??0;
+ const notices=useApi<{requests:{id?:string;bookingCode:string;customerName:string;status:string}[];counts?:Record<string,number>}>("/api/admin/urgent-requests"+(branch==="all"?"":"?location="+branch));const pending=notices.data?.counts?.PENDING??notices.data?.requests.filter(x=>x.status==="PENDING").length??0;
  const href=(url:string)=>adminHref(url,branch);
+ useEffect(()=>{const timer=window.setInterval(notices.reload,15000);return()=>window.clearInterval(timer)},[notices.reload]);
+ useEffect(()=>{
+  const requests=notices.data?.requests;if(!requests)return;
+  const current=requests.filter(request=>request.status==="PENDING");
+  if(!seenUrgent.current||seenUrgent.current.scope!==branch){seenUrgent.current={scope:branch,codes:new Set(current.map(request=>request.bookingCode))};return}
+  const fresh=current.filter(request=>!seenUrgent.current?.codes.has(request.bookingCode));
+  if(!fresh.length)return;
+  fresh.forEach(request=>seenUrgent.current?.codes.add(request.bookingCode));
+  setUrgentAlert(fresh[0]);
+  try{
+   if(typeof window.AudioContext==="undefined")return;
+   const context=audioContext.current??new window.AudioContext();audioContext.current=context;
+   const play=()=>{for(const [index,frequency] of [880,1174].entries()){const start=context.currentTime+index*.16,oscillator=context.createOscillator(),gain=context.createGain();oscillator.type="sine";oscillator.frequency.value=frequency;gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.07,start+.02);gain.gain.exponentialRampToValueAtTime(.0001,start+.14);oscillator.connect(gain);gain.connect(context.destination);oscillator.start(start);oscillator.stop(start+.15)}};
+   if(context.state==="running")play();else void context.resume().then(play).catch(()=>{});
+  }catch{}
+ },[branch,notices.data]);
+ useEffect(()=>()=>{if(audioContext.current)void audioContext.current.close()},[]);
  useEffect(()=>{const handle=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setOpen(false);requestAnimationFrame(()=>search.current?.focus())}if(e.key==="Escape"){if(open){setOpen(false);menu.current?.focus()}else if(document.activeElement===search.current){setQuery("");setDebouncedQuery("");search.current?.blur()}}};document.addEventListener("keydown",handle);return()=>document.removeEventListener("keydown",handle)},[open]);
  useEffect(()=>{if(!open)return;const previous=document.activeElement as HTMLElement|null;const controls=Array.from(aside.current?.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),input')||[]),first=controls[0],last=controls.at(-1);first?.focus();const onKey=(e:KeyboardEvent)=>{if(e.key!=="Tab")return;if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}};document.addEventListener('keydown',onKey);return()=>{document.removeEventListener('keydown',onKey);if(previous?.isConnected)previous.focus()}},[open]);
  const close=()=>setOpen(false),clearSearch=()=>{setQuery("");setDebouncedQuery("")};
@@ -62,5 +79,6 @@ export function AdminShell({children}:{children:ReactNode}){
  {signOutOpen&&<SignOutDialog title={t("signOutConfirmTitle")} description={t("signOutConfirmBody")} cancelLabel={t("signOutStay")} confirmLabel={t("signOut")} busy={busy} onClose={()=>setSignOutOpen(false)} onConfirm={()=>void confirmSignOut()}/>}
  <div className={styles.workspace}><header role="banner" className={styles.topbar}><div className={styles.headerStart}><button ref={menu} type="button" className={styles.menuButton} aria-label={t("openMenu")} aria-expanded={open} aria-controls="admin-sidebar" onClick={()=>setOpen(true)}><Menu size={21}/></button><div className={styles.searchArea}><label className={styles.globalSearch}><Search size={18} aria-hidden="true"/><input ref={search} aria-label={t("searchMenu")} placeholder={t("searchMenu")} value={query} onChange={e=>setQuery(e.target.value)}/><kbd>{t("shortcut")}</kbd></label>{activeSearch&&<div className={styles.searchResults} role="region" aria-label={t("searchResults")}>{pageMatches.length>0&&<section><h2>{t("searchPages")}</h2>{pageMatches.map(({key,href:url,Icon})=><Link key={key} href={adminHref(url,branch)} onClick={clearSearch}><Icon size={15}/><span>{t(key)}</span></Link>)}</section>}<section><h2>{t("searchRecords")}</h2>{searchUrl&&!searchData.data&&!searchData.error&&<p className={styles.searchMessage} role="status">{t("searching")}</p>}{searchData.error&&<p className={styles.searchMessage} role="alert">{all(`errors.${searchData.error}`)}</p>}{searchData.data?.results.map(hit=><Link className={styles.searchHit} key={`${hit.kind}:${hit.id}`} href={searchHitHref(hit,branch,searchTerm)} onClick={clearSearch}><strong>{hit.title}</strong><small>{categoryLabels[hit.kind]} · {hit.subtitle}</small></Link>)}{searchData.data&&!searchData.data.results.length&&<p className={styles.searchMessage}>{pageMatches.length?t("searchNoRecords"):t("searchNoResults")}</p>}</section></div>}</div></div><div className={styles.topActions}><label className={styles.branch}><MapPin size={16}/><span className="visually-hidden">{t("branch")}</span><select value={branch} onChange={e=>{const next=new URLSearchParams(params.toString());if(e.target.value==="all")next.delete("branch");else next.set("branch",e.target.value);router.push(path+(next.size?"?"+next.toString():""))}}><option value="all">{t("branches.all")}</option>{catalog.data?.locations.filter(location=>location.active).map(location=><option key={location.id} value={location.id}>{location.name}</option>)}</select><ChevronDown size={14}/></label><span className={styles.topDivider}/><div role="group" aria-label={all("locale.label")} className={styles.language}>{(["en","id"] as const).map(language=><button key={language} type="button" lang={language} aria-label={all("locale."+language)} aria-pressed={locale===language} onClick={()=>{rememberLocale(language);router.refresh()}}>{all(language==="en"?"locale.shortEn":"locale.shortId")}</button>)}</div><Link className={`${styles.iconButton} ${styles.logsButton}`} href={href("/admin/logs")} aria-label={t("logs")}><ScrollText size={18}/></Link><SignInThemeToggle/><Link className={`${styles.iconButton} ${styles.settingsButton}`} href={href("/admin/settings")} aria-label={t("settings")}><Settings size={18}/></Link><Link href={href("/admin/new")} aria-label={t("newBooking")} className={styles.newBooking}><Plus size={17}/><span>{t("newBooking")}</span></Link></div></header>
  <div className={styles.content} key={branch}>{children}</div><footer className={styles.footer}><span>{t("footer")}</span></footer></div>
+ {urgentAlert&&<div className={styles.urgentAlert} role="status" aria-live="assertive"><span className={styles.urgentAlertIcon}><BellRing size={19}/></span><div><strong>{t("newUrgentAlert")}</strong><p>{t("urgentAlertBody",{code:urgentAlert.bookingCode,name:urgentAlert.customerName})}</p><Link href={href(`/admin/urgent-requests/${encodeURIComponent(urgentAlert.bookingCode)}`)} onClick={()=>setUrgentAlert(null)}>{t("openUrgentAlert")}</Link></div><button type="button" aria-label={t("dismissAlert")} onClick={()=>setUrgentAlert(null)}><X size={16}/></button></div>}
  </div></AdminBranchNameContext.Provider></AdminBranchContext.Provider>
 }

@@ -11,6 +11,7 @@ import (
 
 func (s *server) adminRoutes(mux *http.ServeMux) {
 	admin := func(h http.HandlerFunc) http.HandlerFunc { return s.authed(h, "admin") }
+	mux.HandleFunc("GET /api/admin/urgent-availability/{code}", admin(s.urgentAvailability))
 	mux.HandleFunc("GET /api/admin/bookings", admin(s.calendar))
 	mux.HandleFunc("GET /api/admin/search", admin(s.adminSearch))
 	mux.HandleFunc("GET /api/admin/client-directory", admin(s.clientDirectory))
@@ -188,13 +189,14 @@ func (s *server) postFollowUpEmailPreview(w http.ResponseWriter, r *http.Request
 
 // settingsJSON is Settings in the units admins think in.
 type settingsJSON struct {
-	MinLeadMinutes        int `json:"minLeadMinutes"`
-	ChangeCutoffMinute    int `json:"changeCutoffMinute"`
-	BreakMinutes          int `json:"breakMinutes"`
-	ReminderFirstMinutes  int `json:"reminderFirstMinutes"`
-	ReminderSecondMinutes int `json:"reminderSecondMinutes"`
-	FollowUpDays          int `json:"followUpDays"`
-	FollowUpCooldownDays  int `json:"followUpCooldownDays"`
+	UrgentWaitWarningMinutes int `json:"urgentWaitWarningMinutes"`
+	MinLeadMinutes           int `json:"minLeadMinutes"`
+	ChangeCutoffMinute       int `json:"changeCutoffMinute"`
+	BreakMinutes             int `json:"breakMinutes"`
+	ReminderFirstMinutes     int `json:"reminderFirstMinutes"`
+	ReminderSecondMinutes    int `json:"reminderSecondMinutes"`
+	FollowUpDays             int `json:"followUpDays"`
+	FollowUpCooldownDays     int `json:"followUpCooldownDays"`
 }
 
 const day = 24 * time.Hour
@@ -206,7 +208,8 @@ func (s *server) getSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, settingsJSON{
-		MinLeadMinutes: int(st.MinLead / time.Minute), ChangeCutoffMinute: int(st.ChangeCutoff / time.Minute),
+		UrgentWaitWarningMinutes: int(st.UrgentWaitWarning / time.Minute),
+		MinLeadMinutes:           int(st.MinLead / time.Minute), ChangeCutoffMinute: int(st.ChangeCutoff / time.Minute),
 		BreakMinutes: int(st.Break / time.Minute), ReminderFirstMinutes: int(st.ReminderFirst / time.Minute),
 		ReminderSecondMinutes: int(st.ReminderSecond / time.Minute), FollowUpDays: int(st.FollowUpAfter / day),
 		FollowUpCooldownDays: int(st.FollowUpCooldown / day),
@@ -221,7 +224,7 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	m := func(n int) time.Duration { return time.Duration(n) * time.Minute }
 	err := s.app.UpdateSettings(r.Context(), actorFrom(r.Context()), store.Settings{
-		MinLead: m(in.MinLeadMinutes), ChangeCutoff: m(in.ChangeCutoffMinute), Break: m(in.BreakMinutes),
+		UrgentWaitWarning: m(in.UrgentWaitWarningMinutes), MinLead: m(in.MinLeadMinutes), ChangeCutoff: m(in.ChangeCutoffMinute), Break: m(in.BreakMinutes),
 		ReminderFirst: m(in.ReminderFirstMinutes), ReminderSecond: m(in.ReminderSecondMinutes),
 		FollowUpAfter: time.Duration(in.FollowUpDays) * day, FollowUpCooldown: time.Duration(in.FollowUpCooldownDays) * day,
 	})

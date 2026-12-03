@@ -44,6 +44,16 @@
 @media(max-width:600px){.topbar{grid-template-columns:2rem minmax(0,1fr) repeat(5,auto)}.topActions>.language{grid-column:3;grid-row:1}.topActions>.logsButton{grid-column:4;grid-row:1}.topActions>button{grid-column:5;grid-row:1}.topActions>.settingsButton{grid-column:6;grid-row:1}.topActions>.newBooking{grid-column:7;grid-row:1;justify-self:auto}.topActions>.branch{grid-column:1/-1;grid-row:2}.topActions>.topDivider{display:none}}
 .settingsButton{width:2.2rem}
 
+.urgentAlert{position:fixed;z-index:500;top:1rem;right:1rem;display:flex;align-items:flex-start;gap:.8rem;width:min(28rem,calc(100vw - 2rem));padding:1rem;border:1px solid light-dark(#d5b46d,#637b9f);border-radius:.8rem;background:var(--paper);box-shadow:0 14px 38px #0d1d3240;color:var(--ink)}
+.urgentAlertIcon{display:grid;place-items:center;flex:0 0 2.3rem;width:2.3rem;height:2.3rem;border-radius:.65rem;background:light-dark(#fff1d4,#3c3540);color:light-dark(#93620c,#efc369)}
+.urgentAlert>div{flex:1;min-width:0}
+.urgentAlert strong{display:block;font-size:.75rem;font-weight:650}
+.urgentAlert p{margin:.2rem 0 .55rem;font-size:.65rem;color:var(--muted);overflow-wrap:anywhere}
+.urgentAlert>div>a{font-size:.65rem;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+.urgentAlert>button{display:grid;place-items:center;width:1.8rem;height:1.8rem;flex:0 0 1.8rem;border:0;border-radius:.45rem;background:transparent;color:var(--muted);cursor:pointer}
+.urgentAlert>button:hover{background:light-dark(#142c520c,#ffffff12);color:var(--ink)}
+.urgentAlert>button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
 /* Desktop navigation can collapse to an icon rail without losing tooltips or search access. */
 .brand>.closeButton{display:none}
 @media(max-width:950px){
@@ -54,7 +64,8 @@
 .brand{display:flex;align-items:flex-start;gap:.35rem;margin:0 1rem;padding:1.25rem .7rem 1rem}
 .brand>a{display:block;flex:1 1 auto;min-width:0;overflow:hidden}
 .brand img{width:min(100%,156px);height:auto}
-.brand span{width:156px;max-width:100%;padding-left:44px}
+.brand{padding-inline:0}
+.brand span{width:156px;max-width:100%;padding-left:40px;margin-top:.12rem}
 .headerStart{display:flex;align-items:center;gap:.75rem;flex:1 1 auto;min-width:0}
 .searchArea{position:relative;flex:1 1 34rem;width:min(100%,42rem);max-width:42rem;min-width:14rem}
 .globalSearch{display:flex;align-items:center;gap:.65rem;width:100%;min-height:2.65rem;padding:.45rem .8rem;border:1px solid var(--line);border-radius:.7rem;background:light-dark(#f8f6f1,#192b44);color:var(--muted);transition:border-color .15s,box-shadow .15s}
@@ -115,3 +126,19 @@
 .signOutConfirm{border-color:var(--board)!important;background:var(--board);color:var(--board-text)}
 .signOutDialogActions button:disabled{opacity:.6;cursor:wait}
 @media(prefers-reduced-motion:reduce){.signOutDialogActions button{transition:none}.signOutDialogActions button:hover:not(:disabled){transform:none}}
+
+/* Let the universal search yield space to the branch and header actions on compact windows. */
+@media(max-width:1190px){
+ .headerStart{flex:1 1 0%;min-width:0}
+ .searchArea{flex:1 1 0%;width:100%;min-width:0}
+ .globalSearch{min-width:0}
+ .globalSearch input{min-width:0}
+ .globalSearch kbd{display:none}
+}
+
+/* Neutral admin workspace: white surfaces, soft grey canvas, restrained warm accents. */
+.shell{--admin-nav:#142c52;--ink:light-dark(#252a32,#eceef2);--ink-soft:light-dark(#46505d,#c5cad3);--paper:light-dark(#fcfcfd,#22252d);--surface:light-dark(#f5f5f7,#191b21);--mist:light-dark(#e5e8ed,#30343d);--line:light-dark(#e1e3e7,#383c46);--line-strong:light-dark(#c5c8cf,#5b626e);--muted:light-dark(#747982,#a6aab4);--dawn:light-dark(#f4efe6,#38352e);--brass-text:light-dark(#8e7448,#d4bd93);--shadow-card:0 3px 15px -10px #20263220;background:var(--surface);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",var(--font-montserrat),sans-serif}
+.topbar{background:light-dark(#ffffffed,#22252ded);backdrop-filter:blur(16px);border-bottom-color:var(--line)}.globalSearch{background:var(--surface);border-color:var(--line);box-shadow:none}.globalSearch input{color:var(--ink)}.globalSearch input::placeholder{color:var(--muted)}.branch{background:var(--surface);border-color:var(--line);border-radius:.7rem}.newBooking{background:light-dark(#ebe0cb,#4a4234);border-color:light-dark(#e1d2b5,#625540);color:light-dark(#493e2b,#f0ddba);border-radius:.7rem;box-shadow:none}.newBooking:hover{background:light-dark(#e3d5bc,#5b503e);border-color:light-dark(#d2bea0,#77664d);color:light-dark(#493e2b,#f0ddba);transform:none}.language{border-radius:.7rem}.language button[aria-pressed=true]{background:light-dark(#343d4a,#d8c3a0);color:light-dark(#fff,#292b30)}.iconButton{border-radius:.7rem}.content{padding-top:1.8rem}.content h1{font-weight:600;letter-spacing:-.035em}.content h2{font-weight:600;letter-spacing:-.015em}.content :global(.button){background:light-dark(#344154,#d6dce5);border-color:light-dark(#344154,#d6dce5);color:light-dark(#fff,#252a32);border-radius:.65rem;box-shadow:none}.content :global(.button):hover:not(:disabled){background:light-dark(#263345,#e8ecf2);border-color:light-dark(#263345,#e8ecf2);color:light-dark(#fff,#252a32)}.content :global(.button-quiet){border-color:var(--line-strong);border-width:1px;border-radius:.65rem;box-shadow:none}.content :global(.button-quiet):hover:not(:disabled){border-color:var(--ink-soft);background:var(--mist);color:var(--ink)}.content input,.content select{font-family:inherit;box-shadow:none}.content input:focus-visible,.content select:focus-visible{border-color:var(--line-strong);box-shadow:0 0 0 3px light-dark(#687b951c,#c5d1e51c)}.content button:focus-visible,.content a:focus-visible{outline:2px solid light-dark(#7086a2,#b7c7df);outline-offset:3px}.signOutDialogHeading>span{background:var(--mist);color:var(--ink-soft)}.footer{border-top-color:var(--line);color:var(--muted)}
+
+/* Attentive colour cues distinguish navigation, actions and warm highlights. */
+.shell{--ink:light-dark(#142c52,#eceef2);--ink-soft:light-dark(#3d5675,#c5cad3);--surface:light-dark(#eef0f3,#191b21);--dawn:light-dark(#fff4cf,#38352e);--brass-text:light-dark(#966b19,#d4bd93)}.content :global(.button){background:light-dark(#142c52,#e5bf69);border-color:light-dark(#142c52,#e5bf69);color:light-dark(#fff,#142c52)}.content :global(.button):hover:not(:disabled){background:light-dark(#23436c,#f1d18a);border-color:light-dark(#23436c,#f1d18a);color:light-dark(#fff,#142c52)}.newBooking{background:light-dark(#d8a845,#ad8842);border-color:light-dark(#d8a845,#ad8842);color:#142c52}.newBooking:hover{background:#e8ba57;border-color:#e8ba57;color:#142c52}.branch{background:light-dark(#eef3f9,#23344b)}

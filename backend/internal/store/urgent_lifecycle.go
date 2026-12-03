@@ -9,6 +9,9 @@ import (
 )
 
 type UrgentWorkflow struct {
+	MeetingLink          string     `json:"meetingLink"`
+	MeetingLinkSentAt    *time.Time `json:"meetingLinkSentAt"`
+	JoinedAt             *time.Time `json:"joinedAt"`
 	SubmittedAt          time.Time  `json:"submittedAt"`
 	WaitingMinutes       int        `json:"waitingMinutes"`
 	ClientID             string     `json:"clientId"`
@@ -28,6 +31,9 @@ type UrgentWorkflow struct {
 	ArrivalStatus        string     `json:"arrivalStatus"`
 	EstimatedDepartureAt *time.Time `json:"estimatedDepartureAt"`
 	ArrivalUpdatedAt     *time.Time `json:"arrivalUpdatedAt"`
+	WhatsAppReceivedAt   *time.Time `json:"whatsappReceivedAt"`
+	ProposedSlotResponse string     `json:"proposedSlotResponse"`
+	ProposedResponseAt   *time.Time `json:"proposedResponseAt"`
 	Readiness            string     `json:"readiness"`
 	Address              string     `json:"address"`
 	MapsURL              string     `json:"mapsUrl"`
@@ -62,6 +68,52 @@ func (s *Store) UrgentEvent(ctx context.Context, code, action, value, actor stri
 			return ErrNotChangeable
 		}
 		switch action {
+		case "meeting-link":
+			if status != "CONFIRMED" {
+				return ErrNotChangeable
+			}
+			if _, err := tx.Exec(ctx, `UPDATE urgent_request SET meeting_link=$2,meeting_link_sent_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=$1`, id, value); err != nil {
+				return err
+			}
+		case "meeting-joined":
+			if status != "CONFIRMED" {
+				return ErrNotChangeable
+			}
+			if _, err := tx.Exec(ctx, `UPDATE urgent_request SET joined_at=COALESCE(joined_at,CURRENT_TIMESTAMP),updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND session_type='online' AND meeting_link_sent_at IS NOT NULL`, id); err != nil {
+				return err
+			}
+		case "whatsapp-received":
+			var phone string
+			if err := tx.QueryRow(ctx, "SELECT COALESCE(whatsapp_number,'') FROM urgent_request WHERE id=$1", id).Scan(&phone); err != nil {
+				return err
+			}
+			if phone == "" {
+				var mode string
+				if err := tx.QueryRow(ctx, "SELECT session_type FROM urgent_request WHERE id=$1", id).Scan(&mode); err != nil {
+					return err
+				}
+				if mode != "online" {
+					return ErrInvalidSetting
+				}
+			}
+			if _, err := tx.Exec(ctx, `UPDATE urgent_request SET customer_whatsapp_received_at=COALESCE(customer_whatsapp_received_at,CURRENT_TIMESTAMP),
+  status=CASE WHEN status='PENDING' THEN 'CONTACTED' ELSE status END,updated_at=CURRENT_TIMESTAMP WHERE id=$1`, id); err != nil {
+				return err
+			}
+		case "slot-response":
+			if value != "yes" && value != "no" {
+				return ErrInvalidSetting
+			}
+			var proposed bool
+			if err := tx.QueryRow(ctx, "SELECT proposed_start IS NOT NULL AND status='ASSIGNED' FROM urgent_request WHERE id=$1", id).Scan(&proposed); err != nil {
+				return err
+			}
+			if !proposed {
+				return ErrNotChangeable
+			}
+			if _, err := tx.Exec(ctx, `UPDATE urgent_request SET proposed_slot_response=$2,proposed_response_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=$1`, id, value); err != nil {
+				return err
+			}
 		case "check-in":
 			var checked bool
 			if err := tx.QueryRow(ctx, "SELECT checked_in_at IS NOT NULL FROM urgent_request WHERE id=$1", id).Scan(&checked); err != nil {
@@ -181,7 +233,7 @@ func (s *Store) AssignUrgent(ctx context.Context, code, psych, service, channel 
 			return ErrNotChangeable
 		}
 		if _, err := tx.Exec(ctx, `UPDATE urgent_request SET assigned_psychologist_id=$2,assigned_service_id=$3,assigned_channel=NULLIF($4,''),
-  proposed_start=$5,assigned_at=CURRENT_TIMESTAMP,assigned_by_admin_id=$6,status='ASSIGNED',readiness='awaiting',updated_at=CURRENT_TIMESTAMP WHERE id=$1`, id, psych, service, channel, start, actor); err != nil {
+  proposed_start=$5,proposed_slot_response=NULL,proposed_response_at=NULL,assigned_at=CURRENT_TIMESTAMP,assigned_by_admin_id=$6,status='ASSIGNED',readiness='awaiting',updated_at=CURRENT_TIMESTAMP WHERE id=$1`, id, psych, service, channel, start, actor); err != nil {
 			return err
 		}
 		return audit(ctx, tx, actor, "urgent:assigned", "", map[string]any{"urgentCode": code, "psychologistId": psych, "start": start})
@@ -250,7 +302,7 @@ func (s *Store) ClientUrgentRequests(ctx context.Context, clientID string) ([]Ur
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[UrgentRequest])
 }
 
-func (s *Store) UrgentQueue(ctx context.Context, query, status, mode, location string, offset int) ([]UrgentRequest, map[string]int, int, error) {
+func (s *Store) UrgentQueue(ctx context.Context, query, status, mode, location, sort string, offset int) ([]UrgentRequest, map[string]int, int, error) {
 	var total int
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM (SELECT booking_code FROM urgent_request UNION SELECT code FROM booking WHERE code ~ '^ATT[0-9]{4}$') occupied`).Scan(&total); err != nil {
 		return nil, nil, 0, err
@@ -282,7 +334,9 @@ func (s *Store) UrgentQueue(ctx context.Context, query, status, mode, location s
  WHERE ($1='' OR strpos(lower(u.booking_code||' '||u.customer_name||' '||u.email||' '||COALESCE(u.whatsapp_number,'')),lower($1))>0)
  AND ($2='' OR u.status=$2 OR ($2='CHECKED_IN' AND u.checked_in_at IS NOT NULL AND u.status NOT IN ('COMPLETED','CANCELLED')))
  AND ($3='' OR u.session_type=$3) AND ($4='' OR u.location_id=$4)
- ORDER BY u.submitted_at ASC,u.id ASC LIMIT 200 OFFSET $5`, query, status, mode, location, offset)
+ ORDER BY CASE WHEN $6='latest' THEN u.submitted_at END DESC NULLS LAST,
+          CASE WHEN $6='oldest' THEN u.submitted_at END ASC NULLS LAST,
+          u.id ASC LIMIT 200 OFFSET $5`, query, status, mode, location, offset, sort)
 	if err != nil {
 		return nil, nil, 0, err
 	}

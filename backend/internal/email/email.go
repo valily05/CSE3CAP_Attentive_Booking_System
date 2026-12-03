@@ -24,6 +24,7 @@ import (
 type Kind string
 
 const (
+	MeetingReady        Kind = "meeting_ready"
 	UrgentRecovery      Kind = "urgent_recovery"
 	UrgentReceived      Kind = "urgent_received"
 	ClientAccess        Kind = "client_access"
@@ -40,10 +41,12 @@ const (
 )
 
 // AllKinds lists every message kind.
-var AllKinds = []Kind{VerifyEmail, ResetPassword, BookingConfirmed, BookingChanged, BookingCancelled, Reminder, FollowUp, StaffBookingChanged, UrgentRecovery, UrgentReceived, ClientAccess, EmailChangeRequest, EmailChangeNotice}
+var AllKinds = []Kind{MeetingReady, VerifyEmail, ResetPassword, BookingConfirmed, BookingChanged, BookingCancelled, Reminder, FollowUp, StaffBookingChanged, UrgentRecovery, UrgentReceived, ClientAccess, EmailChangeRequest, EmailChangeNotice}
 
 // Data fills a template.
 type Data struct {
+	WhatsAppLink    string
+	RequestMode     string
 	FirstName       string
 	Start           time.Time
 	Psychologist    string
@@ -227,6 +230,20 @@ func Render(locale string, k Kind, d Data, override ...Override) mail.Email {
 		}
 		var body bytes.Buffer
 		if err := htmltemplate.Must(htmltemplate.New("follow_up").Parse(layout)).Execute(&body, values); err != nil {
+			panic(err)
+		}
+		message.HTML = body.String()
+	}
+
+	if k == UrgentReceived || k == MeetingReady {
+		const layout = `<!doctype html><html><body style="margin:0;background:#f1f3f6;font-family:Arial,sans-serif;color:#142c52"><table role="presentation" width="100%"><tr><td align="center" style="padding:32px 16px"><table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;max-width:560px;background:#fff;border:1px solid #e0e4e9;border-radius:16px;overflow:hidden"><tr><td style="padding:26px 32px;background:#142c52;font-size:28px;color:#dfb653;font-weight:bold">attentive.</td></tr><tr><td style="padding:32px"><h1 style="font-size:25px;line-height:1.3">{{.Title}}</h1><p style="white-space:pre-line;font-size:15px;line-height:1.8;color:#53657c">{{.Body}}</p><p style="display:inline-block;padding:12px 18px;background:#fff1cc;border-radius:8px;font-size:21px;font-weight:bold">{{.Code}}</p>{{if .WhatsAppLink}}<p style="margin:24px 0"><a href="{{.WhatsAppLink}}" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#142c52;color:#fff;text-decoration:none;font-weight:bold">{{.Button}}</a></p>{{end}}<p style="font-size:13px;line-height:1.7;color:#66758a">{{.Footer}}</p></td></tr></table></td></tr></table></body></html>`
+		values := map[string]string{"Title": message.Subject, "Body": run(c[string(k)+".body"], v), "Code": d.Code, "WhatsAppLink": d.WhatsAppLink, "Button": c["urgent.whatsappButton"], "Footer": c["signature"]}
+		if k == MeetingReady {
+			values["WhatsAppLink"] = d.Link
+			values["Button"] = c["urgent.meetingButton"]
+		}
+		var body bytes.Buffer
+		if err := htmltemplate.Must(htmltemplate.New("urgent").Parse(layout)).Execute(&body, values); err != nil {
 			panic(err)
 		}
 		message.HTML = body.String()
