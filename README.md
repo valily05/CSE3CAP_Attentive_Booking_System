@@ -16,7 +16,7 @@ Clients find a psychologist, book a session online or in person, and change or c
 You need Docker, Node 24 or newer, and Go 1.27. Run `make help` to see every command.
 
 ```bash
-make up        # Postgres on :5433 and Mailpit on :8025
+make up        # Postgres on :5434 and Mailpit on :8025
 make seed      # test data only: 17 psychologists, 3 services, 3 locations + online, 60 clients
 make api       # API on http://localhost:8080 (runs migrations on start)
 make web       # website on http://localhost:3000 (in a second terminal)

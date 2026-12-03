@@ -2,12 +2,16 @@ package app
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/mail"
+	"net/url"
 	"strings"
 	"time"
 
 	"careconnect/internal/domain/auth"
 	"careconnect/internal/domain/reports"
+	"careconnect/internal/email"
 	"careconnect/internal/store"
 )
 
@@ -23,8 +27,8 @@ type NewWalkInClient struct {
 	Name, Phone, Email string
 }
 
-// AdminCreateClient adds a client without a login. They never ticked the
-// check-in box, so they receive no follow-ups.
+// AdminCreateClient adds a client without a login. After an attended session
+// and the inactivity wait, they may receive the automatic service check-in.
 func (a *App) AdminCreateClient(ctx context.Context, act Actor, c NewWalkInClient) (string, error) {
 	if err := a.requireAdmin(act); err != nil {
 		return "", err
@@ -142,11 +146,199 @@ func (a *App) ReportAtBranch(ctx context.Context, act Actor, period string, star
 	}, nil
 }
 
-func (a *App) ClientDirectory(ctx context.Context, act Actor, q, location string) ([]store.ClientSummary, error) {
+func (a *App) ClientDirectory(ctx context.Context, act Actor, q, location string) ([]store.ClientRecord, error) {
 	if err := a.requireAdmin(act); err != nil {
 		return nil, err
 	}
 	return a.store.ClientDirectory(ctx, strings.TrimSpace(q), location)
+}
+
+// ArchivedClientDirectory lists archived client records for the admin restore view.
+func (a *App) ArchivedClientDirectory(ctx context.Context, act Actor, q string) ([]store.ClientRecord, error) {
+	if err := a.requireAdmin(act); err != nil {
+		return nil, err
+	}
+	return a.store.ArchivedClientDirectory(ctx, strings.TrimSpace(q))
+}
+
+// ClientUpdate is an admin's edit of a client's contact details.
+// Name and phone apply at once. A new email waits for the client to confirm a
+// link, so a typo can never lock anybody out of their sign-in.
+type ClientUpdate struct {
+	Name, Phone, Email string
+}
+
+// ClientUpdateResult tells the UI whether the email is still pending.
+type ClientUpdateResult struct {
+	EmailPending bool `json:"emailPending"`
+}
+
+// AdminUpdateClient edits a client. The email is the sign-in credential, so a
+// change issues a single-use link to the new address (and warns the old one)
+// instead of applying immediately.
+func (a *App) AdminUpdateClient(ctx context.Context, act Actor, id string, in ClientUpdate) (ClientUpdateResult, error) {
+	if err := a.requireAdmin(act); err != nil {
+		return ClientUpdateResult{}, err
+	}
+	in.Name, in.Email = strings.TrimSpace(in.Name), strings.TrimSpace(strings.ToLower(in.Email))
+	switch {
+	case in.Name == "":
+		return ClientUpdateResult{}, auth.ErrNameRequired
+	case in.Email != "":
+		if !auth.ValidEmail(in.Email) {
+			return ClientUpdateResult{}, auth.ErrInvalidEmail
+		}
+	}
+	if !auth.ValidPhone(in.Phone) {
+		return ClientUpdateResult{}, auth.ErrInvalidPhone
+	}
+	client, err := a.store.ClientByID(ctx, id)
+	if err != nil {
+		return ClientUpdateResult{}, err
+	}
+	if err = a.store.UpdateClientContact(ctx, id, in.Name, auth.NormalizePhone(in.Phone), act.UserID); err != nil {
+		return ClientUpdateResult{}, err
+	}
+	if in.Email == "" || strings.EqualFold(in.Email, client.Email) {
+		return ClientUpdateResult{}, nil
+	}
+	if err = a.issueEmailChange(ctx, act, client, in.Email); err != nil {
+		return ClientUpdateResult{}, err
+	}
+	return ClientUpdateResult{EmailPending: true}, nil
+}
+
+// issueEmailChange posts a confirm link to the new address and a heads-up to the
+// old one, so whoever owns the current address learns about the request.
+func (a *App) issueEmailChange(ctx context.Context, act Actor, client store.ClientRecord, newEmail string) error {
+	if exists, err := a.store.UserByEmail(ctx, newEmail); err == nil && exists.ID != "" {
+		return store.ErrEmailTaken
+	} else if err != nil && !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
+	contact, err := a.store.ClientContact(ctx, client.ID)
+	if err != nil {
+		return err
+	}
+	raw, hash, err := newToken()
+	if err != nil {
+		return err
+	}
+	if err = a.store.IssueAdminEmailChange(ctx, client.ID, newEmail, act.UserID, contact.Locale, hash); err != nil {
+		return err
+	}
+	first := firstName(contact.Name)
+	a.send(ctx, newEmail, contact.Locale, email.EmailChangeRequest, email.Data{
+		FirstName: first,
+		Link:      a.base + "/client-activation#" + raw,
+		OldEmail:  client.Email,
+		NewEmail:  newEmail,
+	})
+	if client.Email != "" {
+		a.send(ctx, client.Email, contact.Locale, email.EmailChangeNotice, email.Data{
+			FirstName: first,
+			OldEmail:  client.Email,
+			NewEmail:  newEmail,
+		})
+	}
+	return nil
+}
+
+// AdminArchiveClient retires a client. Their bookings and history stay.
+func (a *App) AdminArchiveClient(ctx context.Context, act Actor, id string) error {
+	if err := a.requireAdmin(act); err != nil {
+		return err
+	}
+	return a.store.ArchiveClient(ctx, id, act.UserID)
+}
+
+// AdminRestoreClient brings an archived client back.
+func (a *App) AdminRestoreClient(ctx context.Context, act Actor, id string) error {
+	if err := a.requireAdmin(act); err != nil {
+		return err
+	}
+	return a.store.RestoreClient(ctx, id, act.UserID)
+}
+
+func normalizeEmailLocale(locale string) string {
+	if locale == "en" {
+		return "en"
+	}
+	return "id"
+}
+
+func (a *App) followUpEmailOverride(ctx context.Context, locale string) (email.Override, error) {
+	locale = normalizeEmailLocale(locale)
+	t, err := a.store.FollowUpEmailTemplateOverride(ctx, locale)
+	if err != nil || t.Subject == "" {
+		return email.Override{}, err
+	}
+	return email.Override{Subject: t.Subject, Body: t.Body}, nil
+}
+
+// AdminFollowUpEmailTemplate returns editable follow-up copy (stored or built-in default).
+func (a *App) AdminFollowUpEmailTemplate(ctx context.Context, act Actor, locale string) (map[string]string, error) {
+	if err := a.requireAdmin(act); err != nil {
+		return nil, err
+	}
+	locale = normalizeEmailLocale(locale)
+	if t, err := a.store.FollowUpEmailTemplateOverride(ctx, locale); err != nil {
+		return nil, err
+	} else if t.Subject != "" {
+		return map[string]string{"subject": t.Subject, "body": t.Body}, nil
+	}
+	return map[string]string{
+		"subject": email.SubjectTemplate(locale, email.FollowUp),
+		"body":    email.Template(locale, email.FollowUp),
+	}, nil
+}
+
+// AdminSaveFollowUpEmailTemplate stores follow-up copy for one locale.
+func (a *App) AdminSaveFollowUpEmailTemplate(ctx context.Context, act Actor, locale, subject, body string) error {
+	if err := a.requireAdmin(act); err != nil {
+		return err
+	}
+	locale = normalizeEmailLocale(locale)
+	if err := email.ValidateFollowUpTemplate(locale, subject, body); err != nil {
+		return fmt.Errorf("%w", store.ErrInvalidSetting)
+	}
+	return a.store.SaveFollowUpEmailTemplate(ctx, store.FollowUpEmailTemplate{Locale: locale, Subject: subject, Body: body}, act.UserID)
+}
+
+// AdminFollowUpEmailPreview shows the check-in template with sample data only.
+// When draftSubject and draftBody are both set, they are rendered as-is (for the admin editor).
+func (a *App) AdminFollowUpEmailPreview(ctx context.Context, act Actor, locale, draftSubject, draftBody string) (map[string]string, error) {
+	if err := a.requireAdmin(act); err != nil {
+		return nil, err
+	}
+	locale = normalizeEmailLocale(locale)
+	sample := "Adi"
+	const sampleToken = "preview"
+	token := url.QueryEscape(sampleToken)
+	var ov email.Override
+	if draftSubject != "" && draftBody != "" {
+		ov = email.Override{Subject: draftSubject, Body: draftBody}
+	} else {
+		var err error
+		ov, err = a.followUpEmailOverride(ctx, locale)
+		if err != nil {
+			return nil, err
+		}
+	}
+	msg := email.Render(locale, email.FollowUp, email.Data{
+		FirstName:       sample,
+		SubscribeLink:   a.base + "/follow-up/opt-in?token=" + token,
+		UnsubscribeLink: a.base + "/unsubscribe?token=" + token,
+	}, ov)
+	return map[string]string{"subject": msg.Subject, "text": msg.Text, "html": msg.HTML}, nil
+}
+
+// AdminClient reads one client for the edit dialog and the booking form.
+func (a *App) AdminClient(ctx context.Context, act Actor, id string) (store.ClientRecord, error) {
+	if err := a.requireAdmin(act); err != nil {
+		return store.ClientRecord{}, err
+	}
+	return a.store.ClientByID(ctx, id)
 }
 
 // AdminSearch searches dashboard records without exposing them to other roles.

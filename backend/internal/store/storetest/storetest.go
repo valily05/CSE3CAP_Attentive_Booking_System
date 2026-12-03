@@ -20,7 +20,7 @@ import (
 	"careconnect/migrations"
 )
 
-const defaultAdminURL = "postgres://careconnect:careconnect@localhost:5433/postgres?sslmode=disable" //nolint:gosec // throwaway local docker-compose test DB; override with TEST_DATABASE_URL
+const defaultAdminURL = "postgres://careconnect:careconnect@localhost:5434/postgres?sslmode=disable" //nolint:gosec // throwaway local docker-compose test DB; override with TEST_DATABASE_URL
 
 var (
 	templateOnce sync.Once

@@ -35,10 +35,12 @@ const (
 	Reminder            Kind = "reminder"
 	FollowUp            Kind = "follow_up"
 	StaffBookingChanged Kind = "staff_booking_changed"
+	EmailChangeRequest  Kind = "email_change_request"
+	EmailChangeNotice   Kind = "email_change_notice"
 )
 
 // AllKinds lists every message kind.
-var AllKinds = []Kind{VerifyEmail, ResetPassword, BookingConfirmed, BookingChanged, BookingCancelled, Reminder, FollowUp, StaffBookingChanged, UrgentRecovery, UrgentReceived, ClientAccess}
+var AllKinds = []Kind{VerifyEmail, ResetPassword, BookingConfirmed, BookingChanged, BookingCancelled, Reminder, FollowUp, StaffBookingChanged, UrgentRecovery, UrgentReceived, ClientAccess, EmailChangeRequest, EmailChangeNotice}
 
 // Data fills a template.
 type Data struct {
@@ -50,6 +52,9 @@ type Data struct {
 	Link            string
 	AttendLink      string
 	UnsubscribeLink string
+	SubscribeLink   string
+	OldEmail        string
+	NewEmail        string
 }
 
 //go:embed messages/*.json
@@ -99,6 +104,15 @@ func catalog(locale string) map[string]string {
 // Template returns the raw body template (for tests and review).
 func Template(locale string, k Kind) string { return catalog(locale)[string(k)+".body"] }
 
+// SubjectTemplate returns the raw subject template (for tests and review).
+func SubjectTemplate(locale string, k Kind) string { return catalog(locale)[string(k)+".subject"] }
+
+// Override replaces built-in subject/body strings when non-empty.
+type Override struct {
+	Subject string
+	Body    string
+}
+
 type view struct {
 	Data
 	Date, Time string
@@ -123,9 +137,49 @@ func formatDate(c map[string]string, t time.Time) string {
 	})
 }
 
-// Render builds the email for kind in locale (falling back to Indonesian).
-func Render(locale string, k Kind, d Data) mail.Email {
+func runMaybe(src string, v any) error {
+	t, err := template.New("").Option("missingkey=error").Parse(src)
+	if err != nil {
+		return err
+	}
+	var b bytes.Buffer
+	return t.Execute(&b, v)
+}
+
+// ValidateFollowUpTemplate checks admin-edited copy still renders with sample data.
+func ValidateFollowUpTemplate(locale, subject, body string) error {
 	c := catalog(locale)
+	v := view{Data: Data{FirstName: "Adi", SubscribeLink: "https://example.test/sub", UnsubscribeLink: "https://example.test/unsub"}}
+	if v.Place == "" {
+		v.Place = c["online"]
+	}
+	if strings.TrimSpace(subject) == "" || strings.TrimSpace(body) == "" {
+		return fmt.Errorf("empty follow-up template")
+	}
+	if err := runMaybe(subject, v); err != nil {
+		return fmt.Errorf("subject: %w", err)
+	}
+	if err := runMaybe(body, v); err != nil {
+		return fmt.Errorf("body: %w", err)
+	}
+	return nil
+}
+
+// Render builds the email for kind in locale (falling back to Indonesian).
+func Render(locale string, k Kind, d Data, override ...Override) mail.Email {
+	c := catalog(locale)
+	var ov Override
+	if len(override) > 0 {
+		ov = override[0]
+	}
+	subjectSrc := c[string(k)+".subject"]
+	bodySrc := c[string(k)+".body"]
+	if ov.Subject != "" {
+		subjectSrc = ov.Subject
+	}
+	if ov.Body != "" {
+		bodySrc = ov.Body
+	}
 	v := view{Data: d}
 	if !d.Start.IsZero() {
 		v.Date = formatDate(c, d.Start)
@@ -134,9 +188,13 @@ func Render(locale string, k Kind, d Data) mail.Email {
 	if v.Place == "" {
 		v.Place = c["online"]
 	}
-	message := mail.Email{
-		Subject: run(c[string(k)+".subject"], v),
-		Text:    run(c[string(k)+".body"], v) + "\n\n" + c["signature"],
+	message := mail.Email{Subject: run(subjectSrc, v)}
+	bodyText := run(bodySrc, v)
+	if k == FollowUp {
+		actions := run(c["follow_up.text_actions"], v)
+		message.Text = bodyText + "\n\n" + actions + "\n\n" + c["signature"]
+	} else {
+		message.Text = bodyText + "\n\n" + c["signature"]
 	}
 	if k == VerifyEmail {
 		const layout = `<!doctype html><html><body style="margin:0;background:#f8f4ee;font-family:Arial,sans-serif;color:#14284b"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:36px 16px"><table role="presentation" width="100%" style="max-width:560px;border:1px solid #e5dccd;border-radius:20px;overflow:hidden;background:#fff" cellspacing="0" cellpadding="0"><tr><td style="padding:30px 36px;background:#14284b;color:#fff;font-size:30px;font-family:Georgia,serif;font-weight:bold">attentive<span style="color:#d6a74d">.</span></td></tr><tr><td style="padding:36px"><p style="font-size:12px;letter-spacing:2px;color:#8c641f">{{.Eyebrow}}</p><h1 style="font-size:28px;line-height:1.25;margin:16px 0">{{.Title}}</h1><p style="font-size:16px;line-height:1.7">{{.Greeting}} {{.Name}},</p><p style="font-size:16px;line-height:1.7;color:#526078">{{.Body}}</p><table role="presentation" cellspacing="0" cellpadding="0" style="margin:28px 0"><tr><td bgcolor="#d6a74d" style="border-radius:9px"><a href="{{.Link}}" target="_self" style="display:inline-block;padding:17px 30px;font-size:16px;font-weight:bold;text-decoration:none;color:#14284b">{{.Button}}</a></td></tr></table><p style="font-size:14px;line-height:1.7;color:#647084">{{.Expiry}}</p><hr style="border:0;border-top:1px solid #ebe4d9;margin:28px 0"><p style="font-size:13px;line-height:1.7;color:#647084">{{.Ignore}}</p><p style="font-size:14px;line-height:1.6">{{.Signoff}}</p></td></tr></table></td></tr></table></body></html>`
@@ -152,6 +210,23 @@ func Render(locale string, k Kind, d Data) mail.Email {
 		values := map[string]string{"Title": message.Subject, "Body": strings.ReplaceAll(run(c["reset_password.body"], v), d.Link, ""), "Link": d.Link, "Signoff": c["signature"]}
 		var body bytes.Buffer
 		if err := htmltemplate.Must(htmltemplate.New("reset").Parse(layout)).Execute(&body, values); err != nil {
+			panic(err)
+		}
+		message.HTML = body.String()
+	}
+	if k == FollowUp {
+		const layout = `<!doctype html><html><body style="margin:0;background:#f8f4ee;font-family:Arial,sans-serif;color:#14284b"><table role="presentation" width="100%"><tr><td align="center" style="padding:36px 16px"><table role="presentation" style="width:100%;max-width:560px;border:1px solid #e5dccd;border-radius:20px;overflow:hidden;background:#fff" cellspacing="0" cellpadding="0"><tr><td style="padding:28px 36px;background:#14284b;color:#fff;font-size:30px;font-family:Georgia,serif">attentive<span style="color:#d6a74d">.</span></td></tr><tr><td style="padding:36px"><h1 style="font-size:24px;line-height:1.35;margin:0 0 20px">{{.Title}}</h1><p style="white-space:pre-line;font-size:16px;line-height:1.75;color:#526078;margin:0 0 28px">{{.Body}}</p><table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="padding:0 12px 12px 0"><a href="{{.YesLink}}" target="_self" style="display:inline-block;padding:14px 22px;font-size:15px;font-weight:bold;text-decoration:none;color:#14284b;background:#d6a74d;border-radius:9px">{{.YesLabel}}</a></td><td style="padding:0 0 12px 12px"><a href="{{.NoLink}}" target="_self" style="display:inline-block;padding:14px 22px;font-size:15px;font-weight:bold;text-decoration:none;color:#14284b;background:#e8e0d4;border-radius:9px">{{.NoLabel}}</a></td></tr></table><hr style="border:0;border-top:1px solid #ebe4d9;margin:28px 0"><p style="white-space:pre-line;font-size:14px;line-height:1.6;color:#647084;margin:0">{{.Signoff}}</p></td></tr></table></td></tr></table></body></html>`
+		values := map[string]string{
+			"Title":   message.Subject,
+			"Body":    bodyText,
+			"YesLink": d.SubscribeLink,
+			"NoLink":  d.UnsubscribeLink,
+			"YesLabel": c["follow_up.button_yes"],
+			"NoLabel":  c["follow_up.button_no"],
+			"Signoff": c["signature"],
+		}
+		var body bytes.Buffer
+		if err := htmltemplate.Must(htmltemplate.New("follow_up").Parse(layout)).Execute(&body, values); err != nil {
 			panic(err)
 		}
 		message.HTML = body.String()

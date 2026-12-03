@@ -23,8 +23,8 @@ type FollowUpRow struct {
 	UnsubscribeToken string
 }
 
-// FollowUpCandidates lists clients who agreed to check-ins and have not
-// unsubscribed. The domain rule decides which of them are actually due.
+// FollowUpCandidates lists clients who may receive a check-in. The domain rule
+// decides which rows are actually due (first message vs consent for later ones).
 func (s *Store) FollowUpCandidates(ctx context.Context, now time.Time) ([]FollowUpRow, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT c.id, c.name, c.email, c.locale, c.unsubscribe_token, c.agreed_to_messages, c.unsubscribed,
@@ -37,7 +37,7 @@ func (s *Store) FollowUpCandidates(ctx context.Context, now time.Time) ([]Follow
 		    WHERE b.client_id = c.id AND b.start_at <= $1 AND b.status IN ('attended', 'no_show', 'confirmed')
 		    ORDER BY b.start_at DESC LIMIT 1
 		) last ON true
-		WHERE c.agreed_to_messages AND NOT c.unsubscribed`, now, string(notify.FollowUp))
+		WHERE c.archived_at IS NULL AND NOT c.unsubscribed AND trim(c.email) <> ''`, now, string(notify.FollowUp))
 	if err != nil {
 		return nil, fmt.Errorf("follow-up candidates: %w", err)
 	}
@@ -62,7 +62,25 @@ func (s *Store) FollowUpCandidates(ctx context.Context, now time.Time) ([]Follow
 // Unsubscribe stops check-in emails for the client owning token. It needs
 // no login, so the link in the email works in one click.
 func (s *Store) Unsubscribe(ctx context.Context, token string) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE client SET unsubscribed = true WHERE unsubscribe_token = $1`, token)
+	tag, err := s.pool.Exec(ctx, `UPDATE client SET unsubscribed = true, agreed_to_messages = false WHERE unsubscribe_token = $1`, token)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// FollowUpOptIn records consent from the check-in email (one click, no login).
+// ClearFollowUpOptIn drops consent until the client opts in again from a check-in email.
+func (s *Store) ClearFollowUpOptIn(ctx context.Context, clientID string) error {
+	_, err := s.pool.Exec(ctx, `UPDATE client SET agreed_to_messages = false WHERE id = $1`, clientID)
+	return err
+}
+
+func (s *Store) FollowUpOptIn(ctx context.Context, token string) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE client SET agreed_to_messages = true, unsubscribed = false WHERE unsubscribe_token = $1`, token)
 	if err != nil {
 		return err
 	}

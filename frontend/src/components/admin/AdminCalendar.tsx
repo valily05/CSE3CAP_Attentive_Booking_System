@@ -118,10 +118,11 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
     <div className={styles.layout}>
       <aside className={styles.side}>
         <MiniMonth from={from} span={span} today={dateKey(now)} onPick={jump} />
-        <div role="group" aria-labelledby="psych-list" className={styles.sideCard} data-hidden={view === "day" || undefined}>
+        <div role="group" aria-labelledby="psych-list" className={styles.sideCard} data-list="" data-hidden={view === "day" || undefined}>
           <h2 id="psych-list" className={styles.sideTitle}>
             {t("admin.psychologist")}
           </h2>
+          <div className={styles.psychList}>
           {psychologists.map((p) => (
             <button
               key={p.id}
@@ -136,30 +137,7 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
               {p.name}
             </button>
           ))}
-        </div>
-        <div className={styles.sideCard} aria-hidden="true">
-          <h2 className={styles.sideTitle}>{t("admin.key")}</h2>
-          <span className={styles.key} data-key="in_person">
-            {t("admin.keyInPerson")}
-          </span>
-          <span className={styles.key} data-key="online">
-            {t("admin.keyOnline")}
-          </span>
-          <span className={styles.key} data-key="off">
-            {t("admin.keyOff")}
-          </span>
-          <span className={styles.key} data-key="confirmed">
-            {t("bookings.status.confirmed")}
-          </span>
-          <span className={styles.key} data-key="needs">
-            {t("admin.needsMarking")}
-          </span>
-          <span className={styles.key} data-key="attended">
-            {t("bookings.status.attended")}
-          </span>
-          <span className={styles.key} data-key="no_show">
-            {t("bookings.status.no_show")}
-          </span>
+          </div>
         </div>
       </aside>
 
@@ -217,7 +195,18 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
         {list === null ? (
           <div className={styles.skeleton} aria-hidden="true" />
         ) : view === "week" ? (
-          <WeekGrid from={from} list={list} hours={(hoursRes.data?.hours ?? []).filter(h=>branch==="all"||h.locationId===branch)} now={now} label={label} needsMarking={needsMarking} selectedId={selectedId} onSelect={setSelectedId} />
+          <>
+            <WeekGrid from={from} list={list} hours={(hoursRes.data?.hours ?? []).filter(h=>branch==="all"||h.locationId===branch)} now={now} label={label} needsMarking={needsMarking} selectedId={selectedId} onSelect={setSelectedId} />
+            <div className={styles.legend} aria-label={t("admin.key")}>
+              <span className={styles.key} data-key="in_person">{t("admin.keyInPerson")}</span>
+              <span className={styles.key} data-key="online">{t("admin.keyOnline")}</span>
+              <span className={styles.key} data-key="off">{t("admin.keyOff")}</span>
+              <span className={styles.key} data-key="confirmed">{t("bookings.status.confirmed")}</span>
+              <span className={styles.key} data-key="needs">{t("admin.needsMarking")}</span>
+              <span className={styles.key} data-key="attended">{t("bookings.status.attended")}</span>
+              <span className={styles.key} data-key="no_show">{t("bookings.status.no_show")}</span>
+            </div>
+          </>
         ) : list.length === 0 ? (
           <p className={styles.muted}>{t("admin.empty")}</p>
         ) : (

@@ -19,7 +19,7 @@ func TestUrgentCodeConstraintConcurrencyAndExhaustion(t *testing.T) {
 	ctx := context.Background()
 	base := os.Getenv("TEST_DATABASE_URL")
 	if base == "" {
-		base = "postgres://careconnect:careconnect@localhost:5433/postgres?sslmode=disable"
+		base = "postgres://careconnect:careconnect@localhost:5434/postgres?sslmode=disable"
 	}
 	admin, err := pgx.Connect(ctx, base)
 	if err != nil {

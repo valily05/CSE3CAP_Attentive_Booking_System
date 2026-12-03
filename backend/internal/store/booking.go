@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"careconnect/internal/domain/booking"
+	"careconnect/internal/domain/notify"
 	"careconnect/internal/domain/schedule"
 )
 
@@ -87,6 +88,9 @@ func (s *Store) insertBooking(ctx context.Context, code string, b NewBooking) (s
 				return ErrNotChangeable
 			}
 		}
+		if err := s.reactivateFollowUpEngagement(ctx, tx, b.ClientID); err != nil {
+			return err
+		}
 		err := tx.QueryRow(ctx, `
 			INSERT INTO booking (code, client_id, psychologist_id, service_id, mode, online_channel, location_id,
 			                     start_at, end_at, blocked_until, status, created_by)
@@ -107,6 +111,23 @@ func (s *Store) insertBooking(ctx context.Context, code string, b NewBooking) (s
 		return audit(ctx, tx, b.CreatedBy, "created", id, map[string]any{"start": b.Start})
 	})
 	return id, fresh, err
+}
+
+// reactivateFollowUpEngagement clears an inactive follow-up state when a client
+// books again, so a new check-in cycle can start later.
+func (s *Store) reactivateFollowUpEngagement(ctx context.Context, tx pgx.Tx, clientID string) error {
+	var unsub bool
+	if err := tx.QueryRow(ctx, `SELECT unsubscribed FROM client WHERE id = $1`, clientID).Scan(&unsub); err != nil {
+		return notFound(err)
+	}
+	if !unsub {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `UPDATE client SET unsubscribed = false, agreed_to_messages = false WHERE id = $1`, clientID); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `DELETE FROM message_log WHERE client_id = $1 AND kind = $2`, clientID, string(notify.FollowUp))
+	return err
 }
 
 // Created identifies a new booking.

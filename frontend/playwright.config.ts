@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // End-to-end against the real stack: Go API + Postgres (its own e2e database,
 // reseeded every run) + Mailpit for email + the production Next build.
 // Needs `docker compose up -d` from the repo root.
-const E2E_DB = "postgres://careconnect:careconnect@localhost:5433/careconnect_e2e?sslmode=disable";
+const E2E_DB = "postgres://careconnect:careconnect@localhost:5434/careconnect_e2e?sslmode=disable";
 const GO = `${process.env.HOME}/.local/go/bin/go`;
 
 export default defineConfig({

@@ -195,3 +195,16 @@ func (s *server) unsubscribe(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (s *server) followUpOptIn(w http.ResponseWriter, r *http.Request) {
+	var in tokenBody
+	if err := decode(r, &in); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if err := s.app.FollowUpOptIn(r.Context(), in.Token); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

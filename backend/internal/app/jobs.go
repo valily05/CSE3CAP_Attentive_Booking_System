@@ -66,10 +66,14 @@ func (a *App) RunFollowUps(ctx context.Context) error {
 		if err := a.store.RecordMessage(ctx, store.Message{ClientID: r.ClientID, Kind: notify.FollowUp}); err != nil {
 			return err
 		}
+		if err := a.store.ClearFollowUpOptIn(ctx, r.ClientID); err != nil {
+			return err
+		}
+		token := url.QueryEscape(r.UnsubscribeToken)
 		a.send(ctx, r.Email, r.Locale, email.FollowUp, email.Data{
 			FirstName:       r.FirstName,
-			Link:            a.base + "/psychologists",
-			UnsubscribeLink: a.base + "/unsubscribe?token=" + url.QueryEscape(r.UnsubscribeToken),
+			SubscribeLink:   a.base + "/follow-up/opt-in?token=" + token,
+			UnsubscribeLink: a.base + "/unsubscribe?token=" + token,
 		})
 	}
 	return nil
@@ -81,4 +85,12 @@ func (a *App) Unsubscribe(ctx context.Context, token string) error {
 		return store.ErrNotFound
 	}
 	return a.store.Unsubscribe(ctx, token)
+}
+
+// FollowUpOptIn records consent from the check-in email (one click).
+func (a *App) FollowUpOptIn(ctx context.Context, token string) error {
+	if token == "" {
+		return store.ErrNotFound
+	}
+	return a.store.FollowUpOptIn(ctx, token)
 }

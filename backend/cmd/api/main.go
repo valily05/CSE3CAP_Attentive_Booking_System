@@ -39,7 +39,7 @@ func run(log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	st, err := store.Open(ctx, env("DATABASE_URL", "postgres://careconnect:careconnect@localhost:5433/careconnect?sslmode=disable"))
+	st, err := store.Open(ctx, env("DATABASE_URL", "postgres://careconnect:careconnect@localhost:5434/careconnect?sslmode=disable"))
 	if err != nil {
 		return err
 	}

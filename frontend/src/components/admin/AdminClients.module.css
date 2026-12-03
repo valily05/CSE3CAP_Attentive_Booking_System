@@ -1,0 +1,464 @@
+.modal {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.modalWide {
+  width: min(52rem, calc(100vw - 2rem));
+}
+
+.modal::backdrop {
+  background: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+
+.modalForm {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.1rem 1.15rem 1.2rem;
+}
+
+.modalHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.modalHead h2 {
+  margin: 0.15rem 0 0;
+  font-size: 1rem;
+}
+
+.modalActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  padding-top: 0.25rem;
+}
+
+.toolbarStart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.toolbarEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1.35rem;
+  flex-shrink: 0;
+}
+
+.branchLabel {
+  font-size: 0.9rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.contactLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.68rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.contactLink:hover {
+  text-decoration: underline;
+}
+
+.actionsColumn {
+  --client-action-btn-width: 5.5rem;
+  min-width: 17rem;
+}
+
+/* New booking left, Edit in the middle, Archive right — shared tracks in header + rows. */
+.actionsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.65rem;
+  width: 100%;
+}
+
+.actionsHeader {
+  font-weight: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+.actionsHeader > span {
+  min-width: 0;
+}
+
+.actionsHeader > span:first-child {
+  grid-column: 1;
+  justify-self: start;
+  text-align: start;
+}
+
+.actionsHeader > span:nth-child(2) {
+  grid-column: 2;
+  justify-self: center;
+  text-align: center;
+  min-width: var(--client-action-btn-width);
+}
+
+.actionsHeader > span:nth-child(3) {
+  grid-column: 3;
+  justify-self: end;
+  text-align: center;
+  min-width: var(--client-action-btn-width);
+}
+
+.rowActions > :first-child {
+  grid-column: 1;
+  justify-self: start;
+  min-width: 0;
+}
+
+.rowActions > :nth-child(2) {
+  grid-column: 2;
+  justify-self: center;
+}
+
+.rowActions > :nth-child(3) {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.rowActions > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.rowActions > .compactAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  box-sizing: border-box;
+  min-width: var(--client-action-btn-width);
+  max-width: 6.75rem;
+  padding: 0 0.55rem;
+  min-height: 2.1rem;
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
+
+.restoreCell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.restoreCell > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.55rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+}
+
+.statusBadge[data-status="new"] {
+  background: color-mix(in srgb, var(--muted) 12%, transparent);
+}
+
+.statusBadge[data-status="active"] {
+  background: color-mix(in srgb, #1f8a54 14%, transparent);
+}
+
+.statusBadge[data-status="inactive"] {
+  background: color-mix(in srgb, var(--muted) 18%, transparent);
+}
+
+.statusBadge[data-status="at_risk"] {
+  background: color-mix(in srgb, #c45a11 16%, transparent);
+}
+
+.followUpToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.62rem;
+}
+
+.previewLocale {
+  display: inline-flex;
+  width: fit-content;
+  margin-bottom: 0.65rem;
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: var(--paper-2, var(--paper));
+}
+
+.localeOption {
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 650;
+  min-width: 2.75rem;
+  min-height: 2rem;
+  padding: 0 0.85rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.localeOption:not(:last-child) {
+  border-right: 1px solid var(--line);
+}
+
+.localeOption[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.localeOption:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.previewBody {
+  margin: 0 0 0.85rem;
+  padding: 0.75rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--line);
+  background: var(--paper-2, var(--paper));
+  font-size: 0.62rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  max-height: 16rem;
+  overflow: auto;
+}
+
+.previewContent .previewBody {
+  margin: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+}
+
+.templateBody {
+  width: 100%;
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--line);
+  background: var(--paper-2, var(--paper));
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  line-height: 1.55;
+  resize: vertical;
+  min-height: 12rem;
+}
+
+.templateLayout {
+  display: grid;
+  gap: 0.65rem 1rem;
+  min-width: 0;
+  transition: opacity 0.22s ease;
+}
+
+.templateLayoutBusy {
+  opacity: 0.82;
+}
+
+.previewLocaleBusy {
+  opacity: 0.9;
+}
+
+.templateSubject {
+  min-width: 0;
+}
+
+@media (min-width: 40rem) {
+  .templateLayout {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "subject preview"
+      "editor preview";
+    align-items: start;
+  }
+
+  .templateSubject {
+    grid-area: subject;
+  }
+
+  .templateSubject .field {
+    margin: 0;
+  }
+
+  .templateEditorBody {
+    grid-area: editor;
+  }
+
+  .templatePreview {
+    grid-area: preview;
+    align-self: start;
+    height: 28rem;
+    min-height: 28rem;
+    max-height: 28rem;
+  }
+}
+
+.templateEditorBody {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.templatePreview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px dashed var(--line);
+  background: color-mix(in srgb, var(--muted) 8%, var(--paper));
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.templatePreviewHead {
+  display: grid;
+  gap: 0.2rem;
+  flex: 0 0 auto;
+}
+
+.previewSampleNote {
+  margin: 0;
+  font-size: 0.58rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.previewSectionTitle {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.previewSubjectLine {
+  margin: 0;
+  font-size: 0.65rem;
+  line-height: 1.45;
+  flex: 0 0 auto;
+  max-height: 3.25rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  word-break: break-word;
+}
+
+.templatePreviewBody {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 0.45rem;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.previewContent {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 0.45rem;
+  min-height: 0;
+  overflow: hidden;
+  transition: opacity 0.22s ease;
+}
+
+.previewContentDimmed {
+  opacity: 0.5;
+}
+
+.previewBusyBadge {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  margin: 0;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.52rem;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.previewEmailFrame {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: #fff;
+}
+
+.mutedSmall {
+  font-size: 0.58rem;
+  color: var(--muted);
+}
+
+.error {
+  color: var(--danger, #b42318);
+  font-size: 0.62rem;
+  margin: 0;
+}
+
+.confirmDialog {
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1.1rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+}
+
+.confirmDialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+
+.confirmDialog h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.confirmDialog p {
+  margin: 0 0 0.75rem;
+  font-size: 0.68rem;
+  color: var(--muted);
+  line-height: 1.6;
+}

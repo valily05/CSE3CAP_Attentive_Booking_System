@@ -25,6 +25,7 @@ func (s *server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/me/residence", s.authed(s.myResidence, "client"))
 	mux.HandleFunc("PUT /api/me/residence", s.authed(s.updateResidence, "client"))
 	mux.HandleFunc("POST /api/unsubscribe", s.unsubscribe)
+	mux.HandleFunc("POST /api/follow-up/opt-in", s.followUpOptIn)
 
 	mux.HandleFunc("GET /api/catalog", s.catalog)
 	mux.HandleFunc("GET /api/psychologists", s.searchPsychologists)

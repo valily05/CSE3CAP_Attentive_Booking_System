@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { api, errorCode } from "@/lib/api";
 import type { Created } from "@/lib/types";
@@ -9,6 +10,7 @@ import { useDirectory } from "./useDirectory";
 import styles from "./Admin.module.css";
 
 type ClientHit = { id: string; name: string; phone: string; email: string };
+type ClientDetail = ClientHit & { email: string; phone: string };
 
 /** Admin books for a client, e.g. someone who still uses WhatsApp (G09-9). */
 export function NewBookingForm() {
@@ -16,10 +18,24 @@ export function NewBookingForm() {
   const { catalog, psychologists } = useDirectory();
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<ClientHit[]>([]);
-  const [client, setClient] = useState<{ id: string; name: string } | null>(null);
+  const params = useSearchParams();
+  const [client, setClient] = useState<ClientHit | null>(null);
   const [psychId, setPsychId] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const id = params.get("clientId");
+    if (!id) return;
+    let live = true;
+    api.get<ClientDetail>(`/api/admin/clients/${id}`).then(
+      (c) => live && setClient({ id: c.id, name: c.name, phone: c.phone, email: c.email }),
+      (e) => live && setError(errorCode(e)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [params]);
 
   useEffect(() => {
     if (query.trim().length < 2) return;
@@ -38,7 +54,7 @@ export function NewBookingForm() {
     const get = (n: string) => (fs.querySelector(`[name="${n}"]`) as HTMLInputElement).value;
     try {
       const r = await api.post<{ id: string }>("/api/admin/clients", { name: get("cname"), phone: get("cphone"), email: get("cemail") });
-      setClient({ id: r.id, name: get("cname") });
+      setClient({ id: r.id, name: get("cname"), phone: get("cphone"), email: get("cemail") });
       setError(null);
     } catch (err) {
       setError(errorCode(err));
@@ -70,6 +86,14 @@ export function NewBookingForm() {
       {client ? (
         <p className={styles.picked}>
           {t("admin.client")}: {client.name}
+          {(client.phone || client.email) && (
+            <>
+              <br />
+              <small>
+                {[client.phone, client.email].filter(Boolean).join(" · ")}
+              </small>
+            </>
+          )}
         </p>
       ) : (
         <>
@@ -78,7 +102,7 @@ export function NewBookingForm() {
             <ul className={styles.hits}>
               {hits.map((h) => (
                 <li key={h.id}>
-                  <button type="button" className="button-quiet" onClick={() => setClient({ id: h.id, name: h.name })}>
+                  <button type="button" className="button-quiet" onClick={() => setClient(h)}>
                     {h.name}, {h.phone}
                   </button>
                 </li>

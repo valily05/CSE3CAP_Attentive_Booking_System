@@ -1,2 +1,4 @@
-import {AdminDirectory} from "@/components/admin/AdminDirectory";
-export default function Page(){return <AdminDirectory kind="clients"/>}
+import { AdminClients } from "@/components/admin/AdminClients";
+export default function Page() {
+  return <AdminClients />;
+}

@@ -17,16 +17,18 @@ type FollowUpCandidate struct {
 	LastSessionAt     time.Time // zero if the client never had a session
 	LastSessionStatus booking.Status
 	HasUpcoming       bool
-	OptedIn           bool // ticked "I agree to receive check-in emails"
+	OptedIn           bool // client chose to keep receiving check-ins
 	Unsubscribed      bool
 	LastFollowUpAt    time.Time // zero if never sent
 }
 
-// FollowUpEligible applies every G09-8 condition. Consent is checked first:
-// UU PDP forbids check-ins to clients who did not agree.
+// FollowUpEligible applies every G09-8 condition. The first check-in may go to
+// anyone due; further ones need the client to opt in from that email.
 func FollowUpEligible(c FollowUpCandidate, now time.Time, r FollowUpRules) bool {
 	switch {
-	case !c.OptedIn || c.Unsubscribed:
+	case c.Unsubscribed:
+		return false
+	case !c.OptedIn && !c.LastFollowUpAt.IsZero():
 		return false
 	case c.LastSessionAt.IsZero() || c.LastSessionStatus != booking.Attended:
 		return false

@@ -22,7 +22,7 @@ func run() error {
 	ctx := context.Background()
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
-		url = "postgres://careconnect:careconnect@localhost:5433/careconnect?sslmode=disable"
+		url = "postgres://careconnect:careconnect@localhost:5434/careconnect?sslmode=disable"
 	}
 	st, err := store.Open(ctx, url)
 	if err != nil {

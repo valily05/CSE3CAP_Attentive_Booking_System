@@ -120,6 +120,27 @@ func TestAdmin_BlocksTimeForAPsychologist(t *testing.T) {
 	}
 }
 
+func TestAdmin_FollowUpEmailTemplateRoutes(t *testing.T) {
+	e := apitest.New(t)
+	admin := e.StaffUser("admin", "admin@attentive.test", "")
+	var tpl map[string]string
+	if s := admin.Do("GET", "/api/admin/follow-up-email-template?locale=en", nil, &tpl); s != http.StatusOK || tpl["subject"] == "" || tpl["body"] == "" {
+		t.Fatalf("template = %d %v", s, tpl)
+	}
+	var preview map[string]string
+	if s := admin.Do("GET", "/api/admin/follow-up-email-preview?locale=en", nil, &preview); s != http.StatusOK || preview["text"] == "" || preview["html"] == "" {
+		t.Fatalf("preview = %d %v", s, preview)
+	}
+	tpl["body"] = tpl["body"] + "\n\nEdited."
+	if s := admin.Do("PUT", "/api/admin/follow-up-email-template", map[string]string{"locale": "en", "subject": tpl["subject"], "body": tpl["body"]}, nil); s != http.StatusNoContent {
+		t.Fatalf("save = %d", s)
+	}
+	var again map[string]string
+	if s := admin.Do("GET", "/api/admin/follow-up-email-template?locale=en", nil, &again); s != http.StatusOK || !strings.Contains(again["body"], "Edited.") {
+		t.Fatalf("saved template = %d %q", s, again["body"])
+	}
+}
+
 func TestAdmin_Settings(t *testing.T) {
 	e := apitest.New(t)
 	admin := e.StaffUser("admin", "admin@attentive.test", "")

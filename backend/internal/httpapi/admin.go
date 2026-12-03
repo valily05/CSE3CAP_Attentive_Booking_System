@@ -14,8 +14,17 @@ func (s *server) adminRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/admin/bookings", admin(s.calendar))
 	mux.HandleFunc("GET /api/admin/search", admin(s.adminSearch))
 	mux.HandleFunc("GET /api/admin/client-directory", admin(s.clientDirectory))
+	mux.HandleFunc("GET /api/admin/client-directory/archived", admin(s.archivedClientDirectory))
 	mux.HandleFunc("GET /api/admin/clients", admin(s.searchClients))
 	mux.HandleFunc("POST /api/admin/clients", admin(s.createClient))
+	mux.HandleFunc("GET /api/admin/follow-up-email-template", admin(s.getFollowUpEmailTemplate))
+	mux.HandleFunc("PUT /api/admin/follow-up-email-template", admin(s.putFollowUpEmailTemplate))
+	mux.HandleFunc("GET /api/admin/follow-up-email-preview", admin(s.followUpEmailPreview))
+	mux.HandleFunc("POST /api/admin/follow-up-email-preview", admin(s.postFollowUpEmailPreview))
+	mux.HandleFunc("GET /api/admin/clients/{id}", admin(s.getClient))
+	mux.HandleFunc("PUT /api/admin/clients/{id}", admin(s.updateClient))
+	mux.HandleFunc("POST /api/admin/clients/{id}/archive", admin(s.archiveClient))
+	mux.HandleFunc("POST /api/admin/clients/{id}/restore", admin(s.restoreClient))
 	mux.HandleFunc("GET /api/admin/psychologists/{psych}/hours", admin(s.getHours))
 	mux.HandleFunc("PUT /api/admin/psychologists/{psych}/hours", admin(s.putHours))
 	mux.HandleFunc("POST /api/admin/psychologists/{psych}/unavailability", admin(s.addUnavailability))
@@ -65,6 +74,116 @@ func (s *server) createClient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{"id": id})
+}
+
+func (s *server) getClient(w http.ResponseWriter, r *http.Request) {
+	c, err := s.app.AdminClient(r.Context(), actorFrom(r.Context()), r.PathValue("id"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, c)
+}
+
+func (s *server) updateClient(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Name  string `json:"name"`
+		Phone string `json:"phone"`
+		Email string `json:"email"`
+	}
+	if err := decode(r, &in); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	res, err := s.app.AdminUpdateClient(r.Context(), actorFrom(r.Context()), r.PathValue("id"), app.ClientUpdate(in))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *server) archiveClient(w http.ResponseWriter, r *http.Request) {
+	if err := s.app.AdminArchiveClient(r.Context(), actorFrom(r.Context()), r.PathValue("id")); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) restoreClient(w http.ResponseWriter, r *http.Request) {
+	if err := s.app.AdminRestoreClient(r.Context(), actorFrom(r.Context()), r.PathValue("id")); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) getFollowUpEmailTemplate(w http.ResponseWriter, r *http.Request) {
+	locale := r.URL.Query().Get("locale")
+	if locale == "" {
+		locale = "id"
+	}
+	body, err := s.app.AdminFollowUpEmailTemplate(r.Context(), actorFrom(r.Context()), locale)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, body)
+}
+
+func (s *server) putFollowUpEmailTemplate(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Locale  string `json:"locale"`
+		Subject string `json:"subject"`
+		Body    string `json:"body"`
+	}
+	if err := decode(r, &in); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if in.Locale == "" {
+		in.Locale = "id"
+	}
+	if err := s.app.AdminSaveFollowUpEmailTemplate(r.Context(), actorFrom(r.Context()), in.Locale, in.Subject, in.Body); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) followUpEmailPreview(w http.ResponseWriter, r *http.Request) {
+	locale := r.URL.Query().Get("locale")
+	if locale == "" {
+		locale = "id"
+	}
+	body, err := s.app.AdminFollowUpEmailPreview(r.Context(), actorFrom(r.Context()), locale, "", "")
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, body)
+}
+
+func (s *server) postFollowUpEmailPreview(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Locale  string `json:"locale"`
+		Subject string `json:"subject"`
+		Body    string `json:"body"`
+	}
+	if err := decode(r, &in); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if in.Locale == "" {
+		in.Locale = "id"
+	}
+	body, err := s.app.AdminFollowUpEmailPreview(r.Context(), actorFrom(r.Context()), in.Locale, in.Subject, in.Body)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, body)
 }
 
 // settingsJSON is Settings in the units admins think in.
@@ -149,6 +268,15 @@ func (s *server) clientDirectory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, map[string]any{"clients": items})
+}
+
+func (s *server) archivedClientDirectory(w http.ResponseWriter, r *http.Request) {
+	items, err := s.app.ArchivedClientDirectory(r.Context(), actorFrom(r.Context()), r.URL.Query().Get("q"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"clients": items})
 }
 
 func (s *server) adminSearch(w http.ResponseWriter, r *http.Request) {

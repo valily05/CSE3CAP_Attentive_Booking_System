@@ -65,6 +65,18 @@ func TestNoEmailCanMentionTheService(t *testing.T) {
 		}
 	}
 }
+func TestFollowUp_OverrideReplacesBuiltinCopy(t *testing.T) {
+	ov := email.Override{Subject: "Hi {{.FirstName}}", Body: "Links: {{.SubscribeLink}} / {{.UnsubscribeLink}}"}
+	msg := email.Render("en", email.FollowUp, email.Data{
+		FirstName:       "Rina",
+		SubscribeLink:   "https://x.test/sub",
+		UnsubscribeLink: "https://x.test/unsub",
+	}, ov)
+	if msg.Subject != "Hi Rina" || !strings.Contains(msg.Text, "https://x.test/sub") {
+		t.Fatalf("override render = subject %q text %q", msg.Subject, msg.Text)
+	}
+}
+
 func TestResetHTMLUsesSameBrandAndSafeLink(t *testing.T) {
 	link := "https://attentive.example/reset-password?token=test-token"
 	for _, locale := range []string{"en", "id"} {

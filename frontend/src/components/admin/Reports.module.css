@@ -1,0 +1,252 @@
+.reportSummary {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.reportNote {
+  margin: 0;
+  font-size: 0.63rem;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
+.reportMix {
+  padding: 0 1.15rem;
+}
+
+.reportMixLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1.1rem;
+  padding: 0.65rem 1.15rem 0.25rem;
+  margin: 0;
+  list-style: none;
+  font-size: 0.59rem;
+  color: var(--muted);
+}
+
+.reportMixLegend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.reportMixLegend li strong {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.62rem;
+}
+
+.reportMixLegend i {
+  display: block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 2px;
+}
+
+.reportGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr);
+  gap: 1rem;
+  align-items: start;
+  min-width: 0;
+}
+
+.reportSideStack {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  align-content: start;
+}
+
+.breakdownPanel > header {
+  border-bottom: 0;
+  padding: 1rem 1.15rem 0.35rem;
+}
+
+.breakdownTitleBar h3 {
+  margin: 0;
+}
+
+.breakdownPanel .detailTable {
+  border-top: 0;
+}
+
+.detailTable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.62rem;
+  /* Name | bar | count | share | cancel | no-show — matches workload chart flow */
+  --breakdown-cols: minmax(5.5rem, 7.5rem) minmax(2rem, 1fr) 2.25rem 3.35rem 4.5rem 5rem;
+}
+
+.detailTable[data-compact] {
+  --breakdown-cols: minmax(3rem, 4.25rem) minmax(0.5rem, 1fr) 1.5rem 2.45rem 4.35rem 5.1rem;
+}
+
+.detailTable thead tr,
+.detailTable tbody tr {
+  display: grid;
+  grid-template-columns: var(--breakdown-cols);
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.55rem 1.15rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.detailTable[data-compact] thead tr,
+.detailTable[data-compact] tbody tr {
+  gap: 0.45rem;
+  padding-inline: 1rem;
+}
+
+.detailTable th,
+.detailTable td {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.detailTable thead th {
+  font-size: 0.58rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding-top: 0.75rem;
+  padding-bottom: 0.35rem;
+}
+
+.detailTable thead tr.breakdownHeadRow {
+  padding-top: 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--line);
+  align-items: end;
+}
+
+.detailTable thead tr.breakdownHeadRow th {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.detailTable .headLead {
+  grid-column: 1;
+  text-align: left;
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.6rem;
+  line-height: 1.4;
+}
+
+.detailTable .headBar {
+  grid-column: 2;
+}
+
+.detailTable .headSessions {
+  grid-column: 3 / 5;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.detailTable .headCancel {
+  grid-column: 5;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.detailTable .headNoShow {
+  grid-column: 6;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.detailTable[data-compact] thead th {
+  font-size: 0.54rem;
+  letter-spacing: -0.01em;
+}
+
+.detailTable th[scope="row"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.63rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.barCell {
+  min-width: 0;
+}
+
+.countCell,
+.shareCell,
+.metricCell {
+  text-align: center;
+}
+
+.countCell strong {
+  display: block;
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.shareCell {
+  display: flex;
+  justify-content: center;
+}
+
+.shareCell small {
+  display: inline-block;
+  padding: 0.22rem 0.35rem;
+  border-radius: 999px;
+  background: light-dark(#f8f0e3, #2a394e);
+  font-size: 0.57rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.metricCell {
+  font-size: 0.63rem;
+}
+
+.detailTable[data-compact] .countCell strong {
+  font-size: 0.63rem;
+}
+
+.detailTable[data-compact] .shareCell small {
+  font-size: 0.53rem;
+  padding: 0.18rem 0.3rem;
+}
+
+.breakdownScroll {
+  max-height: min(26rem, 62vh);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.breakdownPanel .breakdownScroll .detailTable thead tr.breakdownHeadRow {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--paper);
+}
+
+.breakdownScroll .detailTable tbody tr:first-child {
+  padding-top: 0.85rem;
+}
+
+.breakdownScroll .detailTable tbody tr:last-child {
+  padding-bottom: 1rem;
+}
+
+.detailTable tbody tr:last-child {
+  border-bottom: 0;
+}
+
+@media (max-width: 1100px) {
+  .reportGrid {
+    grid-template-columns: 1fr;
+  }
+}

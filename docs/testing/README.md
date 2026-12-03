@@ -22,7 +22,7 @@ node node_modules/typescript/bin/tsc --noEmit
 Start a local test PostgreSQL server with database-creation permissions. Set TEST_DATABASE_URL to its admin database, then from backend:
 
 ```powershell
-$env:TEST_DATABASE_URL='postgres://careconnect:careconnect@127.0.0.1:5433/postgres?sslmode=disable'
+$env:TEST_DATABASE_URL='postgres://careconnect:careconnect@127.0.0.1:5434/postgres?sslmode=disable'
 go test -p 1 ./... -count=1 -timeout=15m
 ```
 

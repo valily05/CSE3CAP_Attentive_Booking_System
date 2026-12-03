@@ -39,7 +39,7 @@ func run(reset bool) error {
 	ctx := context.Background()
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
-		url = "postgres://careconnect:careconnect@localhost:5433/careconnect?sslmode=disable" //nolint:gosec // local docker-compose dev DB
+		url = "postgres://careconnect:careconnect@localhost:5434/careconnect?sslmode=disable" //nolint:gosec // local docker-compose dev DB
 	}
 	s, err := store.Open(ctx, url)
 	if err != nil {

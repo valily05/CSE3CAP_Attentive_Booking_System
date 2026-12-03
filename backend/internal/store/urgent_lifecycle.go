@@ -337,6 +337,8 @@ func (s *Store) RedeemClientAccountLink(ctx context.Context, tokenHash []byte, p
 				return err
 			}
 		} else {
+			// change_email and admin_email_change land in the same place: the
+			// client confirmed the new address, so adopt it everywhere.
 			if _, err = tx.Exec(ctx, "UPDATE client SET email=$2 WHERE id=$1", clientID, email); err != nil {
 				return err
 			}
@@ -354,6 +356,40 @@ func (s *Store) ClientAccountPurpose(ctx context.Context, hash []byte) (string, 
 	var purpose string
 	err := s.pool.QueryRow(ctx, "SELECT purpose FROM client_account_link WHERE token_hash=$1 AND used_at IS NULL AND expires_at>CURRENT_TIMESTAMP", hash).Scan(&purpose)
 	return purpose, notFound(err)
+}
+
+// IssueAdminEmailChange records a pending staff-initiated email correction and
+// returns nothing but the row: the caller sends the raw token to the client.
+// Nothing on the client changes until the client confirms.
+func (s *Store) IssueAdminEmailChange(ctx context.Context, clientID, email, actor, locale string, hash []byte) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var exists bool
+		if err := tx.QueryRow(ctx, `SELECT true FROM client WHERE id::text = $1 AND archived_at IS NULL FOR UPDATE`, clientID).Scan(&exists); err != nil {
+			return notFound(err)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE client_account_link SET used_at = CURRENT_TIMESTAMP
+			WHERE client_id::text = $1 AND purpose = 'admin_email_change' AND used_at IS NULL`, clientID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO client_account_link(token_hash, client_id, actor_id, purpose, email, expires_at)
+			VALUES ($1, $2, $3, 'admin_email_change', $4, CURRENT_TIMESTAMP + interval '24 hours')`,
+			hash, clientID, actor, email)
+		return err
+	})
+}
+
+// PendingAdminEmailChange reports the address waiting for confirmation, so the
+// directory can say so instead of silently showing a stale email.
+func (s *Store) PendingAdminEmailChange(ctx context.Context, clientID string) (string, error) {
+	var email string
+	err := s.pool.QueryRow(ctx, `SELECT email FROM client_account_link
+		WHERE client_id::text = $1 AND purpose = 'admin_email_change'
+		  AND used_at IS NULL AND expires_at > CURRENT_TIMESTAMP
+		ORDER BY expires_at DESC LIMIT 1`, clientID).Scan(&email)
+	if err != nil {
+		return "", notFound(err)
+	}
+	return email, nil
 }
 
 func (s *Store) SetUrgentLocation(ctx context.Context, id, address, maps, actor string) error {

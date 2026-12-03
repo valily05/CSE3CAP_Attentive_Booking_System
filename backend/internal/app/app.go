@@ -86,7 +86,11 @@ func (a *App) send(ctx context.Context, to, locale string, k email.Kind, d email
 	if to == "" {
 		return // e.g. a WhatsApp client with no email address
 	}
-	m := email.Render(locale, k, d)
+	var ov email.Override
+	if k == email.FollowUp {
+		ov, _ = a.followUpEmailOverride(ctx, locale)
+	}
+	m := email.Render(locale, k, d, ov)
 	m.To = to
 	if err := a.mail.Send(ctx, m); err != nil {
 		a.log.ErrorContext(ctx, "send email failed", "kind", k, "err", err)
