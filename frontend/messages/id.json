@@ -1498,7 +1498,12 @@
     "noPhone": "Tanpa telepon",
     "emailChangeHint": "Mengubah email mengirim tautan konfirmasi ke alamat baru. Nama dan telepon langsung diperbarui.",
     "previewFollowUpLocaleId": "ID",
-    "previewFollowUpLocaleEn": "EN"
+    "previewFollowUpLocaleEn": "EN",
+    "reportsShortcutTitle": "Mencari tren dan analitik?",
+    "reportsShortcutBody": "Grafik dan rincian lengkap tersedia di Laporan.",
+    "openReports": "Buka Laporan",
+    "timeZoneLabel": "WIB",
+    "clearSearch": "Hapus pencarian"
   },
   "urgentAdminUi": {
     "intro": "Kelola permintaan mendesak, dari kontak pertama hingga sesi terkonfirmasi.",
@@ -1583,6 +1588,7 @@
       "cancelled": "Dibatalkan"
     },
     "progress": {
+      "requestArrived": "Permintaan masuk",
       "received": "Permintaan diterima",
       "whatsapp": "WhatsApp diterima",
       "scheduled": "Sesi dipesan",
@@ -1591,7 +1597,12 @@
       "arrived": "Klien tiba",
       "ready": "Sesi siap"
     },
-    "meetingPlaceholder": "https://meet.google.com/abc-defg-hij"
+    "meetingPlaceholder": "https://meet.google.com/abc-defg-hij",
+    "nextStepLabel": "Langkah berikutnya",
+    "requestStatusLabel": "Status permintaan",
+    "stepComplete": "Selesai",
+    "stepCurrent": "Lakukan berikutnya",
+    "stepPending": "Menunggu"
   },
   "urgentAvailability": {
     "allPsychologists": "Semua psikolog",
@@ -1627,5 +1638,95 @@
     "endsAt": "Selesai {time}",
     "broadenSearch": "Coba semua psikolog & layanan",
     "tryNextWeek": "Periksa 7 hari berikutnya"
+  },
+  "dashboardAttention": {
+    "title": "Perlu perhatian",
+    "body": "Permintaan mendesak dan tindak lanjut sesi yang perlu ditangani.",
+    "refresh": "Perbarui daftar perhatian",
+    "retry": "Coba lagi",
+    "loading": "Memeriksa permintaan terbaru…",
+    "clearTitle": "Tidak ada yang perlu ditangani",
+    "clearBody": "Tidak ada permintaan mendesak terlambat, tautan sesi mendesak yang belum dikirim, atau check-in segera.",
+    "waiting": "Menunggu {minutes} menit",
+    "showing": "Menampilkan {shown} dari {total}",
+    "more": "Tampilkan lagi",
+    "viewRequests": "Lihat permintaan mendesak",
+    "kinds": {
+      "waiting": "Permintaan mendesak terlambat",
+      "meeting_link": "Tautan sesi mendesak belum dikirim",
+      "check_in": "Check-in sesi mendesak segera"
+    },
+    "actions": {
+      "waiting": "Tinjau permintaan",
+      "meeting_link": "Kirim tautan",
+      "check_in": "Check-in"
+    }
+  },
+  "reportsUi": {
+    "intro": "Aktivitas dan hasil sesi untuk cabang dan periode yang dipilih.",
+    "allBranches": "Semua cabang",
+    "filters": "Filter laporan",
+    "weekStarting": "Awal minggu",
+    "monthStarting": "Awal bulan",
+    "thisWeek": "Minggu ini",
+    "thisMonth": "Bulan ini",
+    "refresh": "Perbarui laporan",
+    "dateRange": "{from} – {to}",
+    "retry": "Coba lagi",
+    "loading": "Memuat laporan…",
+    "sessionsHint": "Tidak termasuk pembatalan",
+    "ofSessions": "{share} dari sesi",
+    "ofActivity": "{share} dari seluruh aktivitas",
+    "completedBasis": "Berdasarkan sesi hadir dan tidak hadir",
+    "outcomes": "Hasil sesi",
+    "activityCount": "{count} pemesanan",
+    "emptyTitle": "Tidak ada aktivitas pada periode ini",
+    "emptyBody": "Coba rentang tanggal atau cabang lain untuk melihat aktivitas sesi.",
+    "groupCount": "{count} kelompok",
+    "noBreakdown": "Tidak ada aktivitas tercatat pada rincian ini.",
+    "tableLabel": "Rincian {title}",
+    "share": "Proporsi",
+    "shareHint": "Proporsi berdasarkan sesi yang tidak dibatalkan dalam laporan ini.",
+    "dimensions": {
+      "psychologist": "Psikolog",
+      "place": "Lokasi / format",
+      "service": "Layanan"
+    },
+    "exportCsv": "Ekspor CSV",
+    "summary": "Ringkasan",
+    "dimension": "Kategori",
+    "bookings": "pemesanan",
+    "chartCaption": "Sesi per kategori",
+    "topEight": "8 teratas ditampilkan. Seluruh kategori tersedia di tabel dan CSV."
+  },
+  "adminWaiting": {
+    "title": "Daftar tunggu sesi",
+    "body": "Preferensi klien aktif. Permintaan daftar tunggu tidak memesan jadwal.",
+    "refresh": "Muat ulang daftar tunggu",
+    "retry": "Coba lagi",
+    "search": "Cari klien, psikolog atau layanan",
+    "order": "Permintaan terlama dahulu · tanggal saat ini dan mendatang",
+    "client": "Klien",
+    "preference": "Layanan dan psikolog",
+    "dates": "Tanggal dan waktu pilihan",
+    "format": "Jenis sesi",
+    "joined": "Bergabung {date}",
+    "anyPsychologist": "Psikolog mana saja",
+    "page": "Halaman {current} dari {total}",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya",
+    "empty": "Tidak ada permintaan daftar tunggu aktif di cabang ini.",
+    "noResults": "Tidak ada permintaan yang cocok.",
+    "clearSearch": "Hapus pencarian",
+    "clearFilters": "Hapus filter",
+    "allServices": "Semua layanan",
+    "allPsychologists": "Semua psikolog",
+    "allFormats": "Semua jenis sesi",
+    "allTimes": "Kapan saja",
+    "showing": "{count} dari {total} permintaan",
+    "sort": "Urutkan",
+    "oldest": "Terlama dahulu",
+    "newest": "Terbaru dahulu",
+    "soonest": "Tanggal pilihan terdekat"
   }
 }

@@ -1,21 +1,20 @@
 "use client";
 
+import {useEffect} from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight, CalendarDays, CheckCircle2, Siren, UserRound } from "lucide-react";
 import { useApi } from "@/lib/useApi";
-import { addDays, todayKey, dateKey, formatDateWithYear, formatDateNumeric, formatTime } from "@/lib/time";
+import { todayKey, formatDateWithYear, formatDateNumeric, formatTime } from "@/lib/time";
 import { useAppLocale } from "@/lib/i18n";
 import type { Booking } from "@/lib/types";
 import { useDirectory } from "./useDirectory";
 import { useAdminBranch, branchLocation, adminHref } from "./AdminBranch";
-import { AdminCharts } from "./AdminCharts";
+
+import {DashboardWaiting} from "./DashboardWaiting";
 import styles from "./AdminPortal.module.css";
 
 type Request = { bookingCode: string; customerName: string; sessionType: string; status: string; workflow?: { submittedAt?: string }; submittedAt?: string; createdAt?: string };
-type Totals = { Sessions: number; Attended: number; NoShows: number; Cancellations: number; NoShowRate: number };
-type Report = { totals: Totals; byService: Record<string, Totals>; byPlace: Record<string, Totals> };
-
 export function AdminOverview() {
   const t = useTranslations("adminPortal");
   const all = useTranslations();
@@ -23,30 +22,21 @@ export function AdminOverview() {
   const branch = useAdminBranch();
   const location = branchLocation(branch);
   const today = todayKey();
-  const trendStart = addDays(today, -6);
-  const monthStart = `${today.slice(0, 7)}-01`;
-  const { psychologists, catalog } = useDirectory();
+  const { psychologists } = useDirectory();
   const sessions = useApi<{ bookings: Booking[] }>(`/api/admin/bookings?${new URLSearchParams({ from: today, to: today, location })}`);
-  const trend = useApi<{ bookings: Booking[] }>(`/api/admin/bookings?${new URLSearchParams({ from: trendStart, to: today, location })}`);
-  const monthly = useApi<Report>(`/api/admin/reports?${new URLSearchParams({ period: "month", start: monthStart, location })}`);
   const urgent = useApi<{ requests: Request[]; counts?: Record<string, number> }>(`/api/admin/urgent-requests?${new URLSearchParams({ location, status: "PENDING" })}`);
 
   const list = sessions.data?.bookings ?? [];
   const pending = urgent.data?.requests ?? [];
-  const trendBookings = trend.data?.bookings;
-  const days = trendBookings
-    ? Array.from({ length: 7 }, (_, index) => {
-        const date = addDays(trendStart, index);
-        return { date, count: trendBookings.filter((booking) => dateKey(booking.start) === date).length };
-      })
-    : null;
   const stats = [
     { key: "todaySessions", value: sessions.data ? list.filter((booking) => ["confirmed", "attended", "no_show"].includes(booking.status)).length : null, Icon: CalendarDays },
     { key: "pendingUrgent", value: urgent.data ? urgent.data.counts?.PENDING ?? pending.length : null, Icon: Siren },
     { key: "availablePsychologists", value: psychologists.length, Icon: UserRound },
     { key: "completedToday", value: sessions.data ? list.filter((booking) => booking.status === "attended").length : null, Icon: CheckCircle2 },
   ];
-  const error = sessions.error || urgent.error || trend.error || monthly.error;
+  const error = sessions.error || urgent.error;
+  const reloadSessions=sessions.reload,reloadUrgent=urgent.reload;
+  useEffect(()=>{const refresh=()=>{if(!document.hidden){reloadSessions();reloadUrgent()}};const timer=setInterval(refresh,30000);window.addEventListener("focus",refresh);return()=>{clearInterval(timer);window.removeEventListener("focus",refresh)}},[reloadSessions,reloadUrgent]);
 
   return (
     <div className={styles.stack}>
@@ -58,6 +48,7 @@ export function AdminOverview() {
         </div>
         <span className={styles.date}><CalendarDays size={15} />{formatDateWithYear(`${today}T05:00:00Z`, locale)}</span>
       </header>
+
 
       <div className={styles.dashboardColumns}>
         <section className={styles.panel}>
@@ -101,7 +92,7 @@ export function AdminOverview() {
                       <div>
                         <strong>{request.customerName}</strong>
                         <small>{request.bookingCode} · {all(`urgent.${request.sessionType === "online" ? "online" : "onsite"}`)}</small>
-                        {submittedAt && <time dateTime={submittedAt}>{formatDateNumeric(submittedAt, locale)} · {formatTime(submittedAt, locale)} WIB</time>}
+                        {submittedAt && <time dateTime={submittedAt}>{formatDateNumeric(submittedAt, locale)} · {formatTime(submittedAt, locale)} {t("timeZoneLabel")}</time>}
                       </div>
                     </Link>
                   </li>
@@ -125,7 +116,8 @@ export function AdminOverview() {
 
       {error && <p role="alert">{all(`errors.${error}`)}</p>}
 
-      <AdminCharts days={days} report={monthly.data ?? null} catalog={catalog} month={monthStart.slice(0, 7)} />
+      <DashboardWaiting/>
+      <Link className={styles.reportsShortcut} href={adminHref("/admin/reports",branch)}><div><strong>{t("reportsShortcutTitle")}</strong><span>{t("reportsShortcutBody")}</span></div><span>{t("openReports")}<ArrowUpRight size={16}/></span></Link>
     </div>
   );
 }

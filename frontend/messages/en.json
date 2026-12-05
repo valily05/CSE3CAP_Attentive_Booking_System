@@ -1498,7 +1498,12 @@
     "noPhone": "No phone",
     "emailChangeHint": "Changing the email sends a confirmation link to the new address. Name and phone update immediately.",
     "previewFollowUpLocaleId": "ID",
-    "previewFollowUpLocaleEn": "EN"
+    "previewFollowUpLocaleEn": "EN",
+    "reportsShortcutTitle": "Looking for trends and analytics?",
+    "reportsShortcutBody": "Detailed charts and breakdowns are in Reports.",
+    "openReports": "Open Reports",
+    "timeZoneLabel": "WIB",
+    "clearSearch": "Clear search"
   },
   "urgentAdminUi": {
     "intro": "Keep urgent requests moving, from first contact to a confirmed session.",
@@ -1583,6 +1588,7 @@
       "cancelled": "Cancelled"
     },
     "progress": {
+      "requestArrived": "Request arrived",
       "received": "Request received",
       "whatsapp": "WhatsApp received",
       "scheduled": "Session booked",
@@ -1591,7 +1597,12 @@
       "arrived": "Client arrived",
       "ready": "Session ready"
     },
-    "meetingPlaceholder": "https://meet.google.com/abc-defg-hij"
+    "meetingPlaceholder": "https://meet.google.com/abc-defg-hij",
+    "nextStepLabel": "Next step",
+    "requestStatusLabel": "Request status",
+    "stepComplete": "Done",
+    "stepCurrent": "Do this next",
+    "stepPending": "Pending"
   },
   "urgentAvailability": {
     "allPsychologists": "All psychologists",
@@ -1627,5 +1638,95 @@
     "endsAt": "Ends {time}",
     "broadenSearch": "Try all psychologists & services",
     "tryNextWeek": "Check next 7 days"
+  },
+  "dashboardAttention": {
+    "title": "Needs attention",
+    "body": "Urgent requests and session follow-ups that need an action.",
+    "refresh": "Refresh attention list",
+    "retry": "Try again",
+    "loading": "Checking current requests…",
+    "clearTitle": "Nothing needs attention",
+    "clearBody": "No overdue urgent requests, missing urgent meeting links, or check-ins due soon.",
+    "waiting": "Waiting {minutes} min",
+    "showing": "Showing {shown} of {total}",
+    "more": "Show more",
+    "viewRequests": "View urgent requests",
+    "kinds": {
+      "waiting": "Overdue urgent request",
+      "meeting_link": "Urgent session missing a meeting link",
+      "check_in": "Urgent session check-in due"
+    },
+    "actions": {
+      "waiting": "Review request",
+      "meeting_link": "Send link",
+      "check_in": "Check in"
+    }
+  },
+  "reportsUi": {
+    "intro": "Session activity and outcomes for the selected branch and period.",
+    "allBranches": "All branches",
+    "filters": "Report filters",
+    "weekStarting": "Week starting",
+    "monthStarting": "Month starting",
+    "thisWeek": "This week",
+    "thisMonth": "This month",
+    "refresh": "Refresh report",
+    "dateRange": "{from} – {to}",
+    "retry": "Try again",
+    "loading": "Loading this report…",
+    "sessionsHint": "Excludes cancellations",
+    "ofSessions": "{share} of sessions",
+    "ofActivity": "{share} of total activity",
+    "completedBasis": "Based on attended and missed sessions",
+    "outcomes": "Session outcomes",
+    "activityCount": "{count} bookings",
+    "emptyTitle": "No activity in this period",
+    "emptyBody": "Try another date range or branch to view session activity.",
+    "groupCount": "{count} groups",
+    "noBreakdown": "No recorded activity for this breakdown.",
+    "tableLabel": "{title} details",
+    "share": "Share",
+    "shareHint": "Share is based on non-cancelled sessions in this report.",
+    "dimensions": {
+      "psychologist": "Psychologist",
+      "place": "Location / format",
+      "service": "Service"
+    },
+    "exportCsv": "Export CSV",
+    "summary": "Summary",
+    "dimension": "Category",
+    "bookings": "bookings",
+    "chartCaption": "Sessions by category",
+    "topEight": "Top 8 shown. All categories are included below and in the CSV."
+  },
+  "adminWaiting": {
+    "title": "Session waiting list",
+    "body": "Active client preferences. A waiting-list request does not reserve an appointment.",
+    "refresh": "Refresh waiting list",
+    "retry": "Try again",
+    "search": "Search client, psychologist or service",
+    "order": "Oldest requests first · current and future dates",
+    "client": "Client",
+    "preference": "Service and psychologist",
+    "dates": "Preferred dates and time",
+    "format": "How to meet",
+    "joined": "Joined {date}",
+    "anyPsychologist": "Any psychologist",
+    "page": "Page {current} of {total}",
+    "previous": "Previous",
+    "next": "Next",
+    "empty": "No active waiting-list requests for this branch.",
+    "noResults": "No requests match your search.",
+    "clearSearch": "Clear search",
+    "clearFilters": "Clear filters",
+    "allServices": "All services",
+    "allPsychologists": "All psychologists",
+    "allFormats": "All formats",
+    "allTimes": "Any time",
+    "showing": "{count} of {total} requests",
+    "sort": "Sort by",
+    "oldest": "Oldest first",
+    "newest": "Newest first",
+    "soonest": "Earliest preferred date"
   }
 }

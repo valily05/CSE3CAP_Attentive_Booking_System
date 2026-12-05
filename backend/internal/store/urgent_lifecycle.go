@@ -262,7 +262,7 @@ func (s *Store) UrgentArrival(ctx context.Context, hash []byte, choice string) e
 		if tag.RowsAffected() == 0 {
 			return ErrNotChangeable
 		}
-		return audit(ctx, tx, "", "urgent:arrival", "", map[string]any{"urgentCode": request.BookingCode, "choice": choice})
+		return nil // Arrival intentions remain on the request without generating activity noise.
 	})
 }
 
