@@ -33,6 +33,16 @@ func (s *server) adminRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/admin/settings", admin(s.putSettings))
 	mux.HandleFunc("GET /api/admin/history", admin(s.history))
 	mux.HandleFunc("GET /api/admin/reports", admin(s.report))
+	mux.HandleFunc("GET /api/admin/waiting-list", admin(s.adminWaitingList))
+}
+
+func (s *server) adminWaitingList(w http.ResponseWriter, r *http.Request) {
+	items, err := s.app.AdminWaitingList(r.Context(), actorFrom(r.Context()), r.URL.Query().Get("location"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
 func (s *server) calendar(w http.ResponseWriter, r *http.Request) {

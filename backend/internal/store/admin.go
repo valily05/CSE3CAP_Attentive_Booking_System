@@ -179,7 +179,11 @@ func (s *Store) searchHistoryAtBranch(ctx context.Context, limit int, location, 
 		FROM audit_log a
 		LEFT JOIN app_user u ON u.id = a.actor_id
 		LEFT JOIN booking b ON b.id = a.booking_id
-		WHERE ($2='' OR b.location_id=$2)
+		WHERE ($2='' OR b.location_id=$2 OR EXISTS (
+			SELECT 1 FROM psychologist_location pl
+			WHERE pl.location_id = $2
+			  AND pl.psychologist_id::text = a.detail->>'psychologistId'
+		))
 		  AND ($3='' OR a.id::text ILIKE '%'||$3||'%' OR a.action ILIKE '%'||$3||'%'
 		       OR COALESCE(u.email,'') ILIKE '%'||$3||'%' OR COALESCE(b.code,'') ILIKE '%'||$3||'%'
 		       OR a.detail::text ILIKE '%'||$3||'%')

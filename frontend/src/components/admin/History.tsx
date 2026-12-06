@@ -46,6 +46,8 @@ export function History() {
       const to = a.split("→")[1] ?? "";
       return t("admin.action.status", { to: t(`bookings.status.${to}`) });
     }
+    if (a === "psychologist:hours") return t("admin.action.psychologistHours");
+    if (a === "psychologist:unavailability") return t("admin.action.psychologistUnavailability");
     return a === "created" || a === "reschedule" || a === "settings" ? t(`admin.action.${a}`) : a;
   };
 

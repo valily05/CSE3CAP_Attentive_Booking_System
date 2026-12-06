@@ -124,60 +124,100 @@
   color: var(--paper);
 }
 
-.key {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}
-
+/* Legend: two labelled groups — what the background means, what a block means. */
 .legend {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-3) var(--space-6);
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--line);
   background: var(--paper);
 }
 
+.legendGroup {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  min-width: 0;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+
+.legendTitle {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+/* The swatch is a miniature of the block it stands for: fill + left accent. */
 .key::before {
   content: "";
-  width: 1rem;
-  height: 1rem;
-  border-radius: 0.25rem;
+  flex-shrink: 0;
+  width: 1.2rem;
+  height: 0.9rem;
+  border-radius: 0.22rem;
+  border: 1px solid transparent;
 }
 
-.key[data-key="in_person"]::before {
-  background: var(--open-day);
-  border: 1px solid color-mix(in srgb, var(--brass) 60%, transparent);
+.key[data-key="working"]::before {
+  background: var(--work-bg);
+  border-color: var(--work-edge);
+  box-shadow: inset 2px 0 0 var(--work-accent);
 }
 
-.key[data-key="online"]::before {
-  background: var(--paper);
-  border: 1px solid var(--line-strong);
-}
-
+/* Not working is a dark navy, so its swatch needs a light rim to read as a
+   filled box against the paper; the grid itself has no such problem. */
 .key[data-key="off"]::before {
-  background: repeating-linear-gradient(135deg, var(--surface) 0 3px, var(--mist) 3px 6px);
+  background-color: var(--off-wash);
+  background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--off-stripe) 4px 5px);
+  border-color: light-dark(var(--line-strong), #8e99ad);
+  box-shadow: inset 2px 0 0 var(--off-edge);
 }
 
 .key[data-key="confirmed"]::before {
-  background: var(--ink);
+  background: var(--block-bg);
+  border-color: var(--block-edge);
+  box-shadow: inset 2px 0 0 var(--block-accent);
 }
 
 .key[data-key="needs"]::before {
-  background: var(--needs-soft);
-  border: 2px solid var(--needs);
+  background: var(--cal-needs-bg);
+  border-color: color-mix(in srgb, var(--needs) 55%, transparent);
+  box-shadow: inset 2px 0 0 var(--needs);
 }
 
 .key[data-key="attended"]::before {
-  background: var(--ok-soft);
+  background: var(--cal-ok-bg);
+  border-color: color-mix(in srgb, var(--ok) 40%, transparent);
+  box-shadow: inset 2px 0 0 var(--ok);
 }
 
 .key[data-key="no_show"]::before {
-  background: var(--warn-soft);
+  background: var(--cal-off-bg);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  box-shadow: inset 2px 0 0 var(--danger);
+}
+
+.key[data-key="cancelled"]::before {
+  background: var(--paper);
+  border: 1px dashed var(--line-strong);
 }
 
 /* Main calendar */
@@ -187,6 +227,33 @@
   border-radius: 0.875rem;
   overflow: hidden;
   min-width: 0;
+
+  /* Calendar palette. Everything here is scoped to the calendar so the legend
+     swatches and the grid share one source of truth.
+
+     Availability is a neutral grey-slate pair: working hours is the lighter
+     slate, "not working" is the dark navy with a diagonal hatch. Neither is
+     near-black and neither shares a hue with a booking status, so every
+     strong colour in the grid means exactly one status:
+       blue = confirmed, amber = needs marking, green = attended,
+       clay = no-show, outline = cancelled. */
+  --block-bg: light-dark(#dbe6f7, #2f4d84);
+  --block-edge: light-dark(#a3bbd9, #5c7fb8);
+  --block-accent: light-dark(#2f5a99, #9dbbf0);
+
+  --work-bg: light-dark(#f5f5f6, #353c4b);
+  --work-edge: light-dark(#e4e4e6, #454e60);
+  --work-accent: light-dark(#b9bbc1, #7d879b);
+
+  --off-wash: light-dark(#dcdfe6, #131b2c);
+  --off-stripe: light-dark(#c7ccd5, #222d44);
+  --off-edge: light-dark(#c0c5cf, #1b2338);
+
+  /* Status fills, one per outcome. More saturated than the soft global tokens
+     because a block is only ~30px tall. */
+  --cal-needs-bg: light-dark(#fce3a4, #4c3a11);
+  --cal-ok-bg: light-dark(#bfe5d0, #11402c);
+  --cal-off-bg: light-dark(#f8c8cf, #4d1620);
 }
 
 .toolbar {
@@ -347,11 +414,14 @@
   transform: none;
 }
 
-/* Days start "not working" (hatched); working hours are painted on top. */
+/* Days start "not working" (hatched, muted); working hours are painted on top
+   in a solid warm band, so availability reads as a bright strip down the day. */
 .dayCol {
   position: relative;
   border-left: 1px solid var(--line);
-  background: repeating-linear-gradient(135deg, var(--surface) 0 6px, color-mix(in srgb, var(--mist) 70%, var(--surface)) 6px 12px);
+  background-color: var(--off-wash);
+  background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--off-stripe) 6px 7px);
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--off-stripe) 85%, transparent);
 }
 
 .dayGrid .dayCol {
@@ -362,11 +432,8 @@
   position: absolute;
   left: 0;
   right: 0;
-  background: var(--paper);
-}
-
-.work[data-mode="in_person"] {
-  background: var(--open-day);
+  background: var(--work-bg);
+  border-left: 3px solid var(--work-accent);
 }
 
 .hourLine {
@@ -392,49 +459,79 @@
   text-align: left;
   display: grid;
   align-content: start;
-  padding: 0.3rem 0.5rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.55rem;
   border-radius: 0.5rem;
-  border: 0;
-  background: var(--ink);
-  color: var(--paper);
+  border: 1px solid var(--block-edge);
+  border-left: 3px solid var(--block-accent);
+  background: var(--block-bg);
+  color: var(--ink);
   cursor: pointer;
   overflow: hidden;
   line-height: 1.25;
   z-index: 1;
+  transition: filter 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
 }
 
-.block[data-status="needs"] {
-  background: var(--needs-soft);
+/* Before the session starts: confirmed, quiet. */
+.block[data-status="confirmed"] {
+  background: var(--block-bg);
   color: var(--ink);
-  border: 2px solid var(--needs);
+}
+
+/* The session has started and nobody marked it: the one thing to act on. */
+.block[data-status="needs"] {
+  background: var(--cal-needs-bg);
+  color: light-dark(#4a3406, #f7dca2);
+  border-color: color-mix(in srgb, var(--needs) 70%, transparent);
+  border-left-color: var(--needs);
 }
 
 .block[data-status="attended"] {
-  background: var(--ok-soft);
-  color: var(--ink);
+  background: var(--cal-ok-bg);
+  color: light-dark(#0d4a34, #a9e2c8);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+  border-left-color: var(--ok);
 }
 
 .block[data-status="no_show"] {
-  background: var(--warn-soft);
-  color: var(--ink);
+  background: var(--cal-off-bg);
+  color: light-dark(#7d1024, #ffc4cf);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  border-left-color: var(--danger);
 }
 
 .block[data-status="cancelled"] {
   background: var(--paper);
   border: 1px dashed var(--line-strong);
-  color: var(--muted);
+  border-left: 3px dashed var(--line-strong);
+  color: var(--ink-soft);
+}
+
+.block[data-status="cancelled"] .blockName {
   text-decoration: line-through;
 }
 
+.block:hover {
+  filter: brightness(0.97);
+}
+
+.block:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .block[aria-pressed="true"] {
-  outline: 3px solid var(--brass);
-  outline-offset: 1px;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
   z-index: 2;
 }
 
 .blockTime {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
+  letter-spacing: 0.01em;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
 }
 
 .blockName {
@@ -443,6 +540,10 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.block[data-status="cancelled"] .blockTime {
+  opacity: 1;
 }
 
 /* Detail panel: a column on wide screens, a bottom sheet on phones. */
@@ -466,9 +567,10 @@
 
 .panelHead {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  justify-content: flex-start;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-2) var(--space-3);
 }
 
 .code {
@@ -527,6 +629,17 @@
 .actions {
   display: grid;
   gap: var(--space-2);
+}
+
+/* Same outline shape as .button-quiet, red for cancel. */
+.cancelSession {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--line-strong));
+}
+
+.cancelSession:hover {
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 .move {
@@ -618,6 +731,96 @@
 
 .facts {
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+.waitingDialog {
+  border: 0;
+  padding: 0;
+  max-width: 36rem;
+  width: calc(100% - 2rem);
+  background: transparent;
+}
+
+.waitingDialog::backdrop {
+  background: rgb(0 0 0 / 35%);
+}
+
+.waitingDialogInner {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-card);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.waitingHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.waitingHead h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.waitingPickList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+  max-height: 18rem;
+  overflow: auto;
+}
+
+.waitingPick {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--wash);
+  cursor: pointer;
+}
+
+.waitingPick:hover {
+  border-color: var(--accent);
+}
+
+.waitingPick span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.waitingPick small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.waitingForm {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.picked {
+  margin: 0;
+  font-weight: 600;
+}
+
+.picked small {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.waitingDone {
+  display: grid;
+  gap: 0.75rem;
 }
 
 .sideCard{background:var(--paper);border-color:var(--line);box-shadow:none}.sideTitle{font-weight:600}.toolbar{background:var(--paper)}

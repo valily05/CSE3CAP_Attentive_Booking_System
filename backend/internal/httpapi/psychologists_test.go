@@ -80,7 +80,7 @@ func (r slotsResponse) starts() map[string][]string {
 
 func mondayOnlinePsych(e *apitest.Env) string {
 	id := e.SeedPsychologist(store.NewPsychologist{Name: "Ayu", SessionTypes: []string{"video", "in_person"}, LocationIDs: []string{"bsd"}, ServiceIDs: []string{"adult-60"}})
-	if err := e.Store.SetWeeklyHours(context.Background(), id, []schedule.WeeklyHours{
+	if err := e.Store.SetWeeklyHours(context.Background(), "", id, []schedule.WeeklyHours{
 		{Weekday: time.Monday, Start: schedule.HM(9, 0), End: schedule.HM(13, 0), Mode: schedule.Online},
 		{Weekday: time.Tuesday, Start: schedule.HM(9, 0), End: schedule.HM(11, 0), Mode: schedule.InPerson, LocationID: "bsd"},
 	}); err != nil {

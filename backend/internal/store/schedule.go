@@ -12,7 +12,7 @@ import (
 )
 
 // SetWeeklyHours replaces a psychologist's weekly pattern after validating it.
-func (s *Store) SetWeeklyHours(ctx context.Context, psychID string, hours []schedule.WeeklyHours) error {
+func (s *Store) SetWeeklyHours(ctx context.Context, actorID, psychID string, hours []schedule.WeeklyHours) error {
 	if err := schedule.ValidateHours(hours); err != nil {
 		return err
 	}
@@ -31,6 +31,31 @@ func (s *Store) SetWeeklyHours(ctx context.Context, psychID string, hours []sche
 			psychID, int(h.Weekday), int(h.Start), int(h.End), string(h.Mode), h.LocationID); err != nil {
 			return fmt.Errorf("weekly hours: %w", err)
 		}
+	}
+	locIDs := []string{}
+	online := false
+	for _, h := range hours {
+		if h.Mode == schedule.Online {
+			online = true
+		} else if h.LocationID != "" {
+			found := false
+			for _, id := range locIDs {
+				if id == h.LocationID {
+					found = true
+					break
+				}
+			}
+			if !found {
+				locIDs = append(locIDs, h.LocationID)
+			}
+		}
+	}
+	detail := map[string]any{"psychologistId": psychID, "slots": len(hours), "locationIds": locIDs}
+	if online {
+		detail["online"] = true
+	}
+	if err := audit(ctx, tx, actorID, "psychologist:hours", "", detail); err != nil {
+		return err
 	}
 	return tx.Commit(ctx)
 }
@@ -64,14 +89,27 @@ type Unavailability struct {
 }
 
 // AddUnavailability records time off or a block.
-func (s *Store) AddUnavailability(ctx context.Context, u Unavailability) error {
-	_, err := s.pool.Exec(ctx, `
-		INSERT INTO unavailability (psychologist_id, kind, starts_at, ends_at, label) VALUES ($1, $2, $3, $4, $5)`,
-		u.PsychologistID, u.Kind, u.Start, u.End, u.Label)
+func (s *Store) AddUnavailability(ctx context.Context, actorID string, u Unavailability) error {
+	tx, err := s.pool.Begin(ctx)
 	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO unavailability (psychologist_id, kind, starts_at, ends_at, label) VALUES ($1, $2, $3, $4, $5)`,
+		u.PsychologistID, u.Kind, u.Start, u.End, u.Label); err != nil {
 		return fmt.Errorf("add unavailability: %w", err)
 	}
-	return nil
+	if err := audit(ctx, tx, actorID, "psychologist:unavailability", "", map[string]any{
+		"psychologistId": u.PsychologistID,
+		"kind":           u.Kind,
+		"label":          u.Label,
+		"start":          u.Start,
+		"end":            u.End,
+	}); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // DaySchedule is everything slot calculation needs for one psychologist-day.

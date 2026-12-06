@@ -18,6 +18,7 @@ var ErrChannelRequired = errors.New("online sessions need chat, voice or video")
 // BookInput is a booking request.
 type BookInput struct {
 	ClientID       string // set by admin; ignored for clients (they book for themselves)
+	WaitingListID  string // admin: optional waiting-list row to satisfy after booking
 	PsychologistID string
 	ServiceID      string
 	Mode           string // online | in_person
@@ -36,6 +37,11 @@ func (a *App) Book(ctx context.Context, act Actor, in BookInput) (store.Created,
 	case act.IsAdmin():
 		if in.ClientID == "" {
 			return store.Created{}, ErrBadRequest
+		}
+		if in.WaitingListID != "" {
+			if err := a.checkAdminWaitingBook(ctx, in); err != nil {
+				return store.Created{}, err
+			}
 		}
 	default:
 		return store.Created{}, ErrForbidden
@@ -66,9 +72,33 @@ func (a *App) Book(ctx context.Context, act Actor, in BookInput) (store.Created,
 		return store.Created{}, err
 	}
 	a.refreshWaiting(ctx)
+	if in.WaitingListID != "" && act.IsAdmin() {
+		_ = a.store.FulfillWaiting(ctx, in.ClientID, in.WaitingListID, a.clock.Now())
+	}
 	created.ChangeDeadline = booking.ChangeDeadline(in.Start, st.ChangeCutoff)
 	a.emailClient(ctx, created.ID, email.BookingConfirmed)
 	return created, nil
+}
+
+func (a *App) checkAdminWaitingBook(ctx context.Context, in BookInput) error {
+	r, err := a.store.WaitingByID(ctx, in.WaitingListID)
+	if err != nil {
+		return err
+	}
+	if r.ClientID != in.ClientID || r.ServiceID != in.ServiceID {
+		return ErrBadRequest
+	}
+	if r.PsychologistID != "" && r.PsychologistID != in.PsychologistID {
+		return ErrBadRequest
+	}
+	if r.SessionType == "in_person" {
+		if in.Mode != "in_person" || in.LocationID != r.LocationID {
+			return ErrBadRequest
+		}
+	} else if in.Mode != "online" || in.OnlineChannel != r.SessionType {
+		return ErrBadRequest
+	}
+	return nil
 }
 
 // checkPlace validates mode, channel and location against what the

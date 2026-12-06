@@ -33,7 +33,7 @@ func waitingNotices(t *testing.T, c *apitest.Client) []store.AccountNotification
 }
 func oneWaitingPsych(e *apitest.Env) string {
 	p := e.SeedPsychologist(store.NewPsychologist{Name: "Waiting Psychologist", SessionTypes: []string{"video", "in_person"}, LocationIDs: []string{"bsd"}, ServiceIDs: []string{"adult-60"}})
-	if err := e.Store.SetWeeklyHours(context.Background(), p, []schedule.WeeklyHours{{Weekday: time.Monday, Start: schedule.HM(9, 0), End: schedule.HM(10, 0), Mode: schedule.Online}}); err != nil {
+	if err := e.Store.SetWeeklyHours(context.Background(), "", p, []schedule.WeeklyHours{{Weekday: time.Monday, Start: schedule.HM(9, 0), End: schedule.HM(10, 0), Mode: schedule.Online}}); err != nil {
 		panic(err)
 	}
 	return p
@@ -213,5 +213,36 @@ func TestWaitingListExplicitFulfillmentKeepsConfirmedBooking(t *testing.T) {
 	c.Do("GET", "/api/me/bookings", nil, &bookings)
 	if len(bookings.Bookings) != 1 || bookings.Bookings[0].Status != "confirmed" {
 		t.Fatal("fulfillment changed booking")
+	}
+}
+
+func TestAdminWaitingList_BookFromWaitingFulfillsRequest(t *testing.T) {
+	e := apitest.New(t)
+	e.SeedCatalog()
+	p := oneWaitingPsych(e)
+	c := e.SignUpClient("Waiting Admin", "admin-wait-book@example.test", false)
+	var wr store.WaitingRequest
+	if code := c.Do("POST", "/api/me/waiting-list", waitingBody(p, "2026-03-09"), &wr); code != 201 {
+		t.Fatalf("join %d", code)
+	}
+	admin := e.StaffUser("admin", "admin-wait@example.test", "")
+	var listed struct {
+		Items []store.AdminWaitingEntry `json:"items"`
+	}
+	if code := admin.Do("GET", "/api/admin/waiting-list", nil, &listed); code != 200 || len(listed.Items) != 1 {
+		t.Fatalf("list %d %+v", code, listed)
+	}
+	item := listed.Items[0]
+	if item.ClientName != "Waiting Admin" || item.ClientEmail != "admin-wait-book@example.test" || item.ServiceID != "adult-60" {
+		t.Fatalf("admin view %+v", item)
+	}
+	body := bookingBody(p, nextMonday9)
+	body["clientId"] = item.ClientID
+	body["waitingListId"] = item.ID
+	if code := admin.Do("POST", "/api/bookings", body, nil); code != 201 {
+		t.Fatalf("admin book from waiting %d", code)
+	}
+	if code := admin.Do("GET", "/api/admin/waiting-list", nil, &listed); code != 200 || len(listed.Items) != 0 {
+		t.Fatalf("after book %d %+v", code, listed)
 	}
 }

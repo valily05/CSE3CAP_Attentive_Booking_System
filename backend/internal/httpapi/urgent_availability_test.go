@@ -25,7 +25,7 @@ func TestUrgentAvailability_EarliestFiltersAndBookingRules(t *testing.T) {
 		mode     schedule.Mode
 		location string
 	}{{alpha, 10, schedule.Online, ""}, {beta, 9, schedule.Online, ""}, {onsite, 9, schedule.InPerson, "jakarta"}} {
-		if err := e.Store.SetWeeklyHours(context.Background(), p.id, []schedule.WeeklyHours{{Weekday: time.Tuesday, Start: schedule.HM(p.start, 0), End: schedule.HM(14, 0), Mode: p.mode, LocationID: p.location}}); err != nil {
+		if err := e.Store.SetWeeklyHours(context.Background(), "", p.id, []schedule.WeeklyHours{{Weekday: time.Tuesday, Start: schedule.HM(p.start, 0), End: schedule.HM(14, 0), Mode: p.mode, LocationID: p.location}}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -73,7 +73,7 @@ func TestUrgentAvailability_EarliestFiltersAndBookingRules(t *testing.T) {
 			t.Fatalf("booked or break offered: %+v", row)
 		}
 	}
-	if err := e.Store.AddUnavailability(context.Background(), store.Unavailability{PsychologistID: alpha, Kind: "block", Start: first.Add(time.Hour), End: first.Add(5 * time.Hour), Label: "Unavailable"}); err != nil {
+	if err := e.Store.AddUnavailability(context.Background(), "", store.Unavailability{PsychologistID: alpha, Kind: "block", Start: first.Add(time.Hour), End: first.Add(5 * time.Hour), Label: "Unavailable"}); err != nil {
 		t.Fatal(err)
 	}
 	for _, row := range read("") {

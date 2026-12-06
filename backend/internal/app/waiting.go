@@ -114,6 +114,13 @@ func (a *App) MyWaiting(ctx context.Context, act Actor) ([]store.WaitingRequest,
 	}
 	return a.store.WaitingRequests(ctx, act.ClientID, true)
 }
+
+func (a *App) AdminWaitingList(ctx context.Context, act Actor, location string) ([]store.AdminWaitingEntry, error) {
+	if !act.IsAdmin() {
+		return nil, ErrForbidden
+	}
+	return a.store.AdminWaitingList(ctx, location)
+}
 func (a *App) RemoveWaiting(ctx context.Context, act Actor, id string) error {
 	if act.Role != "client" {
 		return ErrForbidden

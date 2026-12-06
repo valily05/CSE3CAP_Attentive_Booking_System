@@ -62,16 +62,20 @@ export function AdminCharts({ days, report, catalog, month }: { days: DayPoint[]
           <header>
             <div><h3 id="bookings-trend-title">{t("chartTrend")}</h3><p>{t("chartTrendBody")}</p></div>
           </header>
-          {days ? <TrendChart days={days} locale={locale} title={t("chartTrend")} /> : <p className={styles.chartLoading}>{t("chartLoading")}</p>}
+          <div className={styles.chartBody}>
+            {days ? <TrendChart days={days} locale={locale} title={t("chartTrend")} /> : <p className={styles.chartLoading}>{t("chartLoading")}</p>}
+          </div>
         </section>
 
         <section className={styles.chartPanel} aria-labelledby="session-outcomes-title">
           <header>
             <div><h3 id="session-outcomes-title">{t("chartOutcomes")}</h3><p>{t("chartOutcomesBody", { month: monthLabel })}</p></div>
           </header>
-          {report && totalBookings !== null
-            ? <OutcomeChart totals={report.totals} confirmed={confirmed ?? 0} total={totalBookings} locale={locale} />
-            : <p className={styles.chartLoading}>{t("chartLoading")}</p>}
+          <div className={styles.chartBody}>
+            {report && totalBookings !== null
+              ? <OutcomeChart totals={report.totals} confirmed={confirmed ?? 0} total={totalBookings} locale={locale} />
+              : <p className={styles.chartLoading}>{t("chartLoading")}</p>}
+          </div>
         </section>
 
         <HorizontalChart title={t("chartServices")} description={t("chartServicesBody", { month: monthLabel })} rows={serviceRows} total={report?.totals.Sessions ?? null} loading={!report} locale={locale} />
@@ -95,47 +99,44 @@ export function AdminCharts({ days, report, catalog, month }: { days: DayPoint[]
 }
 
 function TrendChart({ days, locale, title }: { days: DayPoint[]; locale: Locale; title: string }) {
-  const t = useTranslations("adminPortal");
   const highest = Math.max(0, ...days.map((day) => day.count));
   const axisMax = Math.max(4, Math.ceil(highest / 4) * 4);
   const ticks = [axisMax, axisMax * 0.75, axisMax * 0.5, axisMax * 0.25, 0];
-  const plotTop = 24;
-  const plotBottom = 184;
-  const plotHeight = plotBottom - plotTop;
-  const firstCenter = 88;
-  const step = 68;
-  const barWidth = 30;
 
   return (
-    <svg
-      className={styles.trendSvg}
-      viewBox="0 0 560 238"
+    <div
+      className={styles.trendChart}
       role="img"
       aria-label={`${title}: ${days.map((day) => `${formatWeekdayShort(`${day.date}T05:00:00Z`, locale)} ${day.count}`).join(", ")}`}
     >
-      {ticks.map((tick) => {
-        const y = plotBottom - (tick / axisMax) * plotHeight;
-        return (
-          <g key={tick}>
-            <line className={styles.trendGridLine} x1="50" x2="548" y1={y} y2={y} />
-            <text className={styles.trendAxisText} x="39" y={y + 4} textAnchor="end">{countLabel(tick, locale)}</text>
-          </g>
-        );
-      })}
-      {days.map((day, index) => {
-        const center = firstCenter + index * step;
-        const height = highest ? (day.count / axisMax) * plotHeight : 0;
-        const y = plotBottom - height;
-        const isPeak = highest > 0 && day.count === highest;
-        return (
-          <g key={day.date}>
-            {height > 0 && <rect className={styles.trendBar} data-peak={isPeak || undefined} x={center - barWidth / 2} y={y} width={barWidth} height={height} rx="7" />}
-            {day.count > 0 && <text className={styles.trendValue} x={center} y={Math.max(15, y - 8)} textAnchor="middle">{countLabel(day.count, locale)}</text>}
-            <text className={styles.trendDay} x={center} y="218" textAnchor="middle">{formatWeekdayShort(`${day.date}T05:00:00Z`, locale)}</text>
-          </g>
-        );
-      })}
-    </svg>
+      <div className={styles.trendAxis} aria-hidden="true">
+        {ticks.map((tick) => (
+          <span key={tick}>{countLabel(tick, locale)}</span>
+        ))}
+      </div>
+      <div className={styles.trendPlot}>
+        {ticks.map((tick) => (
+          <i key={tick} className={styles.trendGridLine} style={{ bottom: `${(tick / axisMax) * 100}%` }} />
+        ))}
+        {days.map((day) => {
+          const height = highest ? (day.count / axisMax) * 100 : 0;
+          const isPeak = highest > 0 && day.count === highest;
+          return (
+            <div key={day.date} className={styles.trendColumn}>
+              <span className={styles.trendValue}>{day.count > 0 ? countLabel(day.count, locale) : ""}</span>
+              <span className={styles.trendTrack}>
+                <i
+                  className={styles.trendBar}
+                  data-peak={isPeak || undefined}
+                  style={{ height: `${Math.max(height, day.count > 0 ? 2 : 0)}%` }}
+                />
+              </span>
+              <span className={styles.trendDay}>{formatWeekdayShort(`${day.date}T05:00:00Z`, locale)}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -193,6 +194,7 @@ function HorizontalChart({ title, description, rows, total, loading, locale }: {
   return (
     <section className={styles.chartPanel}>
       <header><div><h3>{title}</h3><p>{description}</p></div></header>
+      <div className={styles.chartBody}>
       {loading ? <p className={styles.chartLoading}>{t("chartLoading")}</p> : rows.length ? (
         <div className={styles.horizontalChart} role="img" aria-label={`${title}: ${rows.map((row) => `${row.label} ${row.value} (${shareLabel(row.value, total ?? 0, locale)})`).join(", ")}`}>
           {[...rows].sort((a, b) => b.value - a.value).map((row) => (
@@ -205,6 +207,7 @@ function HorizontalChart({ title, description, rows, total, loading, locale }: {
           ))}
         </div>
       ) : <p className={styles.chartLoading}>{t("chartNoData")}</p>}
+      </div>
     </section>
   );
 }

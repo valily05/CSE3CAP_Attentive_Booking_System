@@ -38,7 +38,7 @@ func (a *App) SetHours(ctx context.Context, act Actor, psychID string, hours []s
 	if err != nil {
 		return nil, err
 	}
-	if err := a.store.SetWeeklyHours(ctx, id, hours); err != nil {
+	if err := a.store.SetWeeklyHours(ctx, act.UserID, id, hours); err != nil {
 		return nil, err
 	}
 	a.refreshWaiting(ctx)
@@ -73,7 +73,7 @@ func (a *App) AddUnavailability(ctx context.Context, act Actor, u store.Unavaila
 		return ErrBadRequest
 	}
 	u.PsychologistID = id
-	return a.store.AddUnavailability(ctx, u)
+	return a.store.AddUnavailability(ctx, act.UserID, u)
 }
 
 // MySchedule lists a psychologist's own bookings with client first names only.

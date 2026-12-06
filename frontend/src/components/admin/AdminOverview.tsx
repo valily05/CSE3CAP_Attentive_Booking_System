@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight, CalendarDays, CheckCircle2, Siren, UserRound } from "lucide-react";
@@ -10,6 +11,7 @@ import type { Booking } from "@/lib/types";
 import { useDirectory } from "./useDirectory";
 import { useAdminBranch, branchLocation, adminHref } from "./AdminBranch";
 import { AdminCharts } from "./AdminCharts";
+import { AdminBookingDetailDialog } from "./AdminBookingDetailDialog";
 import styles from "./AdminPortal.module.css";
 
 type Request = { bookingCode: string; customerName: string; sessionType: string; status: string; workflow?: { submittedAt?: string }; submittedAt?: string; createdAt?: string };
@@ -31,7 +33,9 @@ export function AdminOverview() {
   const monthly = useApi<Report>(`/api/admin/reports?${new URLSearchParams({ period: "month", start: monthStart, location })}`);
   const urgent = useApi<{ requests: Request[]; counts?: Record<string, number> }>(`/api/admin/urgent-requests?${new URLSearchParams({ location, status: "PENDING" })}`);
 
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const list = sessions.data?.bookings ?? [];
+  const selectedBooking = useMemo(() => list.find((b) => b.id === selectedId) ?? null, [list, selectedId]);
   const pending = urgent.data?.requests ?? [];
   const trendBookings = trend.data?.bookings;
   const days = trendBookings
@@ -69,9 +73,16 @@ export function AdminOverview() {
             <ul className={styles.agenda}>
               {list.slice(0, 8).map((booking) => (
                 <li key={booking.id}>
-                  <time dateTime={booking.start}>{formatTime(booking.start, locale)}</time>
-                  <div><strong>{booking.clientName}</strong><span>{booking.psychologistName} · {booking.serviceName}</span></div>
-                  <span className={styles.status} data-status={booking.status}>{all(`bookings.status.${booking.status}`)}</span>
+                  <button
+                    type="button"
+                    className={styles.agendaRow}
+                    onClick={() => setSelectedId(booking.id)}
+                    aria-label={t("openBooking", { code: booking.code })}
+                  >
+                    <time dateTime={booking.start}>{formatTime(booking.start, locale)}</time>
+                    <div><strong>{booking.clientName}</strong><span>{booking.psychologistName} · {booking.serviceName}</span></div>
+                    <span className={styles.status} data-status={booking.status}>{all(`bookings.status.${booking.status}`)}</span>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -126,6 +137,17 @@ export function AdminOverview() {
       {error && <p role="alert">{all(`errors.${error}`)}</p>}
 
       <AdminCharts days={days} report={monthly.data ?? null} catalog={catalog} month={monthStart.slice(0, 7)} />
+
+      <AdminBookingDetailDialog
+        open={!!selectedBooking}
+        booking={selectedBooking}
+        onClose={() => setSelectedId(null)}
+        onUpdated={() => {
+          sessions.reload();
+          trend.reload();
+          monthly.reload();
+        }}
+      />
     </div>
   );
 }

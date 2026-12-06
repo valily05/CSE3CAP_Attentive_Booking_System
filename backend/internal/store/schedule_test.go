@@ -21,12 +21,12 @@ func slotStarts(q schedule.Query) []string {
 func TestDaySchedule_FeedsOpenSlots(t *testing.T) {
 	w := seed(t, 2)
 	monday := tenAM // Monday 16 March 2026
-	must(t, w.s.SetWeeklyHours(ctx, w.psychID, []schedule.WeeklyHours{
+	must(t, w.s.SetWeeklyHours(ctx, "", w.psychID, []schedule.WeeklyHours{
 		{Weekday: time.Monday, Start: schedule.HM(9, 0), End: schedule.HM(13, 0), Mode: schedule.InPerson, LocationID: "bsd"},
 		{Weekday: time.Tuesday, Start: schedule.HM(9, 0), End: schedule.HM(13, 0), Mode: schedule.InPerson, LocationID: "bsd"},
 	}))
 	// Block 09:00-10:00; one live booking at 10:15; one cancelled booking at 11:30.
-	must(t, w.s.AddUnavailability(ctx, store.Unavailability{PsychologistID: w.psychID, Kind: "block", Start: monday.Add(-time.Hour), End: monday, Label: "Team meeting"}))
+	must(t, w.s.AddUnavailability(ctx, "", store.Unavailability{PsychologistID: w.psychID, Kind: "block", Start: monday.Add(-time.Hour), End: monday, Label: "Team meeting"}))
 	_, err := w.s.CreateBooking(ctx, w.booking(w.clients[0], monday.Add(15*time.Minute)))
 	must(t, err)
 	cancelled, err := w.s.CreateBooking(ctx, w.booking(w.clients[1], monday.Add(90*time.Minute)))
@@ -45,8 +45,8 @@ func TestDaySchedule_FeedsOpenSlots(t *testing.T) {
 
 func TestDaySchedule_TimeOffSpanningSeveralDaysEmptiesTheDay(t *testing.T) {
 	w := seed(t, 0)
-	must(t, w.s.SetWeeklyHours(ctx, w.psychID, []schedule.WeeklyHours{{Weekday: time.Monday, Start: schedule.HM(9, 0), End: schedule.HM(17, 0), Mode: schedule.Online}}))
-	must(t, w.s.AddUnavailability(ctx, store.Unavailability{
+	must(t, w.s.SetWeeklyHours(ctx, "", w.psychID, []schedule.WeeklyHours{{Weekday: time.Monday, Start: schedule.HM(9, 0), End: schedule.HM(17, 0), Mode: schedule.Online}}))
+	must(t, w.s.AddUnavailability(ctx, "", store.Unavailability{
 		PsychologistID: w.psychID, Kind: "time_off", Label: "Holiday",
 		Start: time.Date(2026, 3, 13, 0, 0, 0, 0, wib.Zone), End: time.Date(2026, 3, 18, 0, 0, 0, 0, wib.Zone),
 	}))
@@ -61,7 +61,7 @@ func TestDaySchedule_TimeOffSpanningSeveralDaysEmptiesTheDay(t *testing.T) {
 
 func TestSetWeeklyHours_RejectsBeingInTwoPlacesAtOnce(t *testing.T) {
 	w := seed(t, 0)
-	err := w.s.SetWeeklyHours(ctx, w.psychID, []schedule.WeeklyHours{
+	err := w.s.SetWeeklyHours(ctx, "", w.psychID, []schedule.WeeklyHours{
 		{Weekday: time.Monday, Start: schedule.HM(9, 0), End: schedule.HM(12, 0), Mode: schedule.InPerson, LocationID: "bsd"},
 		{Weekday: time.Monday, Start: schedule.HM(11, 0), End: schedule.HM(14, 0), Mode: schedule.Online},
 	})

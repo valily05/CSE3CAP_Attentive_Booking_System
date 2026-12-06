@@ -1,0 +1,51 @@
+.dialog {
+  border: 0;
+  padding: 0;
+  max-width: min(36rem, calc(100vw - 2rem));
+  width: min(36rem, calc(100vw - 2rem));
+  background: transparent;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.inner {
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-6) var(--space-5);
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-top: 4px solid var(--brass);
+  border-radius: 0.875rem;
+  box-shadow: 0 20px 48px -20px color-mix(in srgb, var(--board) 55%, transparent);
+  max-height: min(90vh, 44rem);
+  overflow-y: auto;
+}
+
+.dialogPanelHead {
+  padding-right: 2.75rem;
+}
+
+.dismiss {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.dismiss:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+

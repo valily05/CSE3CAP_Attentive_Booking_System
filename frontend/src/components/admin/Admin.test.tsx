@@ -219,4 +219,14 @@ describe("History", () => {
     expect(await screen.findByText("admin@attentive.test changed status to Cancelled")).toBeInTheDocument();
     expect(screen.getByText("ATT-7K2Q")).toBeInTheDocument();
   });
+
+  it("labels psychologist schedule changes", async () => {
+    server.use(
+      http.get("*/api/admin/history", () =>
+        HttpResponse.json({ entries: [{ at: "2026-03-02T03:00:00Z", actor: "admin@attentive.test", action: "psychologist:hours" }] }),
+      ),
+    );
+    renderWithIntl(<History />);
+    expect(await screen.findByText("admin@attentive.test updated psychologist working hours")).toBeInTheDocument();
+  });
 });

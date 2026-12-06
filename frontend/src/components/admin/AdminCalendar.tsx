@@ -23,6 +23,8 @@ import { useApi } from "@/lib/useApi";
 import type { Booking } from "@/lib/types";
 import {useAdminBranch,branchLocation} from "./AdminBranch";
 import { useDirectory } from "./useDirectory";
+import { AdminWaitingBooking } from "./AdminWaitingBooking";
+import { AdminBookingDetailPanel, bookingNeedsMarking } from "./AdminBookingDetailDialog";
 import styles from "./AdminCalendar.module.css";
 
 const noon = (k: string) => `${k}T05:00:00Z`;
@@ -60,6 +62,7 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
   const branch=useAdminBranch();
   const [place, setPlace] = useState(branchLocation(branch));
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [waitingOpen, setWaitingOpen] = useState(false);
   const [actionError, setError] = useState<string | null>(null);
   const psych = chosenPsych || psychologists[0]?.id || "";
   const span = view === "week" ? 7 : 1;
@@ -100,7 +103,7 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
     }
   };
 
-  const needsMarking = (b: Booking) => b.status === "confirmed" && new Date(b.start) <= now;
+  const needsMarking = (b: Booking) => bookingNeedsMarking(b, now);
   const statusText = (b: Booking) => (needsMarking(b) ? t("admin.needsMarking") : t(`bookings.status.${b.status}`));
   const label = (b: Booking) => t("admin.blockLabel", { time: formatTime(b.start, locale), client: b.clientName, status: statusText(b) });
   const psychName = psychologists.find((p) => p.id === psych)?.name ?? "";
@@ -168,6 +171,9 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
               ))}
             </select>
           </label>
+          <button type="button" className="button-quiet" onClick={() => setWaitingOpen(true)}>
+            {t("adminPortal.bookFromWaiting")}
+          </button>
           <div className={styles.segmented} role="group" aria-label={t("admin.view")}>
             {(["day", "week"] as const).map((v) => (
               <button
@@ -198,13 +204,19 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
           <>
             <WeekGrid from={from} list={list} hours={(hoursRes.data?.hours ?? []).filter(h=>branch==="all"||h.locationId===branch)} now={now} label={label} needsMarking={needsMarking} selectedId={selectedId} onSelect={setSelectedId} />
             <div className={styles.legend} aria-label={t("admin.key")}>
-              <span className={styles.key} data-key="in_person">{t("admin.keyInPerson")}</span>
-              <span className={styles.key} data-key="online">{t("admin.keyOnline")}</span>
-              <span className={styles.key} data-key="off">{t("admin.keyOff")}</span>
-              <span className={styles.key} data-key="confirmed">{t("bookings.status.confirmed")}</span>
-              <span className={styles.key} data-key="needs">{t("admin.needsMarking")}</span>
-              <span className={styles.key} data-key="attended">{t("bookings.status.attended")}</span>
-              <span className={styles.key} data-key="no_show">{t("bookings.status.no_show")}</span>
+              <div className={styles.legendGroup}>
+                <span className={styles.legendTitle}>{t("admin.keyAvailability")}</span>
+                <span className={styles.key} data-key="working">{t("admin.keyWorking")}</span>
+                <span className={styles.key} data-key="off">{t("admin.keyOff")}</span>
+              </div>
+              <div className={styles.legendGroup}>
+                <span className={styles.legendTitle}>{t("admin.keySessions")}</span>
+                <span className={styles.key} data-key="confirmed">{t("bookings.status.confirmed")}</span>
+                <span className={styles.key} data-key="needs">{t("admin.needsMarking")}</span>
+                <span className={styles.key} data-key="attended">{t("bookings.status.attended")}</span>
+                <span className={styles.key} data-key="no_show">{t("bookings.status.no_show")}</span>
+                <span className={styles.key} data-key="cancelled">{t("bookings.status.cancelled")}</span>
+              </div>
             </div>
           </>
         ) : list.length === 0 ? (
@@ -214,7 +226,13 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
         )}
       </section>
 
-      {selected && <Panel b={selected} now={now} statusText={statusText(selected)} needsMarking={needsMarking(selected)} act={act} onClose={() => setSelectedId(null)} />}
+      {selected && <AdminBookingDetailPanel b={selected} now={now} act={act} onClose={() => setSelectedId(null)} />}
+      <AdminWaitingBooking
+        open={waitingOpen}
+        onClose={() => setWaitingOpen(false)}
+        defaultPsychId={psych}
+        onBooked={() => res.reload()}
+      />
     </div>
   );
 }
@@ -412,72 +430,3 @@ function DayGrid({ list, now, day, label, needsMarking, selectedId, onSelect }: 
   );
 }
 
-function Panel({ b, now, statusText, needsMarking, act, onClose }: { b: Booking; now: Date; statusText: string; needsMarking: boolean; act: Act; onClose: () => void }) {
-  const t = useTranslations();
-  const locale = useAppLocale();
-  const [moveTo, setMoveTo] = useState("");
-  const place = b.mode === "online" ? t(`sessionType.${b.onlineChannel ?? "video"}`) : b.locationName;
-  const started = new Date(b.start) <= now;
-  return (
-    <section aria-label={b.code} className={styles.panel}>
-      <div className={styles.panelHead}>
-        <span className={styles.code}>{b.code}</span>
-        <UrgentBadge urgent={b.isUrgent} />
-        <span className={styles.status} data-status={needsMarking ? "needs" : b.status}>
-          {statusText}
-        </span>
-      </div>
-      <dl className={styles.facts}>
-        <dt>{t("admin.client")}</dt>
-        <dd>{b.clientName}</dd>
-        <dt>{t("admin.psychologist")}</dt>
-        <dd>{b.psychologistName}</dd>
-        <dt>{t("admin.service")}</dt>
-        <dd>{b.serviceName}</dd>
-        <dt>{t("admin.when")}</dt>
-        <dd>
-          {formatDate(b.start, locale)}, {formatTime(b.start, locale)}
-        </dd>
-        <dt>{t("admin.where")}</dt>
-        <dd>{place}</dd>
-      </dl>
-      {b.status === "confirmed" && started && (
-        <div className={styles.actions}>
-          <p className={styles.muted}>{t("admin.didTheyCome")}</p>
-          <button type="button" className="button" onClick={() => act(() => api.post(`/api/bookings/${b.id}/attendance`, { status: "attended" }))}>
-            {t("psy.markAttended")}
-          </button>
-          <button type="button" className="button-quiet" onClick={() => act(() => api.post(`/api/bookings/${b.id}/attendance`, { status: "no_show" }))}>
-            {t("psy.markNoShow")}
-          </button>
-        </div>
-      )}
-      {b.status === "confirmed" && (
-        <div className={styles.actions}>
-          {!started && (
-            <form
-              className={styles.move}
-              onSubmit={(e) => {
-                e.preventDefault();
-                void act(() => api.post(`/api/bookings/${b.id}/reschedule`, { start: `${moveTo}:00+07:00` }));
-              }}
-            >
-              <label className="field">
-                <span>{t("admin.moveTo")}</span>
-                <input type="datetime-local" value={moveTo} step={900} required onChange={(e) => setMoveTo(e.target.value)} />
-              </label>
-              <button className="button-quiet">{t("admin.move")}</button>
-            </form>
-          )}
-          <button type="button" className="button-quiet" onClick={() => act(() => api.post(`/api/bookings/${b.id}/cancel`, {}))}>
-            {t("bookings.cancel")}
-          </button>
-          <p className={styles.muted}>{t("admin.ruleBreakNote")}</p>
-        </div>
-      )}
-      <button type="button" className={styles.close} onClick={onClose}>
-        {t("common.close")}
-      </button>
-    </section>
-  );
-}

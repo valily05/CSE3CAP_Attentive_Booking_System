@@ -11,6 +11,7 @@ import (
 
 type bookRequest struct {
 	ClientID       string    `json:"clientId"`
+	WaitingListID  string    `json:"waitingListId"`
 	PsychologistID string    `json:"psychologistId"`
 	ServiceID      string    `json:"serviceId"`
 	Mode           string    `json:"mode"`

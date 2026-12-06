@@ -119,7 +119,7 @@ func run(reset bool) error {
 				hours = append(hours, schedule.WeeklyHours{Weekday: d, Start: schedule.HM(10, 0), End: schedule.HM(18, 0), Mode: schedule.Online})
 			}
 		}
-		if err := s.SetWeeklyHours(ctx, id, hours); err != nil {
+		if err := s.SetWeeklyHours(ctx, "", id, hours); err != nil {
 			return err
 		}
 		if i == 0 {

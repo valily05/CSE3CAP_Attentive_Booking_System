@@ -21,7 +21,7 @@ func setup(t *testing.T) (*apitest.Env, string) {
 	e := apitest.New(t)
 	e.SeedCatalog()
 	psych := e.SeedPsychologist(store.NewPsychologist{Name: "Ayu Lestari", SessionTypes: []string{"video"}, ServiceIDs: []string{"adult-60"}})
-	if err := e.Store.SetWeeklyHours(ctx, psych, []schedule.WeeklyHours{{Weekday: time.Monday, Start: schedule.HM(9, 0), End: schedule.HM(13, 0), Mode: schedule.Online}}); err != nil {
+	if err := e.Store.SetWeeklyHours(ctx, "", psych, []schedule.WeeklyHours{{Weekday: time.Monday, Start: schedule.HM(9, 0), End: schedule.HM(13, 0), Mode: schedule.Online}}); err != nil {
 		t.Fatal(err)
 	}
 	return e, psych

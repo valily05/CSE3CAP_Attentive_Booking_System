@@ -11,6 +11,28 @@ import (
 
 var ErrWaitingDuplicate = errors.New("identical active waiting request")
 
+// AdminWaitingEntry is an active waiting-list row with the client's contact for admin booking.
+type AdminWaitingEntry struct {
+	ID               string    `json:"id"`
+	ClientID         string    `json:"clientId"`
+	ClientName       string    `json:"clientName"`
+	ClientEmail      string    `json:"clientEmail"`
+	ClientPhone      string    `json:"clientPhone"`
+	PsychologistID   string    `json:"psychologistId"`
+	PsychologistName string    `json:"psychologistName"`
+	ServiceID        string    `json:"serviceId"`
+	ServiceName      string    `json:"serviceName"`
+	Date             string    `json:"date"`
+	DateEnd          string    `json:"dateEnd"`
+	Periods          []string  `json:"periods"`
+	SessionType      string    `json:"sessionType"`
+	LocationID       string    `json:"locationId"`
+	LocationName     string    `json:"locationName"`
+	Status           string    `json:"status"`
+	CreatedAt        time.Time `json:"createdAt"`
+	UpdatedAt        time.Time `json:"updatedAt"`
+}
+
 type WaitingRequest struct {
 	ID               string    `json:"id"`
 	ClientID         string    `json:"-"`
@@ -54,6 +76,62 @@ func (s *Store) WaitingRequests(ctx context.Context, client string, active bool)
 	}
 	return out, rows.Err()
 }
+
+func (s *Store) WaitingByID(ctx context.Context, id string) (WaitingRequest, error) {
+	rows, err := s.pool.Query(ctx, `SELECT w.id,w.client_id::text,COALESCE(w.psychologist_id::text,''),COALESCE(p.name,''),w.service_id,sv.name,w.preferred_date::text,w.preferred_date_end::text,w.periods,w.session_type,COALESCE(w.location_id,''),COALESCE(l.name,''),w.status,w.created_at,w.updated_at FROM session_waiting_list w LEFT JOIN psychologist p ON p.id=w.psychologist_id JOIN service sv ON sv.id=w.service_id LEFT JOIN location l ON l.id=w.location_id WHERE w.id::text=$1 AND w.status='active'`, id)
+	if err != nil {
+		return WaitingRequest{}, err
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		return WaitingRequest{}, ErrNotFound
+	}
+	var r WaitingRequest
+	if err = rows.Scan(&r.ID, &r.ClientID, &r.PsychologistID, &r.PsychologistName, &r.ServiceID, &r.ServiceName, &r.Date, &r.DateEnd, &r.Periods, &r.SessionType, &r.LocationID, &r.LocationName, &r.Status, &r.CreatedAt, &r.UpdatedAt); err != nil {
+		return WaitingRequest{}, err
+	}
+	return r, rows.Err()
+}
+
+// AdminWaitingList returns active waiting requests visible at a branch (empty = all).
+func (s *Store) AdminWaitingList(ctx context.Context, location string) ([]AdminWaitingEntry, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT w.id,c.id::text,c.name,c.email,c.phone,COALESCE(w.psychologist_id::text,''),COALESCE(p.name,''),
+			w.service_id,sv.name,w.preferred_date::text,w.preferred_date_end::text,w.periods,w.session_type,
+			COALESCE(w.location_id,''),COALESCE(l.name,''),w.status,w.created_at,w.updated_at
+		FROM session_waiting_list w
+		JOIN client c ON c.id = w.client_id
+		LEFT JOIN psychologist p ON p.id = w.psychologist_id
+		JOIN service sv ON sv.id = w.service_id
+		LEFT JOIN location l ON l.id = w.location_id
+		WHERE w.status = 'active'
+		  AND ($1 = '' OR w.location_id = $1
+		       OR (w.session_type <> 'in_person' AND (
+		            w.psychologist_id IS NULL
+		            OR EXISTS (SELECT 1 FROM psychologist_location pl WHERE pl.psychologist_id = w.psychologist_id AND pl.location_id = $1)
+		          )))
+		ORDER BY w.created_at DESC
+		LIMIT 200`, location)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []AdminWaitingEntry{}
+	for rows.Next() {
+		var e AdminWaitingEntry
+		if err = rows.Scan(
+			&e.ID, &e.ClientID, &e.ClientName, &e.ClientEmail, &e.ClientPhone,
+			&e.PsychologistID, &e.PsychologistName, &e.ServiceID, &e.ServiceName,
+			&e.Date, &e.DateEnd, &e.Periods, &e.SessionType, &e.LocationID, &e.LocationName,
+			&e.Status, &e.CreatedAt, &e.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
 func (s *Store) RemoveWaiting(ctx context.Context, client, id string, _ time.Time) error {
 	tag, err := s.pool.Exec(ctx, `DELETE FROM session_waiting_list WHERE id::text=$1 AND client_id::text=$2 AND status='active'`, id, client)
 	if err != nil {
