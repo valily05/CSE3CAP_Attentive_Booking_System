@@ -1,11 +1,13 @@
 package app
 
 import (
-	"careconnect/internal/email"
 	"context"
 	"net/url"
+
+	"careconnect/internal/email"
 )
 
+// SendUrgentMeetingLink records and sends the meeting link for an online urgent session.
 func (a *App) SendUrgentMeetingLink(ctx context.Context, act Actor, code, link string) error {
 	request, err := a.UrgentDetail(ctx, act, code)
 	if err != nil {

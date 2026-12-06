@@ -78,7 +78,7 @@ export function SignUpForm() {
   const locale = useAppLocale();
   const { busy, error, run, setError } = useSubmit();
   const [sentTo, setSentTo] = useState<string | null>(null);
-  useEffect(()=>{const email=takeVerificationReturnView();if(email)setSentTo(email)},[]);
+  useEffect(()=>{const timer=window.setTimeout(()=>{const email=takeVerificationReturnView();if(email)setSentTo(email)},0);return()=>window.clearTimeout(timer)},[]);
   const [values, setValues] = useState({name:"",email:"",phone:"",password:"",privacy:false});
   const validationId=useId();
   const [emailTouched,setEmailTouched]=useState(false),[phoneTouched,setPhoneTouched]=useState(false);
@@ -134,7 +134,7 @@ export function SignUpForm() {
       </label>
       <label className="field">
         <span>{t("email")} <span className="required-marker" aria-hidden="true">*</span></span>
-        <input name="email" aria-label={t("email")} type="email" autoComplete="email" placeholder="you@example.com" required value={values.email} aria-invalid={showEmailError} aria-describedby={showEmailError?validationId+"-email":undefined} onBlur={()=>setEmailTouched(true)} onChange={e=>setValues({...values,email:e.target.value})} />
+        <input name="email" aria-label={t("email")} type="email" autoComplete="email" placeholder={t("emailPlaceholder")} required value={values.email} aria-invalid={showEmailError} aria-describedby={showEmailError?validationId+"-email":undefined} onBlur={()=>setEmailTouched(true)} onChange={e=>setValues({...values,email:e.target.value})} />
         {showEmailError&&<small id={validationId+"-email"} className={styles.fieldError}>{t("emailFormatHint")}</small>}
       </label>
       <PasswordField label={t("password")} name="password" autoComplete="new-password" placeholder={t("newPasswordPlaceholder")} required strength value={values.password} onChange={e=>setValues({...values,password:e.target.value})} />
@@ -197,17 +197,17 @@ export function SignInForm({ onSignedIn }: { onSignedIn: (me: Me) => void }) {
 
 export function ResendVerificationForm({verificationPending=false,verifiedAddress=""}:{verificationPending?:boolean;verifiedAddress?:string}={}) {
  const t=useTranslations("auth"),locale=useAppLocale();const{busy,error,run}=useSubmit();const[email,setEmail]=useState("");const[remaining,setRemaining]=useState(0),[sent,setSent]=useState(false),[hasDraft,setHasDraft]=useState(false);
- useEffect(()=>{const saved=readRegistrationRecovery();if(saved){setEmail(saved.email);setHasDraft(Boolean(saved.residence))}},[]);
- useEffect(()=>{if(!remaining)return;const timer=setTimeout(()=>setRemaining(value=>Math.max(0,value-1)),1000);return()=>clearTimeout(timer)},[remaining]);
  const[verifiedEmail,setVerifiedEmail]=useState("");
- useEffect(()=>{const address=takeVerificationReturnAddress();if(address){setEmail(address);setVerifiedEmail(address);const saved=readRegistrationRecovery();setHasDraft(Boolean(saved?.email===address.toLowerCase()&&saved.residence))}},[]);
- useEffect(()=>{if(verifiedAddress){setVerifiedEmail(verifiedAddress);setEmail(verifiedAddress);setSent(false)}},[verifiedAddress]);
+ // Browser storage is restored after hydration; cancel the discarded StrictMode mount.
+ useEffect(()=>{const timer=window.setTimeout(()=>{const saved=readRegistrationRecovery(),address=takeVerificationReturnAddress();if(saved){setEmail(saved.email);setHasDraft(Boolean(saved.residence))}if(address){setEmail(address);setVerifiedEmail(address);setHasDraft(Boolean(saved?.email===address.toLowerCase()&&saved.residence))}},0);return()=>window.clearTimeout(timer)},[]);
+ useEffect(()=>{if(!remaining)return;const timer=setTimeout(()=>setRemaining(value=>Math.max(0,value-1)),1000);return()=>clearTimeout(timer)},[remaining]);
+ useEffect(()=>{if(!verifiedAddress)return;const timer=window.setTimeout(()=>{setVerifiedEmail(verifiedAddress);setEmail(verifiedAddress);setSent(false)},0);return()=>window.clearTimeout(timer)},[verifiedAddress]);
  useEffect(()=>{const accept=(notice:EmailVerificationNotice)=>{if(notice.type==='verified')setVerifiedEmail(notice.email)};const onNotice=(e:Event)=>accept((e as CustomEvent<EmailVerificationNotice>).detail);const onStorage=(e:StorageEvent)=>{if(e.key!==emailVerificationStorageKey||!e.newValue)return;try{const item=JSON.parse(e.newValue);if(item.type==='verified'&&typeof item.email==='string')accept(item)}catch{}};window.addEventListener(emailVerificationEvent,onNotice);window.addEventListener('storage',onStorage);return()=>{window.removeEventListener(emailVerificationEvent,onNotice);window.removeEventListener('storage',onStorage)}},[]);
  const storedVerified=useEmailVerified(email);
  const emailVerified=storedVerified||Boolean(verifiedEmail&&verifiedEmail.toLowerCase()===email.trim().toLowerCase());
  const valid=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
  return <form data-resend-page className={styles.form} onSubmit={event=>{event.preventDefault();if(!valid||busy||remaining||verificationPending||emailVerified)return;void run(async()=>{await api.post("/api/auth/resend-verification",{email:email.trim(),locale});const saved=readRegistrationRecovery();if(saved?.email!==email.trim().toLowerCase()){saveRegistrationRecovery(email);setHasDraft(false)}setSent(true);showToast(t("verificationResent"),false,"mail");setRemaining(60)})}}>
- <p>{t("resendVerificationBody")}</p><label className="field"><span>{t("email")}</span><input aria-label={t("email")} name="email" type="email" autoComplete="email" placeholder="you@example.com" value={email} disabled={verificationPending} aria-invalid={Boolean(email&&!valid)} aria-describedby={email&&!valid?"resend-email-error":undefined} onChange={event=>{setEmail(event.target.value);setSent(false);setHasDraft(Boolean(readRegistrationRecovery()?.residence&&readRegistrationRecovery()?.email===event.target.value.trim().toLowerCase()))}} required/></label>
+ <p>{t("resendVerificationBody")}</p><label className="field"><span>{t("email")}</span><input aria-label={t("email")} name="email" type="email" autoComplete="email" placeholder={t("emailPlaceholder")} value={email} disabled={verificationPending} aria-invalid={Boolean(email&&!valid)} aria-describedby={email&&!valid?"resend-email-error":undefined} onChange={event=>{setEmail(event.target.value);setSent(false);setHasDraft(Boolean(readRegistrationRecovery()?.residence&&readRegistrationRecovery()?.email===event.target.value.trim().toLowerCase()))}} required/></label>
  {email&&!valid&&<small id="resend-email-error" className={styles.fieldError}>{t("emailFormatHint")}</small>}
  <ErrorLine code={error}/>{sent&&<p role="status" className={styles.formHelp}>{t("verificationResent")}</p>}
  <button className="button-quiet" disabled={busy||!valid||remaining>0||verificationPending||emailVerified} aria-busy={busy||verificationPending}>{busy?<LoaderCircle className={styles.signInSpinner} size={16} aria-hidden="true"/>:null}{verificationPending?t("verifying"):remaining?t("verificationResendIn",{seconds:remaining}):t("resendVerification")}</button>

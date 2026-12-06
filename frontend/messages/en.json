@@ -533,7 +533,8 @@
     "verificationToastErrorTitle": "We couldn’t verify this email link.",
     "verificationLinkInvalid": "This link has expired or has already been used. Request a new verification email.",
     "dismissVerificationNotice": "Dismiss verification notification",
-    "signedOutToast": "You have been successfully signed out of your account."
+    "signedOutToast": "You have been successfully signed out of your account.",
+    "emailPlaceholder": "you@example.com"
   },
   "privacy": {
     "title": "Privacy",
@@ -1025,7 +1026,8 @@
     "cancelAssignmentEdit": "Cancel editing",
     "saveAssignment": "Save assignment changes",
     "editAssignmentHint": "You can change this assignment until one hour before the current session starts.",
-    "assignmentEditClosed": "Assignment changes close one hour before the session starts."
+    "assignmentEditClosed": "Assignment changes close one hour before the session starts.",
+    "timeZoneLabel": "WIB"
   },
   "history": {
     "clientBody": "Your past sessions, attendance and cancelled appointments, all in one place.",
@@ -1682,7 +1684,7 @@
     "activityCount": "{count} bookings",
     "emptyTitle": "No activity in this period",
     "emptyBody": "Try another date range or branch to view session activity.",
-    "groupCount": "{count} groups",
+    "groupCount": "{count, plural, one {# group} other {# groups}}",
     "noBreakdown": "No recorded activity for this breakdown.",
     "tableLabel": "{title} details",
     "share": "Share",
@@ -1697,7 +1699,13 @@
     "dimension": "Category",
     "bookings": "bookings",
     "chartCaption": "Sessions by category",
-    "topEight": "Top 8 shown. All categories are included below and in the CSV."
+    "topEight": "Top 8 shown. All categories are included below and in the CSV.",
+    "outcomeComparison": "Booking outcomes by psychologist",
+    "sessionDistribution": "Share of sessions by location / format",
+    "serviceDemand": "Sessions by service",
+    "psychologistRange": "Psychologists {from}–{to} of {total}",
+    "previousChart": "Previous psychologists",
+    "nextChart": "Next psychologists"
   },
   "adminWaiting": {
     "title": "Session waiting list",

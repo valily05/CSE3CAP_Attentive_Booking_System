@@ -20,6 +20,7 @@ type Brevo struct {
 	endpoint                    string // Only overridden by package tests, never by public input.
 }
 
+// Send delivers a transactional email through the configured provider.
 func (s Brevo) Send(ctx context.Context, e Email) error {
 	if strings.TrimSpace(s.APIKey) == "" {
 		return errors.New("BREVO_API_KEY is required")

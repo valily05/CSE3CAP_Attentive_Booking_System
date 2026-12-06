@@ -1,9 +1,10 @@
 package auth_test
 
 import (
-	"careconnect/internal/domain/auth"
 	"strings"
 	"testing"
+
+	"careconnect/internal/domain/auth"
 )
 
 func TestNewPasswordRules(t *testing.T) {

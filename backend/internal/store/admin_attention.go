@@ -5,6 +5,7 @@ import (
 	"time"
 )
 
+// AdminAttentionItem identifies a staff action associated with a booking or urgent request.
 type AdminAttentionItem struct {
 	Code           string     `json:"code"`
 	ClientName     string     `json:"clientName"`
@@ -13,6 +14,8 @@ type AdminAttentionItem struct {
 	SubmittedAt    time.Time  `json:"submittedAt"`
 	WaitingMinutes int        `json:"waitingMinutes"`
 }
+
+// AdminAttention summarizes urgent requests and sessions requiring staff attention.
 type AdminAttention struct {
 	Items              []AdminAttentionItem `json:"items"`
 	Total              int                  `json:"total"`

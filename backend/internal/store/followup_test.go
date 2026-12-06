@@ -48,7 +48,7 @@ func TestFollowUpOptIn_ReEnablesLaterCheckIns(t *testing.T) {
 	b, err := w.s.CreateBooking(ctx, w.booking(id, tenAM))
 	must(t, err)
 	must(t, w.s.MarkAttendance(ctx, store.Attendance{BookingID: b.ID, Status: booking.Attended, At: tenAM.Add(time.Hour)}))
-	must(t, w.s.RecordMessage(ctx, store.Message{ClientID: id, Kind: notify.FollowUp}))
+	must(t, w.s.RecordMessage(ctx, store.Message{ClientID: id, Kind: notify.FollowUp, SentAt: tenAM.AddDate(0, 0, 61)}))
 	must(t, w.s.ClearFollowUpOptIn(ctx, id))
 	now := tenAM.AddDate(0, 0, 92)
 

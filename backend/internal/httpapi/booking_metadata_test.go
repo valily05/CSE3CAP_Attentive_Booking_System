@@ -1,10 +1,11 @@
 package httpapi_test
 
 import (
-	"careconnect/internal/app"
-	"careconnect/internal/httpapi/apitest"
 	"testing"
 	"time"
+
+	"careconnect/internal/app"
+	"careconnect/internal/httpapi/apitest"
 )
 
 func TestClientBookingDetailsMetadataAndOwnership(t *testing.T) {

@@ -14,6 +14,7 @@ import (
 var ErrUrgentCapacity = errors.New("urgent reference capacity reached")
 var ErrUrgentCodeConflict = errors.New("urgent code already belongs to another appointment")
 
+// UrgentRequest contains the submitted identity and session details for an urgent booking request.
 type UrgentRequest struct {
 	ID             string         `json:"id"`
 	BookingCode    string         `json:"bookingCode"`
@@ -40,7 +41,8 @@ func (s *Store) LimitUrgent(ctx context.Context, key []byte, now time.Time, limi
 	return attempts <= limit, err
 }
 
-func (s *Store) CreateUrgent(ctx context.Context, in UrgentRequest, hash []byte, now time.Time) (UrgentRequest, error) {
+// CreateUrgent creates an urgent request and its access credentials.
+func (s *Store) CreateUrgent(ctx context.Context, in UrgentRequest, hash []byte, _ time.Time) (UrgentRequest, error) {
 	existing, existingErr := s.UrgentReceipt(ctx, hash)
 	if existingErr == nil {
 		if existing.CustomerName != in.CustomerName || existing.Email != in.Email || existing.SessionType != in.SessionType || existing.LocationID != in.LocationID || existing.WhatsAppNumber != in.WhatsAppNumber {
@@ -123,6 +125,7 @@ const urgentColumns = `u.id,u.booking_code,u.customer_name,u.email,COALESCE(u.wh
  'readiness',u.readiness,'address',COALESCE(l.address,''),'mapsUrl',COALESCE(l.maps_url,''),'isUrgent',true,
  'waitingMinutes',GREATEST(0,floor(extract(epoch from CURRENT_TIMESTAMP-u.submitted_at)/60)))`
 
+// UrgentRequests lists urgent requests matching the supplied filters.
 func (s *Store) UrgentRequests(ctx context.Context, code string, hash []byte) ([]UrgentRequest, error) {
 	rows, err := s.pool.Query(ctx, `SELECT `+urgentColumns+` FROM urgent_request u LEFT JOIN location l ON l.id=u.location_id
  WHERE ($1='' OR u.booking_code=$1) AND ($2::bytea IS NULL OR
@@ -135,6 +138,7 @@ func (s *Store) UrgentRequests(ctx context.Context, code string, hash []byte) ([
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[UrgentRequest])
 }
 
+// UrgentReceipt returns the receipt for an urgent request after checking its access token.
 func (s *Store) UrgentReceipt(ctx context.Context, hash []byte) (UrgentRequest, error) {
 	var code string
 	err := s.pool.QueryRow(ctx, `SELECT booking_code FROM urgent_request WHERE owner_access_hash=$1 AND access_expires_at>CURRENT_TIMESTAMP
@@ -146,6 +150,7 @@ func (s *Store) UrgentReceipt(ctx context.Context, hash []byte) (UrgentRequest, 
 	return s.UrgentByCode(ctx, code)
 }
 
+// UpdateUrgent updates an urgent request through the permitted workflow transitions.
 func (s *Store) UpdateUrgent(ctx context.Context, id, status, previous, actor string, now time.Time) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {

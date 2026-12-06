@@ -3,6 +3,7 @@ package mail
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,7 +12,7 @@ import (
 
 func TestBrevoSendsTransactionalPayload(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "POST" || r.Header.Get("api-key") != "test-key" || r.Header.Get("Content-Type") != "application/json" {
+		if r.Method != http.MethodPost || r.Header.Get("api-key") != "test-key" || r.Header.Get("Content-Type") != "application/json" {
 			t.Error("incorrect Brevo request")
 		}
 		var body struct {
@@ -27,7 +28,7 @@ func TestBrevoSendsTransactionalPayload(t *testing.T) {
 		if body.Sender.Email != "sender@example.test" || body.Sender.Name != "Attentive" || len(body.To) != 1 || body.To[0].Email != "client@example.test" || body.Subject != "Verify your email" || !strings.Contains(body.TextContent, "/verify?token=") || !strings.Contains(body.HTMLContent, "Verify email") {
 			t.Errorf("incorrect email body: %+v", body)
 		}
-		w.WriteHeader(201)
+		w.WriteHeader(http.StatusCreated)
 		_, _ = w.Write([]byte(`{"messageId":"test-id"}`))
 	}))
 	defer server.Close()
@@ -55,7 +56,10 @@ func TestBrevoRejectsProviderFailuresWithoutLeakingBody(t *testing.T) {
 }
 
 func TestBrevoRequiresAcknowledgementAndHonorsCancellation(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(201); _, _ = w.Write([]byte(`{}`)) }))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{}`))
+	}))
 	defer server.Close()
 	s := Brevo{APIKey: "test-key", FromEmail: "sender@example.test", endpoint: server.URL}
 	if err := s.Send(context.Background(), Email{To: "client@example.test"}); err == nil {
@@ -66,7 +70,7 @@ func TestBrevoRequiresAcknowledgementAndHonorsCancellation(t *testing.T) {
 	if err := s.Send(ctx, Email{To: "client@example.test"}); err == nil {
 		t.Fatal("cancelled request sent")
 	}
-	if err := s.Send(context.Background(), Email{To: "client@example.test\nBcc: other@example.test"}); err != ErrHeaderInjection {
+	if err := s.Send(context.Background(), Email{To: "client@example.test\nBcc: other@example.test"}); !errors.Is(err, ErrHeaderInjection) {
 		t.Fatal(err)
 	}
 }

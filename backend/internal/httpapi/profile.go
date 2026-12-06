@@ -1,8 +1,9 @@
 package httpapi
 
 import (
-	"careconnect/internal/store"
 	"net/http"
+
+	"careconnect/internal/store"
 )
 
 func (s *server) myProfile(w http.ResponseWriter, r *http.Request) {
@@ -23,7 +24,7 @@ func (s *server) saveProfile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }
 func (s *server) changeProfilePassword(w http.ResponseWriter, r *http.Request) {
 	var p struct {
@@ -38,7 +39,7 @@ func (s *server) changeProfilePassword(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }
 func (s *server) changeProfileEmail(w http.ResponseWriter, r *http.Request) {
 	var p struct {
@@ -54,5 +55,5 @@ func (s *server) changeProfileEmail(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }

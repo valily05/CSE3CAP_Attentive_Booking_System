@@ -1,10 +1,11 @@
 package httpapi_test
 
 import (
-	"careconnect/internal/httpapi/apitest"
-	"careconnect/internal/store"
 	"sync"
 	"testing"
+
+	"careconnect/internal/httpapi/apitest"
+	"careconnect/internal/store"
 )
 
 func TestUrgentSingleConfirmationContactAndLaterLink(t *testing.T) {

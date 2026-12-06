@@ -1,14 +1,16 @@
 package app
 
 import (
-	"careconnect/internal/domain/schedule"
-	"careconnect/internal/domain/wib"
-	"careconnect/internal/store"
 	"context"
 	"sort"
 	"time"
+
+	"careconnect/internal/domain/schedule"
+	"careconnect/internal/domain/wib"
+	"careconnect/internal/store"
 )
 
+// UrgentOpenSlot describes an available psychologist, service and appointment time.
 type UrgentOpenSlot struct {
 	Start            time.Time `json:"start"`
 	End              time.Time `json:"end"`

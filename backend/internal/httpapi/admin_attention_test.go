@@ -1,12 +1,13 @@
 package httpapi_test
 
 import (
-	"careconnect/internal/domain/schedule"
-	"careconnect/internal/httpapi/apitest"
-	"careconnect/internal/store"
 	"context"
 	"testing"
 	"time"
+
+	"careconnect/internal/domain/schedule"
+	"careconnect/internal/httpapi/apitest"
+	"careconnect/internal/store"
 )
 
 func TestAdminAttention_WaitingThresholdBranchAndResolvedWork(t *testing.T) {

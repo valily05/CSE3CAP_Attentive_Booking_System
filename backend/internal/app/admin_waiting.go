@@ -1,11 +1,13 @@
 package app
 
 import (
+	"context"
+
 	"careconnect/internal/domain/wib"
 	"careconnect/internal/store"
-	"context"
 )
 
+// AdminWaitingRequests lists active, unexpired waiting-list preferences for a branch.
 func (a *App) AdminWaitingRequests(ctx context.Context, act Actor, location string) ([]store.AdminWaitingRequest, error) {
 	if !act.IsAdmin() {
 		return nil, ErrForbidden

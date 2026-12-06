@@ -35,7 +35,7 @@ func (s *server) urgentArrival(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *server) urgentDetail(w http.ResponseWriter, r *http.Request) {
@@ -115,7 +115,7 @@ func (s *server) urgentAction(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *server) clientActivate(w http.ResponseWriter, r *http.Request) {
@@ -131,7 +131,7 @@ func (s *server) clientActivate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *server) clientAccessDetails(w http.ResponseWriter, r *http.Request) {
@@ -164,7 +164,7 @@ func (s *server) urgentLocation(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *server) myUrgent(w http.ResponseWriter, r *http.Request) {

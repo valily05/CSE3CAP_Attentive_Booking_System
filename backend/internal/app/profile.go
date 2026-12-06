@@ -1,20 +1,24 @@
 package app
 
 import (
-	"careconnect/internal/domain/auth"
-	"careconnect/internal/email"
-	"careconnect/internal/store"
 	"context"
 	"errors"
 	"strings"
+
+	"careconnect/internal/domain/auth"
+	"careconnect/internal/email"
+	"careconnect/internal/store"
 )
 
+// MyClientProfile returns the signed-in client's account details.
 func (a *App) MyClientProfile(ctx context.Context, actor Actor) (store.ClientProfile, error) {
 	if actor.Role != "client" || actor.ClientID == "" {
 		return store.ClientProfile{}, ErrForbidden
 	}
 	return a.store.ClientProfile(ctx, actor.UserID, a.clock.Now())
 }
+
+// UpdateClientProfile validates and saves the signed-in client's editable profile fields.
 func (a *App) UpdateClientProfile(ctx context.Context, actor Actor, p store.ClientProfile) error {
 	if actor.Role != "client" || actor.ClientID == "" {
 		return ErrForbidden
@@ -56,6 +60,8 @@ func (a *App) profilePassword(ctx context.Context, actor Actor, password string)
 	}
 	return u, a.store.SaveAttempts(ctx, u.ID, u.Attempts.Succeeded())
 }
+
+// ChangeProfilePassword validates the current password before saving a replacement.
 func (a *App) ChangeProfilePassword(ctx context.Context, actor Actor, current, password string) error {
 	if _, err := a.profilePassword(ctx, actor, current); err != nil {
 		return err
@@ -69,6 +75,8 @@ func (a *App) ChangeProfilePassword(ctx context.Context, actor Actor, current, p
 	}
 	return a.store.SetPassword(ctx, actor.UserID, hash)
 }
+
+// RequestProfileEmailChange sends verification before changing the client's email address.
 func (a *App) RequestProfileEmailChange(ctx context.Context, actor Actor, current, address, locale string) error {
 	u, err := a.profilePassword(ctx, actor, current)
 	if err != nil {

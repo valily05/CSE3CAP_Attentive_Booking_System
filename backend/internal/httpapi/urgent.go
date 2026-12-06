@@ -30,7 +30,7 @@ func businessNumber() string {
 	return number
 }
 
-func (s *server) urgentConfig(w http.ResponseWriter, r *http.Request) {
+func (s *server) urgentConfig(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, 200, map[string]string{"whatsappNumber": businessNumber()})
 }
 
@@ -170,5 +170,5 @@ func (s *server) updateUrgent(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }

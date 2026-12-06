@@ -4,13 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
+	"time"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"time"
 )
 
 var ErrWaitingDuplicate = errors.New("identical active waiting request")
 
+// WaitingRequest contains a client's service, date and session preferences.
 type WaitingRequest struct {
 	ID               string    `json:"id"`
 	ClientID         string    `json:"-"`
@@ -30,6 +33,7 @@ type WaitingRequest struct {
 	UpdatedAt        time.Time `json:"updatedAt"`
 }
 
+// CreateWaiting stores a waiting request, rejecting duplicate active preferences.
 func (s *Store) CreateWaiting(ctx context.Context, r WaitingRequest) (WaitingRequest, error) {
 	err := s.pool.QueryRow(ctx, `INSERT INTO session_waiting_list(client_id,psychologist_id,service_id,preferred_date,preferred_date_end,periods,session_type,location_id,preferences_key,created_at,updated_at) VALUES($1,NULLIF($2,'')::uuid,$3,$4::text::date,$5::text::date,$6,$7,NULLIF($8,''),$9,$10,$10) RETURNING id,status`, r.ClientID, r.PsychologistID, r.ServiceID, r.Date, r.DateEnd, r.Periods, r.SessionType, r.LocationID, r.Key, r.CreatedAt).Scan(&r.ID, &r.Status)
 	var pgerr *pgconn.PgError
@@ -38,6 +42,8 @@ func (s *Store) CreateWaiting(ctx context.Context, r WaitingRequest) (WaitingReq
 	}
 	return r, err
 }
+
+// WaitingRequests lists waiting requests for a client, optionally limited to active requests.
 func (s *Store) WaitingRequests(ctx context.Context, client string, active bool) ([]WaitingRequest, error) {
 	rows, err := s.pool.Query(ctx, `SELECT w.id,w.client_id,COALESCE(w.psychologist_id::text,''),COALESCE(p.name,''),w.service_id,sv.name,w.preferred_date::text,w.preferred_date_end::text,w.periods,w.session_type,COALESCE(w.location_id,''),COALESCE(l.name,''),w.status,w.created_at,w.updated_at FROM session_waiting_list w LEFT JOIN psychologist p ON p.id=w.psychologist_id JOIN service sv ON sv.id=w.service_id LEFT JOIN location l ON l.id=w.location_id WHERE ($1='' OR w.client_id::text=$1) AND (NOT $2 OR w.status='active') ORDER BY w.created_at DESC`, client, active)
 	if err != nil {
@@ -54,6 +60,8 @@ func (s *Store) WaitingRequests(ctx context.Context, client string, active bool)
 	}
 	return out, rows.Err()
 }
+
+// RemoveWaiting deletes an active waiting request owned by the client.
 func (s *Store) RemoveWaiting(ctx context.Context, client, id string, _ time.Time) error {
 	tag, err := s.pool.Exec(ctx, `DELETE FROM session_waiting_list WHERE id::text=$1 AND client_id::text=$2 AND status='active'`, id, client)
 	if err != nil {
@@ -65,6 +73,7 @@ func (s *Store) RemoveWaiting(ctx context.Context, client, id string, _ time.Tim
 	return nil
 }
 
+// WaitingSlot describes an available session matched to a waiting request.
 type WaitingSlot struct {
 	PsychologistID   string    `json:"psychologistId"`
 	PsychologistName string    `json:"psychologistName"`
@@ -76,6 +85,7 @@ type WaitingSlot struct {
 	Link             string    `json:"link"`
 }
 
+// WithWaitingLock serializes waiting-list processing using a PostgreSQL advisory lock.
 func (s *Store) WithWaitingLock(ctx context.Context, fn func() error) error {
 	conn, err := s.pool.Acquire(ctx)
 	if err != nil {
@@ -86,11 +96,18 @@ func (s *Store) WithWaitingLock(ctx context.Context, fn func() error) error {
 	if err = conn.QueryRow(ctx, `SELECT pg_try_advisory_lock(824719623)`).Scan(&ok); err != nil || !ok {
 		return err
 	}
-	defer conn.Exec(context.Background(), `SELECT pg_advisory_unlock(824719623)`)
+	defer func() {
+		if _, err := conn.Exec(context.Background(), `SELECT pg_advisory_unlock(824719623)`); err != nil {
+			slog.Error("release waiting-list lock", "err", err)
+			if closeErr := conn.Conn().Close(context.Background()); closeErr != nil {
+				slog.Error("close waiting-list lock connection", "err", closeErr)
+			}
+		}
+	}()
 	return fn()
 }
 
-// Persist the availability transition and both delivery channels atomically.
+// WaitingSnapshot Persist the availability transition and both delivery channels atomically.
 func (s *Store) WaitingSnapshot(ctx context.Context, r WaitingRequest, slots map[string]WaitingSlot, now time.Time) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var status string
@@ -152,6 +169,7 @@ func (s *Store) WaitingSnapshot(ctx context.Context, r WaitingRequest, slots map
 	})
 }
 
+// WaitingDelivery contains an availability notification awaiting delivery.
 type WaitingDelivery struct {
 	ID      string
 	Email   string
@@ -159,6 +177,7 @@ type WaitingDelivery struct {
 	Details WaitingSlot
 }
 
+// WaitingDeliveries lists pending availability notifications newer than the supplied cutoff.
 func (s *Store) WaitingDeliveries(ctx context.Context, notBefore time.Time) ([]WaitingDelivery, error) {
 	rows, err := s.pool.Query(ctx, `SELECT d.id,c.email,c.locale,d.details FROM waiting_delivery d JOIN session_waiting_list w ON w.id=d.request_id JOIN client c ON c.id=w.client_id JOIN waiting_slot_state st ON st.request_id=d.request_id AND st.slot_key=d.slot_key AND st.generation=d.generation WHERE d.sent_at IS NULL AND w.status='active' AND st.available AND (d.details->>'start')::timestamptz>=$1 ORDER BY d.created_at LIMIT 100`, notBefore)
 	if err != nil {
@@ -179,10 +198,14 @@ func (s *Store) WaitingDeliveries(ctx context.Context, notBefore time.Time) ([]W
 	}
 	return out, rows.Err()
 }
+
+// WaitingDeliverySent marks an availability notification delivered.
 func (s *Store) WaitingDeliverySent(ctx context.Context, id string, now time.Time) error {
 	_, err := s.pool.Exec(ctx, `UPDATE waiting_delivery SET sent_at=$2 WHERE id=$1`, id, now)
 	return err
 }
+
+// FulfillWaiting removes an active waiting request owned by the client.
 func (s *Store) FulfillWaiting(ctx context.Context, client, id string, _ time.Time) error {
 	tag, err := s.pool.Exec(ctx, `DELETE FROM session_waiting_list w WHERE w.id::text=$1 AND w.client_id::text=$2 AND w.status='active' AND EXISTS(SELECT 1 FROM booking b WHERE b.client_id=w.client_id AND b.status='confirmed' AND b.service_id=w.service_id AND (w.psychologist_id IS NULL OR b.psychologist_id=w.psychologist_id) AND (b.start_at AT TIME ZONE 'Asia/Jakarta')::date BETWEEN w.preferred_date AND w.preferred_date_end AND ((w.session_type='in_person' AND b.mode='in_person' AND b.location_id=w.location_id) OR (b.mode='online' AND b.online_channel=w.session_type)) AND (CASE WHEN EXTRACT(HOUR FROM b.start_at AT TIME ZONE 'Asia/Jakarta')<12 THEN 'morning' WHEN EXTRACT(HOUR FROM b.start_at AT TIME ZONE 'Asia/Jakarta')<17 THEN 'afternoon' ELSE 'evening' END)=ANY(w.periods))`, id, client)
 	if err != nil {

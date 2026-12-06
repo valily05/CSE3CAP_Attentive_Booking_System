@@ -1,11 +1,12 @@
 package httpapi_test
 
 import (
-	"careconnect/internal/httpapi/apitest"
 	"net/http"
 	"strings"
 	"testing"
 	"time"
+
+	"careconnect/internal/httpapi/apitest"
 )
 
 func TestEmailVerificationNotice(t *testing.T) {

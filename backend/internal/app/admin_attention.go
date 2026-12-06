@@ -1,11 +1,13 @@
 package app
 
 import (
-	"careconnect/internal/store"
 	"context"
 	"time"
+
+	"careconnect/internal/store"
 )
 
+// AdminAttention summarizes urgent requests and sessions requiring staff attention.
 func (a *App) AdminAttention(ctx context.Context, act Actor, location string) (store.AdminAttention, error) {
 	if !act.IsAdmin() {
 		return store.AdminAttention{}, ErrForbidden

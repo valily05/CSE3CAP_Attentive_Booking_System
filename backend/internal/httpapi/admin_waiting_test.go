@@ -1,9 +1,10 @@
 package httpapi_test
 
 import (
+	"testing"
+
 	"careconnect/internal/httpapi/apitest"
 	"careconnect/internal/store"
-	"testing"
 )
 
 func TestAdminWaitingListScopeAndAccess(t *testing.T) {

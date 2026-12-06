@@ -216,7 +216,8 @@ describe("History", () => {
       ),
     );
     renderWithIntl(<History />);
-    expect(await screen.findByText("admin@attentive.test changed status to Cancelled")).toBeInTheDocument();
+    const actor = await screen.findByText("admin@attentive.test", {selector:"strong"});
+    expect(actor.closest("p")).toHaveTextContent("admin@attentive.test changed status to Cancelled");
     expect(screen.getByText("ATT-7K2Q")).toBeInTheDocument();
   });
 });

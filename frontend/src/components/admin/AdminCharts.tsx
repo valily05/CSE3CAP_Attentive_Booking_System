@@ -95,7 +95,6 @@ export function AdminCharts({ days, report, catalog, month }: { days: DayPoint[]
 }
 
 function TrendChart({ days, locale, title }: { days: DayPoint[]; locale: Locale; title: string }) {
-  const t = useTranslations("adminPortal");
   const highest = Math.max(0, ...days.map((day) => day.count));
   const axisMax = Math.max(4, Math.ceil(highest / 4) * 4);
   const ticks = [axisMax, axisMax * 0.75, axisMax * 0.5, axisMax * 0.25, 0];

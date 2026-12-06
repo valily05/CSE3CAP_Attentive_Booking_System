@@ -2,15 +2,19 @@
 package main
 
 import (
-	"careconnect/internal/store"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"github.com/jackc/pgx/v5"
 	"log"
+	"log/slog"
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
+
+	"careconnect/internal/store"
 )
 
 func main() {
@@ -22,7 +26,7 @@ func run() error {
 	ctx := context.Background()
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
-		url = "postgres://careconnect:careconnect@localhost:5434/careconnect?sslmode=disable"
+		url = "postgres://careconnect:careconnect@localhost:5434/careconnect?sslmode=disable" //nolint:gosec // Public docker-compose development credentials; production imports use DATABASE_URL.
 	}
 	st, err := store.Open(ctx, url)
 	if err != nil {
@@ -59,7 +63,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() {
+		if rollbackErr := tx.Rollback(ctx); rollbackErr != nil && !errors.Is(rollbackErr, pgx.ErrTxClosed) {
+			slog.Warn("rollback directory import", "err", rollbackErr)
+		}
+	}()
 	allowed := map[string]bool{}
 	modes := map[string][]string{}
 	for _, s := range cat.Services {

@@ -533,7 +533,8 @@
     "verificationToastErrorTitle": "Tautan verifikasi ini tidak dapat digunakan.",
     "verificationLinkInvalid": "Tautan telah kedaluwarsa atau sudah digunakan. Minta email verifikasi baru.",
     "dismissVerificationNotice": "Tutup notifikasi verifikasi",
-    "signedOutToast": "Anda telah berhasil keluar dari akun Anda."
+    "signedOutToast": "Anda telah berhasil keluar dari akun Anda.",
+    "emailPlaceholder": "you@example.com"
   },
   "privacy": {
     "title": "Privasi",
@@ -1025,7 +1026,8 @@
     "cancelAssignmentEdit": "Batal mengubah",
     "saveAssignment": "Simpan perubahan",
     "editAssignmentHint": "Penugasan dapat diubah hingga satu jam sebelum sesi dimulai.",
-    "assignmentEditClosed": "Perubahan penugasan ditutup satu jam sebelum sesi dimulai."
+    "assignmentEditClosed": "Perubahan penugasan ditutup satu jam sebelum sesi dimulai.",
+    "timeZoneLabel": "WIB"
   },
   "history": {
     "clientBody": "Sesi terdahulu, kehadiran, dan janji temu yang dibatalkan dalam satu tempat.",
@@ -1697,7 +1699,13 @@
     "dimension": "Kategori",
     "bookings": "pemesanan",
     "chartCaption": "Sesi per kategori",
-    "topEight": "8 teratas ditampilkan. Seluruh kategori tersedia di tabel dan CSV."
+    "topEight": "8 teratas ditampilkan. Seluruh kategori tersedia di tabel dan CSV.",
+    "outcomeComparison": "Hasil pemesanan per psikolog",
+    "sessionDistribution": "Proporsi sesi menurut lokasi / jenis",
+    "serviceDemand": "Sesi per layanan",
+    "psychologistRange": "Psikolog {from}–{to} dari {total}",
+    "previousChart": "Psikolog sebelumnya",
+    "nextChart": "Psikolog berikutnya"
   },
   "adminWaiting": {
     "title": "Daftar tunggu sesi",
