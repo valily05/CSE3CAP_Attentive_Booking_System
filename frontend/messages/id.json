@@ -1612,7 +1612,8 @@
     "requestStatusLabel": "Status permintaan",
     "stepComplete": "Selesai",
     "stepCurrent": "Lakukan berikutnya",
-    "stepPending": "Menunggu"
+    "stepPending": "Menunggu",
+    "openRequest": "Buka permintaan {code}"
   },
   "urgentAvailability": {
     "allPsychologists": "Semua psikolog",

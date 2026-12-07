@@ -1612,7 +1612,8 @@
     "requestStatusLabel": "Request status",
     "stepComplete": "Done",
     "stepCurrent": "Do this next",
-    "stepPending": "Pending"
+    "stepPending": "Pending",
+    "openRequest": "Open request {code}"
   },
   "urgentAvailability": {
     "allPsychologists": "All psychologists",
