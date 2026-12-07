@@ -106,6 +106,8 @@ type Report struct {
 func (a *App) Report(ctx context.Context, act Actor, period string, start time.Time) (Report, error) {
 	return a.ReportAtBranch(ctx, act, period, start, "")
 }
+
+// ReportAtBranch aggregates session metrics for the selected reporting period and branch.
 func (a *App) ReportAtBranch(ctx context.Context, act Actor, period string, start time.Time, location string) (Report, error) {
 	if err := a.requireAdmin(act); err != nil {
 		return Report{}, err
@@ -146,6 +148,7 @@ func (a *App) ReportAtBranch(ctx context.Context, act Actor, period string, star
 	}, nil
 }
 
+// ClientDirectory lists clients visible in the selected branch.
 func (a *App) ClientDirectory(ctx context.Context, act Actor, q, location string) ([]store.ClientRecord, error) {
 	if err := a.requireAdmin(act); err != nil {
 		return nil, err
@@ -353,6 +356,7 @@ func (a *App) AdminSearch(ctx context.Context, act Actor, q, location string) ([
 	return a.store.SearchAdmin(ctx, q, location)
 }
 
+// HistoryAtBranch returns booking activity for the selected branch.
 func (a *App) HistoryAtBranch(ctx context.Context, act Actor, location string) ([]store.HistoryEntry, error) {
 	if err := a.requireAdmin(act); err != nil {
 		return nil, err
@@ -360,6 +364,7 @@ func (a *App) HistoryAtBranch(ctx context.Context, act Actor, location string) (
 	return a.store.HistoryAtBranch(ctx, 200, location)
 }
 
+// SearchHistoryAtBranch filters branch activity by the supplied search term.
 func (a *App) SearchHistoryAtBranch(ctx context.Context, act Actor, location, query string) ([]store.HistoryEntry, error) {
 	if err := a.requireAdmin(act); err != nil {
 		return nil, err

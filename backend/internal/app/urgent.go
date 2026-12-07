@@ -13,6 +13,7 @@ import (
 	"careconnect/internal/store"
 )
 
+// UrgentInput contains the submitted contact and session preferences for an urgent request.
 type UrgentInput struct {
 	CustomerName   string `json:"customerName"`
 	Email          string `json:"email"`
@@ -28,10 +29,12 @@ var urgentPhone = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
 var urgentCode = regexp.MustCompile(`^ATT[0-9]{4}$`)
 var urgentToken = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 
+// AllowUrgent applies the urgent-request rate limit for the supplied key.
 func (a *App) AllowUrgent(ctx context.Context, key string, limit int) (bool, error) {
 	return a.store.LimitUrgent(ctx, HashToken(key), a.clock.Now(), limit)
 }
 
+// CreateUrgent creates an urgent request and its access credentials.
 func (a *App) CreateUrgent(ctx context.Context, in UrgentInput) (store.UrgentRequest, string, error) {
 	in.CustomerName = strings.TrimSpace(in.CustomerName)
 	in.Email = strings.TrimSpace(in.Email)
@@ -65,6 +68,7 @@ func (a *App) CreateUrgent(ctx context.Context, in UrgentInput) (store.UrgentReq
 	return result, token, err
 }
 
+// UrgentReceipt returns the receipt for an urgent request after checking its access token.
 func (a *App) UrgentReceipt(ctx context.Context, token string) (store.UrgentRequest, error) {
 	if !urgentToken.MatchString(token) {
 		return store.UrgentRequest{}, store.ErrNotFound
@@ -72,6 +76,7 @@ func (a *App) UrgentReceipt(ctx context.Context, token string) (store.UrgentRequ
 	return a.store.UrgentReceipt(ctx, HashToken(token))
 }
 
+// UrgentRequests lists urgent requests visible to the supplied actor.
 func (a *App) UrgentRequests(ctx context.Context, act Actor, code, token string) ([]store.UrgentRequest, error) {
 	if !act.IsAdmin() {
 		return nil, ErrForbidden
@@ -90,6 +95,7 @@ func (a *App) UrgentRequests(ctx context.Context, act Actor, code, token string)
 	return a.store.UrgentRequests(ctx, code, hash)
 }
 
+// UpdateUrgent updates an urgent request through the permitted workflow transitions.
 func (a *App) UpdateUrgent(ctx context.Context, act Actor, id, status, previous string) error {
 	if !act.IsAdmin() {
 		return ErrForbidden

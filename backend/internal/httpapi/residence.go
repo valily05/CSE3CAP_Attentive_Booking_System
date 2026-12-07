@@ -1,8 +1,9 @@
 package httpapi
 
 import (
-	"careconnect/internal/app"
 	"net/http"
+
+	"careconnect/internal/app"
 )
 
 func (s *server) myResidence(w http.ResponseWriter, r *http.Request) {

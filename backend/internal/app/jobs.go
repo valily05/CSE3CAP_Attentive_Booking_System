@@ -28,7 +28,7 @@ func (a *App) RunReminders(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		err = a.store.RecordMessage(ctx, store.Message{ClientID: b.ClientID, BookingID: b.ID, Kind: r.Kind})
+		err = a.store.RecordMessage(ctx, store.Message{ClientID: b.ClientID, BookingID: b.ID, Kind: r.Kind, SentAt: now})
 		if errors.Is(err, store.ErrAlreadySent) {
 			continue
 		}
@@ -63,7 +63,7 @@ func (a *App) RunFollowUps(ctx context.Context) error {
 		if !notify.FollowUpEligible(r.FollowUpCandidate, now, rules) {
 			continue
 		}
-		if err := a.store.RecordMessage(ctx, store.Message{ClientID: r.ClientID, Kind: notify.FollowUp}); err != nil {
+		if err := a.store.RecordMessage(ctx, store.Message{ClientID: r.ClientID, Kind: notify.FollowUp, SentAt: now}); err != nil {
 			return err
 		}
 		if err := a.store.ClearFollowUpOptIn(ctx, r.ClientID); err != nil {

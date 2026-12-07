@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"testing"
@@ -83,7 +84,7 @@ func TestUrgentLocationUniqueCodesAndAdminProtection(t *testing.T) {
 		if result.LocationName != "Test location" || len(token) != 43 {
 			t.Fatal(result)
 		}
-		if _, err := e.App.UrgentRequests(ctx, app.Actor{Role: "client"}, "", token); err != app.ErrForbidden {
+		if _, err := e.App.UrgentRequests(ctx, app.Actor{Role: "client"}, "", token); !errors.Is(err, app.ErrForbidden) {
 			t.Fatal(err)
 		}
 	}

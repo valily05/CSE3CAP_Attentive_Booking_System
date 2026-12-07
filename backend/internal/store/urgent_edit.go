@@ -3,9 +3,10 @@ package store
 import (
 	"context"
 	"errors"
+	"time"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"time"
 )
 
 // EditUrgentBooking keeps the original appointment and contact, and updates its

@@ -1,8 +1,9 @@
 package httpapi
 
 import (
-	"careconnect/internal/store"
 	"net/http"
+
+	"careconnect/internal/store"
 )
 
 func (s *server) waitingOptions(w http.ResponseWriter, r *http.Request) {
@@ -39,12 +40,12 @@ func (s *server) removeWaiting(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }
 func (s *server) fulfillWaiting(w http.ResponseWriter, r *http.Request) {
 	if err := s.app.FulfillWaiting(r.Context(), actorFrom(r.Context()), r.PathValue("id")); err != nil {
 		writeError(w, r, err)
 		return
 	}
-	w.WriteHeader(204)
+	w.WriteHeader(http.StatusNoContent)
 }

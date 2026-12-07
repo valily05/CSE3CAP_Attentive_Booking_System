@@ -21,13 +21,18 @@ type Message struct {
 	ClientID  string
 	BookingID string
 	Kind      notify.Kind
+	SentAt    time.Time
 }
 
 // RecordMessage logs a message. The unique index makes it at-most-once
 // per booking and kind, even with two schedulers running.
 func (s *Store) RecordMessage(ctx context.Context, m Message) error {
-	_, err := s.pool.Exec(ctx, `INSERT INTO message_log (client_id, booking_id, kind) VALUES ($1, NULLIF($2, '')::uuid, $3)`,
-		m.ClientID, m.BookingID, string(m.Kind))
+	var sentAt *time.Time
+	if !m.SentAt.IsZero() {
+		sentAt = &m.SentAt
+	}
+	_, err := s.pool.Exec(ctx, `INSERT INTO message_log (client_id, booking_id, kind, sent_at) VALUES ($1, NULLIF($2, '')::uuid, $3, COALESCE($4::timestamptz, now()))`,
+		m.ClientID, m.BookingID, string(m.Kind), sentAt)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation {
 		return ErrAlreadySent

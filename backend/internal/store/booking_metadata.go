@@ -5,11 +5,14 @@ import (
 	"time"
 )
 
+// BookingReschedule describes a recorded change to a booking's time.
 type BookingReschedule struct {
 	From time.Time `json:"from"`
 	To   time.Time `json:"to"`
 	At   time.Time `json:"at"`
 }
+
+// BookingMetadata contains the rescheduling and cancellation details of a booking.
 type BookingMetadata struct {
 	LastRescheduled       *BookingReschedule `json:"lastRescheduled,omitempty"`
 	PsychologistPhoto     string             `json:"psychologistPhoto"`
@@ -20,7 +23,7 @@ type BookingMetadata struct {
 	UpdatedAt             time.Time          `json:"updatedAt"`
 }
 
-// IDs come exclusively from the already-authorized client booking list.
+// ClientBookingMetadata IDs come exclusively from the already-authorized client booking list.
 func (s *Store) ClientBookingMetadata(ctx context.Context, ids []string) (map[string]BookingMetadata, error) {
 	out := map[string]BookingMetadata{}
 	if len(ids) == 0 {

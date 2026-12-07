@@ -1,10 +1,11 @@
 package httpapi_test
 
 import (
-	"careconnect/internal/app"
-	"careconnect/internal/httpapi/apitest"
 	"net/http"
 	"testing"
+
+	"careconnect/internal/app"
+	"careconnect/internal/httpapi/apitest"
 )
 
 func TestRegistrationRecovery_DuplicateResendAndResidenceReview(t *testing.T) {

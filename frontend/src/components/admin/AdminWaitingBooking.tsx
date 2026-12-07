@@ -7,7 +7,6 @@ import { formatDate, wibISO } from "@/lib/time";
 import { useAppLocale } from "@/lib/i18n";
 import { useApi } from "@/lib/useApi";
 import type { Created, Psychologist, SessionType } from "@/lib/types";
-import { branchLocation, useAdminBranch } from "./AdminBranch";
 import { useDirectory } from "./useDirectory";
 import styles from "./AdminCalendar.module.css";
 
@@ -60,15 +59,33 @@ export function AdminWaitingBooking({
 }) {
   const t = useTranslations();
   const locale = useAppLocale();
-  const branch = useAdminBranch();
   const { catalog, psychologists } = useDirectory();
   const list = useApi<{ items: WaitingEntry[] }>(
-    open ? `/api/admin/waiting-list?location=${encodeURIComponent(branchLocation(branch))}` : null,
+    // Online requests carry no branch, so the booking dialog lists every branch.
+    open ? "/api/admin/waiting-list" : null,
   );
   const dialog = useRef<HTMLDialogElement>(null);
   const [pick, setPick] = useState<WaitingEntry | null>(null);
-  const [psychId, setPsychId] = useState("");
-  const [start, setStart] = useState("");
+  // The psychologist and start time are derived from the picked waiting row
+  // rather than copied into state by an effect, so choosing another row can
+  // never leave a stale psychologist behind for a render.
+  const eligiblePsychs = pick ? psychologists.filter((p) => psychologistMatches(p, pick)) : [];
+  const [chosenPsych, setChosenPsych] = useState("");
+  const psychId = pick && eligiblePsychs.some((p) => p.id === chosenPsych)
+    ? chosenPsych
+    : pick && eligiblePsychs.some((p) => p.id === (pick.psychologistId || defaultPsychId || ""))
+      ? pick.psychologistId || defaultPsychId || ""
+      : pick
+        ? eligiblePsychs[0]?.id || ""
+        : "";
+  const [startEdit, setStartEdit] = useState("");
+  const start = startEdit !== "" ? startEdit : pick ? defaultStart(pick) : "";
+
+  function choose(next: WaitingEntry | null) {
+    setPick(next);
+    setChosenPsych("");
+    setStartEdit("");
+  }
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -77,23 +94,18 @@ export function AdminWaitingBooking({
     const el = dialog.current;
     if (!open) {
       el?.close();
-      setPick(null);
-      setNotice(null);
-      setError(null);
+      // Deferred so closing the dialog does not trigger a cascading render
+      // inside the effect that React warns about.
+      queueMicrotask(() => {
+        setPick(null);
+        setNotice(null);
+        setError(null);
+      });
       return;
     }
     el?.showModal();
     return () => el?.close();
   }, [open]);
-
-  useEffect(() => {
-    if (!pick) return;
-    const eligible = psychologists.filter((p) => psychologistMatches(p, pick));
-    const preferred = pick.psychologistId || defaultPsychId || "";
-    const next = eligible.some((p) => p.id === preferred) ? preferred : eligible[0]?.id || "";
-    setPsychId(next);
-    setStart(defaultStart(pick));
-  }, [pick, defaultPsychId, psychologists]);
 
   const channel = pick ? channelValue(pick) : "";
 
@@ -138,8 +150,6 @@ export function AdminWaitingBooking({
 
   if (!open) return null;
 
-  const eligiblePsychs = pick ? psychologists.filter((p) => psychologistMatches(p, pick)) : [];
-
   const channelLabel =
     pick &&
     (pick.sessionType === "in_person"
@@ -181,7 +191,7 @@ export function AdminWaitingBooking({
             <ul className={styles.waitingPickList}>
               {(list.data?.items ?? []).map((r) => (
                 <li key={r.id}>
-                  <button type="button" className={styles.waitingPick} onClick={() => setPick(r)}>
+                  <button type="button" className={styles.waitingPick} onClick={() => choose(r)}>
                     <strong>{r.clientName}</strong>
                     <span>{r.serviceName}</span>
                     <small>
@@ -205,14 +215,14 @@ export function AdminWaitingBooking({
             <p className={styles.muted}>
               {pick.serviceName} · {pick.periods.map((p) => t(`band.${p}`)).join(", ")} · {channelLabel}
             </p>
-            <button type="button" className="button-quiet" onClick={() => setPick(null)}>
+            <button type="button" className="button-quiet" onClick={() => choose(null)}>
               {t("adminPortal.pickAnotherWaiting")}
             </button>
             <label className="field">
               <span>{t("admin.psychologist")}</span>
               <select
                 value={psychId}
-                onChange={(e) => setPsychId(e.target.value)}
+                onChange={(e) => setChosenPsych(e.target.value)}
                 required
                 disabled={!!pick.psychologistId}
               >
@@ -226,7 +236,7 @@ export function AdminWaitingBooking({
             </label>
             <label className="field">
               <span>{t("admin.start")}</span>
-              <input type="datetime-local" value={start} step={900} required onChange={(e) => setStart(e.target.value)} />
+              <input type="datetime-local" value={start} step={900} required onChange={(e) => setStartEdit(e.target.value)} />
             </label>
             <button className="button" type="submit" disabled={busy || !psychId}>
               {t("admin.book")}

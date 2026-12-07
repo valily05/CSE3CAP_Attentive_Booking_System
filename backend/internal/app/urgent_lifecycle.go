@@ -15,6 +15,7 @@ import (
 	"careconnect/internal/store"
 )
 
+// UrgentAssignment contains the psychologist, service and appointment chosen for an urgent request.
 type UrgentAssignment struct {
 	PsychologistID string    `json:"psychologistId"`
 	ServiceID      string    `json:"serviceId"`
@@ -113,6 +114,7 @@ func (a *App) EstimateUrgentSession(ctx context.Context, request store.UrgentReq
 	return result, nil
 }
 
+// UrgentDetail loads an urgent request and its workflow details for staff.
 func (a *App) UrgentDetail(ctx context.Context, act Actor, code string) (store.UrgentRequest, error) {
 	if !act.IsAdmin() {
 		return store.UrgentRequest{}, ErrForbidden
@@ -123,6 +125,7 @@ func (a *App) UrgentDetail(ctx context.Context, act Actor, code string) (store.U
 	return a.store.UrgentByCode(ctx, code)
 }
 
+// UrgentAction applies an authorized urgent-request workflow action.
 func (a *App) UrgentAction(ctx context.Context, act Actor, code, action, value string, verified bool) error {
 	request, err := a.UrgentDetail(ctx, act, code)
 	if err != nil {
@@ -163,6 +166,7 @@ func (a *App) UrgentAction(ctx context.Context, act Actor, code, action, value s
 	return a.store.UrgentEvent(ctx, code, action, value, act.UserID)
 }
 
+// UrgentQueue returns urgent requests filtered for the staff queue.
 func (a *App) UrgentQueue(ctx context.Context, act Actor, query, status, mode, location, sort string, offset int) (map[string]any, error) {
 	if !act.IsAdmin() {
 		return nil, ErrForbidden
@@ -181,6 +185,7 @@ func (a *App) UrgentQueue(ctx context.Context, act Actor, query, status, mode, l
 	return map[string]any{"waitWarningMinutes": int(settings.UrgentWaitWarning / time.Minute), "requests": requests, "counts": counts, "remainingCodes": 10000 - total, "offset": offset, "hasMore": len(requests) == 200}, err
 }
 
+// UrgentActivity returns the recorded activity for an urgent request.
 func (a *App) UrgentActivity(ctx context.Context, act Actor, code string) ([]map[string]any, error) {
 	if _, err := a.UrgentDetail(ctx, act, code); err != nil {
 		return nil, err
@@ -188,10 +193,12 @@ func (a *App) UrgentActivity(ctx context.Context, act Actor, code string) ([]map
 	return a.store.UrgentActivity(ctx, code)
 }
 
+// UrgentRecent checks whether matching contact details belong to a recent urgent request.
 func (a *App) UrgentRecent(ctx context.Context, request store.UrgentRequest) (bool, error) {
 	return a.store.UrgentRecent(ctx, request)
 }
 
+// ClientUrgentRequests lists urgent requests associated with a client account.
 func (a *App) ClientUrgentRequests(ctx context.Context, act Actor) ([]store.UrgentRequest, error) {
 	if act.Role != "client" {
 		return nil, ErrForbidden
@@ -199,6 +206,7 @@ func (a *App) ClientUrgentRequests(ctx context.Context, act Actor) ([]store.Urge
 	return a.store.ClientUrgentRequests(ctx, act.ClientID)
 }
 
+// CompleteUrgent marks an urgent request completed through the authorized workflow.
 func (a *App) CompleteUrgent(ctx context.Context, act Actor, code string) error {
 	request, err := a.UrgentDetail(ctx, act, code)
 	if err != nil {
@@ -210,6 +218,7 @@ func (a *App) CompleteUrgent(ctx context.Context, act Actor, code string) error 
 	return a.MarkAttendance(ctx, act, request.Workflow.AppointmentID, "attended")
 }
 
+// UrgentGuest creates or links the guest identity for an urgent request.
 func (a *App) UrgentGuest(ctx context.Context, act Actor, code string, verified bool) (string, error) {
 	if _, err := a.UrgentDetail(ctx, act, code); err != nil {
 		return "", err
@@ -237,6 +246,7 @@ func (a *App) urgentPlace(ctx context.Context, request store.UrgentRequest, in U
 	return place, svc, nil
 }
 
+// AssignUrgent records the proposed psychologist and appointment for an urgent request.
 func (a *App) AssignUrgent(ctx context.Context, act Actor, code string, in UrgentAssignment) error {
 	request, err := a.UrgentDetail(ctx, act, code)
 	if err != nil {
@@ -248,6 +258,7 @@ func (a *App) AssignUrgent(ctx context.Context, act Actor, code string, in Urgen
 	return a.store.AssignUrgent(ctx, code, in.PsychologistID, in.ServiceID, in.Channel, in.Start, act.UserID)
 }
 
+// ConfirmUrgent confirms the chosen urgent appointment.
 func (a *App) ConfirmUrgent(ctx context.Context, act Actor, code string) (store.Created, error) {
 	request, err := a.UrgentDetail(ctx, act, code)
 	if err != nil {
@@ -317,6 +328,7 @@ func (a *App) BookUrgent(ctx context.Context, act Actor, code string, in UrgentA
 	return created, err
 }
 
+// UrgentRecovery issues a recovery link for an urgent request.
 func (a *App) UrgentRecovery(ctx context.Context, code, address, locale string) error {
 	if !urgentCode.MatchString(code) {
 		return ErrBadRequest
@@ -340,6 +352,7 @@ func (a *App) UrgentRecovery(ctx context.Context, code, address, locale string) 
 	return nil
 }
 
+// RedeemUrgentRecovery validates and consumes an urgent-request recovery token.
 func (a *App) RedeemUrgentRecovery(ctx context.Context, token string) (store.UrgentRequest, string, error) {
 	if !urgentToken.MatchString(token) {
 		return store.UrgentRequest{}, "", store.ErrNotFound
@@ -355,6 +368,7 @@ func (a *App) RedeemUrgentRecovery(ctx context.Context, token string) (store.Urg
 	return request, owner, err
 }
 
+// UrgentArrival records the customer's reported arrival intention.
 func (a *App) UrgentArrival(ctx context.Context, token, choice string) error {
 	if !urgentToken.MatchString(token) {
 		return ErrBadRequest
@@ -362,6 +376,7 @@ func (a *App) UrgentArrival(ctx context.Context, token, choice string) error {
 	return a.store.UrgentArrival(ctx, HashToken(token), choice)
 }
 
+// InviteUrgentClient sends an account invitation after staff record the client's consent.
 func (a *App) InviteUrgentClient(ctx context.Context, act Actor, code, address, purpose, locale string, consent bool) error {
 	request, err := a.UrgentDetail(ctx, act, code)
 	if err != nil {
@@ -392,6 +407,7 @@ func (a *App) InviteUrgentClient(ctx context.Context, act Actor, code, address, 
 	return nil
 }
 
+// ActivateUrgentClient redeems an invitation to activate a client account.
 func (a *App) ActivateUrgentClient(ctx context.Context, token, password string) error {
 	if !urgentToken.MatchString(token) {
 		return ErrBadRequest
@@ -410,6 +426,7 @@ func (a *App) ActivateUrgentClient(ctx context.Context, token, password string) 
 	return a.store.RedeemClientAccountLink(ctx, HashToken(token), hash)
 }
 
+// ClientAccountPurpose identifies the action authorized by an account-link token.
 func (a *App) ClientAccountPurpose(ctx context.Context, token string) (string, error) {
 	if !urgentToken.MatchString(token) {
 		return "", ErrBadRequest
@@ -417,6 +434,7 @@ func (a *App) ClientAccountPurpose(ctx context.Context, token string) (string, e
 	return a.store.ClientAccountPurpose(ctx, HashToken(token))
 }
 
+// UrgentLocation updates the contact and map details for an urgent-session location.
 func (a *App) UrgentLocation(ctx context.Context, act Actor, id, address, maps string, verified bool) error {
 	if !act.IsAdmin() {
 		return ErrForbidden
@@ -426,7 +444,7 @@ func (a *App) UrgentLocation(ctx context.Context, act Actor, id, address, maps s
 	}
 	if maps != "" {
 		parsed, err := url.Parse(maps)
-		if err != nil || parsed.Scheme != "https" || parsed.User != nil || !(parsed.Host == "www.google.com" || parsed.Host == "maps.google.com" || parsed.Host == "maps.app.goo.gl") {
+		if err != nil || parsed.Scheme != "https" || parsed.User != nil || (parsed.Host != "www.google.com" && parsed.Host != "maps.google.com" && parsed.Host != "maps.app.goo.gl") {
 			return ErrBadRequest
 		}
 	}

@@ -143,7 +143,7 @@ export function UrgentConfirmation({ code = "", mode }: { code?: string; mode?: 
       {!workflow.scheduled && <span className={styles.estimateCurrent}><span className={styles.availabilityPulse} aria-hidden="true" />{t("estimateCurrent")}</span>}
      </div>
      <div className={styles.estimateValue}>
-      {workflow.estimatedSessionAt ? <><span className={styles.estimateDate}>{formatSessionDate(workflow.estimatedSessionAt, locale)}</span><strong className={styles.estimateClock}>{formatTime(workflow.estimatedSessionAt, locale)} <span>WIB</span></strong></> : <p className={styles.estimatePending}><Clock3 size={18} aria-hidden="true" /><span>{t("estimatePending")}</span></p>}
+      {workflow.estimatedSessionAt ? <><span className={styles.estimateDate}>{formatSessionDate(workflow.estimatedSessionAt, locale)}</span><strong className={styles.estimateClock}>{formatTime(workflow.estimatedSessionAt, locale)} <span>{t("timeZoneLabel")}</span></strong></> : <p className={styles.estimatePending}><Clock3 size={18} aria-hidden="true" /><span>{t("estimatePending")}</span></p>}
      </div>
      {!workflow.scheduled && <p className={styles.estimateBasis}>{t("estimateBasis", { place: onsite ? receipt.locationName : t("online") })}</p>}
      {workflow.busyToday && !workflow.scheduled && <p className={styles.busyWarning} role="status"><Info size={18} aria-hidden="true" />{t("busyTodayWarning")}</p>}

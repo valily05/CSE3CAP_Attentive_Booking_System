@@ -149,7 +149,9 @@ export function AdminBookingDetailDialog({
     const el = dialog.current;
     if (!open || !booking) {
       el?.close();
-      setError(null);
+      // Deferred so closing the dialog does not trigger a cascading render
+      // inside the effect that React warns about.
+      queueMicrotask(() => setError(null));
       return;
     }
     el?.showModal();

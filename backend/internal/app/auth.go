@@ -257,6 +257,8 @@ func (a *App) ResetPassword(ctx context.Context, token, password string) error {
 	_, err := a.ResetPasswordWithNotice(ctx, token, password)
 	return err
 }
+
+// ResetPasswordWithNotice resets the password and optionally records an account notification.
 func (a *App) ResetPasswordWithNotice(ctx context.Context, token, password string) (string, error) {
 	if !auth.ValidPassword(password) {
 		return "", auth.ErrWeakPassword

@@ -4,12 +4,13 @@ import (
 	"careconnect/internal/app"
 	"careconnect/internal/domain/schedule"
 
-	"careconnect/internal/httpapi/apitest"
-	"careconnect/internal/store"
 	"context"
 	"strings"
 	"testing"
 	"time"
+
+	"careconnect/internal/httpapi/apitest"
+	"careconnect/internal/store"
 )
 
 func waitingBody(p, date string) map[string]any {
@@ -165,9 +166,13 @@ func TestWaitingListValidationNewHoursAndLeadTime(t *testing.T) {
 		t.Fatal("opening hours did not match 24h boundary")
 	}
 	// Close, advance one minute, and reopen: the 23h59m slot must not trigger another alert.
-	e.App.SetHours(context.Background(), app.Actor{Role: "admin"}, p, nil)
+	if _, err := e.App.SetHours(context.Background(), app.Actor{Role: "admin"}, p, nil); err != nil {
+		t.Fatal(err)
+	}
 	e.Clock.Advance(time.Minute)
-	e.App.SetHours(context.Background(), app.Actor{Role: "admin"}, p, hours)
+	if _, err := e.App.SetHours(context.Background(), app.Actor{Role: "admin"}, p, hours); err != nil {
+		t.Fatal(err)
+	}
 	if len(waitingNotices(t, c)) != 1 {
 		t.Fatal("alert inside 24h")
 	}
@@ -227,7 +232,7 @@ func TestAdminWaitingList_BookFromWaitingFulfillsRequest(t *testing.T) {
 	}
 	admin := e.StaffUser("admin", "admin-wait@example.test", "")
 	var listed struct {
-		Items []store.AdminWaitingEntry `json:"items"`
+		Items []store.AdminWaitingRequest `json:"items"`
 	}
 	if code := admin.Do("GET", "/api/admin/waiting-list", nil, &listed); code != 200 || len(listed.Items) != 1 {
 		t.Fatalf("list %d %+v", code, listed)

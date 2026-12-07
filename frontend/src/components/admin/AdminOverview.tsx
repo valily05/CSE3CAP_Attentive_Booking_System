@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight, CalendarDays, CheckCircle2, Siren, UserRound } from "lucide-react";
@@ -12,6 +12,7 @@ import { useDirectory } from "./useDirectory";
 import { useAdminBranch, branchLocation, adminHref } from "./AdminBranch";
 import { AdminCharts } from "./AdminCharts";
 import { AdminBookingDetailDialog } from "./AdminBookingDetailDialog";
+import { DashboardWaiting } from "./DashboardWaiting";
 import styles from "./AdminPortal.module.css";
 
 type Request = { bookingCode: string; customerName: string; sessionType: string; status: string; workflow?: { submittedAt?: string }; submittedAt?: string; createdAt?: string };
@@ -51,6 +52,15 @@ export function AdminOverview() {
     { key: "completedToday", value: sessions.data ? list.filter((booking) => booking.status === "attended").length : null, Icon: CheckCircle2 },
   ];
   const error = sessions.error || urgent.error || trend.error || monthly.error;
+
+  // Keep the board fresh while it sits open: refresh on focus and every 30s.
+  const reloadSessions = sessions.reload, reloadUrgent = urgent.reload;
+  useEffect(() => {
+    const refresh = () => { if (!document.hidden) { reloadSessions(); reloadUrgent(); } };
+    const timer = setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    return () => { clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [reloadSessions, reloadUrgent]);
 
   return (
     <div className={styles.stack}>
@@ -112,7 +122,7 @@ export function AdminOverview() {
                       <div>
                         <strong>{request.customerName}</strong>
                         <small>{request.bookingCode} · {all(`urgent.${request.sessionType === "online" ? "online" : "onsite"}`)}</small>
-                        {submittedAt && <time dateTime={submittedAt}>{formatDateNumeric(submittedAt, locale)} · {formatTime(submittedAt, locale)} WIB</time>}
+                        {submittedAt && <time dateTime={submittedAt}>{formatDateNumeric(submittedAt, locale)} · {formatTime(submittedAt, locale)} {t("timeZoneLabel")}</time>}
                       </div>
                     </Link>
                   </li>
@@ -137,6 +147,13 @@ export function AdminOverview() {
       {error && <p role="alert">{all(`errors.${error}`)}</p>}
 
       <AdminCharts days={days} report={monthly.data ?? null} catalog={catalog} month={monthStart.slice(0, 7)} />
+
+      <DashboardWaiting />
+
+      <Link className={styles.reportsShortcut} href={adminHref("/admin/reports", branch)}>
+        <div><strong>{t("reportsShortcutTitle")}</strong><span>{t("reportsShortcutBody")}</span></div>
+        <span>{t("openReports")}<ArrowUpRight size={16} /></span>
+      </Link>
 
       <AdminBookingDetailDialog
         open={!!selectedBooking}

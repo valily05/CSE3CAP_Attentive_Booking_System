@@ -220,13 +220,13 @@ func Render(locale string, k Kind, d Data, override ...Override) mail.Email {
 	if k == FollowUp {
 		const layout = `<!doctype html><html><body style="margin:0;background:#f8f4ee;font-family:Arial,sans-serif;color:#14284b"><table role="presentation" width="100%"><tr><td align="center" style="padding:36px 16px"><table role="presentation" style="width:100%;max-width:560px;border:1px solid #e5dccd;border-radius:20px;overflow:hidden;background:#fff" cellspacing="0" cellpadding="0"><tr><td style="padding:28px 36px;background:#14284b;color:#fff;font-size:30px;font-family:Georgia,serif">attentive<span style="color:#d6a74d">.</span></td></tr><tr><td style="padding:36px"><h1 style="font-size:24px;line-height:1.35;margin:0 0 20px">{{.Title}}</h1><p style="white-space:pre-line;font-size:16px;line-height:1.75;color:#526078;margin:0 0 28px">{{.Body}}</p><table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="padding:0 12px 12px 0"><a href="{{.YesLink}}" target="_self" style="display:inline-block;padding:14px 22px;font-size:15px;font-weight:bold;text-decoration:none;color:#14284b;background:#d6a74d;border-radius:9px">{{.YesLabel}}</a></td><td style="padding:0 0 12px 12px"><a href="{{.NoLink}}" target="_self" style="display:inline-block;padding:14px 22px;font-size:15px;font-weight:bold;text-decoration:none;color:#14284b;background:#e8e0d4;border-radius:9px">{{.NoLabel}}</a></td></tr></table><hr style="border:0;border-top:1px solid #ebe4d9;margin:28px 0"><p style="white-space:pre-line;font-size:14px;line-height:1.6;color:#647084;margin:0">{{.Signoff}}</p></td></tr></table></td></tr></table></body></html>`
 		values := map[string]string{
-			"Title":   message.Subject,
-			"Body":    bodyText,
-			"YesLink": d.SubscribeLink,
-			"NoLink":  d.UnsubscribeLink,
+			"Title":    message.Subject,
+			"Body":     bodyText,
+			"YesLink":  d.SubscribeLink,
+			"NoLink":   d.UnsubscribeLink,
 			"YesLabel": c["follow_up.button_yes"],
 			"NoLabel":  c["follow_up.button_no"],
-			"Signoff": c["signature"],
+			"Signoff":  c["signature"],
 		}
 		var body bytes.Buffer
 		if err := htmltemplate.Must(htmltemplate.New("follow_up").Parse(layout)).Execute(&body, values); err != nil {

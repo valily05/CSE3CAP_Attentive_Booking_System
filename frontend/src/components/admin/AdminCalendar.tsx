@@ -1,10 +1,10 @@
 "use client";
 import { UrgentBadge } from "@/components/urgent/UrgentBadge";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { api, errorCode } from "@/lib/api";
+import { errorCode } from "@/lib/api";
 import {
   addDays,
   addMonths,
@@ -61,9 +61,20 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
   const [chosenPsych, setPsych] = useState("");
   const branch=useAdminBranch();
   const [place, setPlace] = useState(branchLocation(branch));
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(requestedBooking);
   const [waitingOpen, setWaitingOpen] = useState(false);
   const [actionError, setError] = useState<string | null>(null);
+  // Reset only the route-driven fields, keeping psychologist and location choices.
+  const [previousDate, setPreviousDate] = useState(requestedDate);
+  const [previousBooking, setPreviousBooking] = useState(requestedBooking);
+  if (previousDate !== requestedDate) {
+    setPreviousDate(requestedDate);
+    if (requestedDate) { setView("day"); setFrom(requestedDate); setSelectedId(null); }
+  }
+  if (previousBooking !== requestedBooking) {
+    setPreviousBooking(requestedBooking);
+    if (requestedBooking) setSelectedId(requestedBooking);
+  }
   const psych = chosenPsych || psychologists[0]?.id || "";
   const span = view === "week" ? 7 : 1;
 
@@ -79,19 +90,6 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
   const list = res.data?.bookings ?? null;
   const error = actionError ?? res.error ?? null;
   const selected = list?.find((b) => b.id === selectedId) ?? null;
-
-  useEffect(() => {
-    if (!requestedDate) return;
-    setView("day");
-    setFrom(requestedDate);
-    setSelectedId(null);
-  }, [requestedDate]);
-
-  useEffect(() => {
-    if (!requestedBooking || !list) return;
-    const match = list.find((booking) => booking.id === requestedBooking);
-    if (match) setSelectedId(match.id);
-  }, [requestedBooking, list]);
 
   const act: Act = async (fn) => {
     try {

@@ -72,13 +72,14 @@ func (s *Store) Unsubscribe(ctx context.Context, token string) error {
 	return nil
 }
 
-// FollowUpOptIn records consent from the check-in email (one click, no login).
+// ClearFollowUpOptIn clears consent until the client opts in from a check-in email.
 // ClearFollowUpOptIn drops consent until the client opts in again from a check-in email.
 func (s *Store) ClearFollowUpOptIn(ctx context.Context, clientID string) error {
 	_, err := s.pool.Exec(ctx, `UPDATE client SET agreed_to_messages = false WHERE id = $1`, clientID)
 	return err
 }
 
+// FollowUpOptIn records consent from the token in a check-in email.
 func (s *Store) FollowUpOptIn(ctx context.Context, token string) error {
 	tag, err := s.pool.Exec(ctx, `UPDATE client SET agreed_to_messages = true, unsubscribed = false WHERE unsubscribe_token = $1`, token)
 	if err != nil {

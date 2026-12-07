@@ -1,9 +1,6 @@
 package app
 
 import (
-	"careconnect/internal/domain/wib"
-	"careconnect/internal/platform/mail"
-	"careconnect/internal/store"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -12,9 +9,13 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"careconnect/internal/domain/wib"
+	"careconnect/internal/platform/mail"
+	"careconnect/internal/store"
 )
 
-// These boundaries match the existing booking time picker: before noon, noon–17:00, after 17:00 (WIB).
+// WaitingPeriod These boundaries match the existing booking time picker: before noon, noon–17:00, after 17:00 (WIB).
 type WaitingPeriod struct {
 	Key  string `json:"key"`
 	From int    `json:"from"`
@@ -23,6 +24,7 @@ type WaitingPeriod struct {
 
 var WaitingPeriods = []WaitingPeriod{{"morning", 0, 720}, {"afternoon", 720, 1020}, {"evening", 1020, 1440}}
 
+// WaitingOptions returns the date boundaries and time periods available for waiting requests.
 func (a *App) WaitingOptions(ctx context.Context) (map[string]any, error) {
 	st, err := a.store.Settings(ctx)
 	if err != nil {
@@ -31,6 +33,8 @@ func (a *App) WaitingOptions(ctx context.Context) (map[string]any, error) {
 	lead := max(st.MinLead, 24*time.Hour)
 	return map[string]any{"periods": WaitingPeriods, "minDate": a.clock.Now().Add(lead).In(wib.Zone).Format(time.DateOnly), "minLeadHours": int(lead.Hours()), "maxRangeDays": 31}, nil
 }
+
+// JoinWaiting validates and stores a client's waiting-list preferences.
 func (a *App) JoinWaiting(ctx context.Context, act Actor, r store.WaitingRequest) (store.WaitingRequest, error) {
 	if act.Role != "client" {
 		return r, ErrForbidden
@@ -108,6 +112,8 @@ func (a *App) JoinWaiting(ctx context.Context, act Actor, r store.WaitingRequest
 	}
 	return r, err
 }
+
+// MyWaiting lists the signed-in client's active waiting requests.
 func (a *App) MyWaiting(ctx context.Context, act Actor) ([]store.WaitingRequest, error) {
 	if act.Role != "client" {
 		return nil, ErrForbidden
@@ -115,12 +121,7 @@ func (a *App) MyWaiting(ctx context.Context, act Actor) ([]store.WaitingRequest,
 	return a.store.WaitingRequests(ctx, act.ClientID, true)
 }
 
-func (a *App) AdminWaitingList(ctx context.Context, act Actor, location string) ([]store.AdminWaitingEntry, error) {
-	if !act.IsAdmin() {
-		return nil, ErrForbidden
-	}
-	return a.store.AdminWaitingList(ctx, location)
-}
+// RemoveWaiting deletes an active waiting request owned by the client.
 func (a *App) RemoveWaiting(ctx context.Context, act Actor, id string) error {
 	if act.Role != "client" {
 		return ErrForbidden
@@ -133,7 +134,7 @@ func (a *App) refreshWaiting(ctx context.Context) {
 	}
 }
 
-// One global advisory lock covers matching and email delivery across overlapping worker runs.
+// RunWaitingList One global advisory lock covers matching and email delivery across overlapping worker runs.
 func (a *App) RunWaitingList(ctx context.Context) error { return a.runWaitingList(ctx, true) }
 func (a *App) runWaitingList(ctx context.Context, deliver bool) error {
 	return a.store.WithWaitingLock(ctx, func() error {
@@ -228,6 +229,8 @@ func (a *App) runWaitingList(ctx context.Context, deliver bool) error {
 		return nil
 	})
 }
+
+// FulfillWaiting removes a waiting request after verifying a matching booking exists.
 func (a *App) FulfillWaiting(ctx context.Context, act Actor, id string) error {
 	if act.Role != "client" {
 		return ErrForbidden

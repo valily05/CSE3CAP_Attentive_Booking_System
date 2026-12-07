@@ -165,10 +165,13 @@ type HistoryEntry struct {
 func (s *Store) History(ctx context.Context, limit int) ([]HistoryEntry, error) {
 	return s.HistoryAtBranch(ctx, limit, "")
 }
+
+// HistoryAtBranch returns booking activity for the selected branch.
 func (s *Store) HistoryAtBranch(ctx context.Context, limit int, location string) ([]HistoryEntry, error) {
 	return s.searchHistoryAtBranch(ctx, limit, location, "")
 }
 
+// SearchHistoryAtBranch filters branch activity by the supplied search term.
 func (s *Store) SearchHistoryAtBranch(ctx context.Context, limit int, location, query string) ([]HistoryEntry, error) {
 	return s.searchHistoryAtBranch(ctx, limit, location, query)
 }

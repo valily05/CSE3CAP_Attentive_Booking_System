@@ -61,6 +61,7 @@ func ValidateSignUp(s SignUp) error {
 	return ValidateResidence(s)
 }
 
+// ValidPassword checks whether a password satisfies the registration requirements.
 func ValidPassword(password string) bool {
 	if utf8.RuneCountInString(password) < 8 || len(password) > 72 {
 		return false
@@ -68,6 +69,7 @@ func ValidPassword(password string) bool {
 	return true
 }
 
+// ValidateResidence checks residence fields before they are saved.
 func ValidateResidence(s SignUp) error {
 	zones := map[string][]string{
 		"ID": {"Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"},

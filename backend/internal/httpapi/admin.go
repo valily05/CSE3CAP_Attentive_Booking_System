@@ -12,6 +12,8 @@ import (
 func (s *server) adminRoutes(mux *http.ServeMux) {
 	admin := func(h http.HandlerFunc) http.HandlerFunc { return s.authed(h, "admin") }
 	mux.HandleFunc("GET /api/admin/urgent-availability/{code}", admin(s.urgentAvailability))
+	mux.HandleFunc("GET /api/admin/waiting-list", admin(s.adminWaitingRequests))
+	mux.HandleFunc("GET /api/admin/attention", admin(s.adminAttention))
 	mux.HandleFunc("GET /api/admin/bookings", admin(s.calendar))
 	mux.HandleFunc("GET /api/admin/search", admin(s.adminSearch))
 	mux.HandleFunc("GET /api/admin/client-directory", admin(s.clientDirectory))
@@ -33,16 +35,6 @@ func (s *server) adminRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/admin/settings", admin(s.putSettings))
 	mux.HandleFunc("GET /api/admin/history", admin(s.history))
 	mux.HandleFunc("GET /api/admin/reports", admin(s.report))
-	mux.HandleFunc("GET /api/admin/waiting-list", admin(s.adminWaitingList))
-}
-
-func (s *server) adminWaitingList(w http.ResponseWriter, r *http.Request) {
-	items, err := s.app.AdminWaitingList(r.Context(), actorFrom(r.Context()), r.URL.Query().Get("location"))
-	if err != nil {
-		writeError(w, r, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
 func (s *server) calendar(w http.ResponseWriter, r *http.Request) {

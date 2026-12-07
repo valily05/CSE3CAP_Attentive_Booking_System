@@ -64,7 +64,7 @@ describe("BookingFlow", () => {
     const user = userEvent.setup();
 
     await pickVideoAndNine(user);
-    const summary = screen.getByRole("complementary", { name: "Your booking" });
+    const summary = screen.getByRole("complementary", { name: "Booking summary" });
     expect(within(summary).getByText("Monday 9 March")).toBeInTheDocument();
     expect(within(summary).getByText("09:00 WIB")).toBeInTheDocument();
     expect(within(summary).getByText("Video call")).toBeInTheDocument();
@@ -124,7 +124,7 @@ describe("BookingFlow", () => {
     const user = userEvent.setup();
     await pickVideoAndNine(user);
 
-    const link = screen.getByRole("link", { name: "Sign in to book this time" });
+    const link = screen.getByRole("link", { name: "Sign in to book" });
     expect(link.getAttribute("href")).toMatch(/^\/signin\?next=%2Fpsychologists%2Fp1/);
     expect(screen.queryByRole("button", { name: "Confirm booking" })).not.toBeInTheDocument();
   });

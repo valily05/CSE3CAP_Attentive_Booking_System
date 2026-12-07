@@ -1,10 +1,11 @@
 package httpapi
 
 import (
-	"careconnect/internal/app"
-	"careconnect/internal/domain/wib"
 	"net/http"
 	"time"
+
+	"careconnect/internal/app"
+	"careconnect/internal/domain/wib"
 )
 
 func (s *server) urgentAvailability(w http.ResponseWriter, r *http.Request) {

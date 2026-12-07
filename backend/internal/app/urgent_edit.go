@@ -1,14 +1,16 @@
 package app
 
 import (
+	"context"
+	"time"
+
 	"careconnect/internal/domain/schedule"
 	"careconnect/internal/domain/wib"
 	"careconnect/internal/email"
 	"careconnect/internal/store"
-	"context"
-	"time"
 )
 
+// EditUrgentAssignment changes a booked urgent session within the assignment edit deadline.
 func (a *App) EditUrgentAssignment(ctx context.Context, act Actor, code string, in UrgentAssignment) error {
 	request, err := a.UrgentDetail(ctx, act, code)
 	if err != nil {

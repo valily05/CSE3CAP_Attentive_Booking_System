@@ -42,3 +42,19 @@ func TestReminderCandidates_UpcomingConfirmedWithSentKinds(t *testing.T) {
 		t.Fatalf("candidates = %+v", got)
 	}
 }
+func TestRecordMessage_UsesSchedulerTime(t *testing.T) {
+	w := seed(t, 1)
+	sent := tenAM.AddDate(0, 0, 61)
+	must(t, w.s.RecordMessage(ctx, store.Message{ClientID: w.clients[0], Kind: notify.FollowUp, SentAt: sent}))
+	rows, err := w.s.FollowUpCandidates(ctx, sent.AddDate(0, 0, 31))
+	must(t, err)
+	for _, row := range rows {
+		if row.ClientID == w.clients[0] {
+			if !row.LastFollowUpAt.Equal(sent) {
+				t.Fatalf("message time = %v, want scheduler time %v", row.LastFollowUpAt, sent)
+			}
+			return
+		}
+	}
+	t.Fatal("message client not returned")
+}

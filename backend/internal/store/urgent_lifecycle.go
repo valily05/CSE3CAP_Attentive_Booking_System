@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// UrgentWorkflow contains the staff-managed progress and assignment details for an urgent request.
 type UrgentWorkflow struct {
 	MeetingLink          string     `json:"meetingLink"`
 	MeetingLinkSentAt    *time.Time `json:"meetingLinkSentAt"`
@@ -40,6 +41,7 @@ type UrgentWorkflow struct {
 	IsUrgent             bool       `json:"isUrgent"`
 }
 
+// UrgentByCode loads an urgent request and its workflow using the booking code.
 func (s *Store) UrgentByCode(ctx context.Context, code string) (UrgentRequest, error) {
 	rows, err := s.pool.Query(ctx, `SELECT `+urgentColumns+` FROM urgent_request u LEFT JOIN location l ON l.id=u.location_id WHERE u.booking_code=$1`, code)
 	if err != nil {
@@ -49,6 +51,7 @@ func (s *Store) UrgentByCode(ctx context.Context, code string) (UrgentRequest, e
 	return result, notFound(err)
 }
 
+// UrgentEvent records a supported staff action on an urgent request.
 func (s *Store) UrgentEvent(ctx context.Context, code, action, value, actor string) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var lockedAppointment string
@@ -173,6 +176,7 @@ func (s *Store) UrgentEvent(ctx context.Context, code, action, value, actor stri
 	})
 }
 
+// UrgentGuest creates or links the guest identity for an urgent request.
 func (s *Store) UrgentGuest(ctx context.Context, code, actor string) (string, error) {
 	var clientID string
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -216,6 +220,7 @@ func (s *Store) UrgentGuest(ctx context.Context, code, actor string) (string, er
 	return clientID, err
 }
 
+// AssignUrgent records the proposed psychologist and appointment for an urgent request.
 func (s *Store) AssignUrgent(ctx context.Context, code, psych, service, channel string, start time.Time, actor string) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var id, status string
@@ -240,6 +245,7 @@ func (s *Store) AssignUrgent(ctx context.Context, code, psych, service, channel 
 	})
 }
 
+// UrgentArrival records the customer's reported arrival intention.
 func (s *Store) UrgentArrival(ctx context.Context, hash []byte, choice string) error {
 	request, err := s.UrgentReceipt(ctx, hash)
 	if err != nil {
@@ -262,10 +268,11 @@ func (s *Store) UrgentArrival(ctx context.Context, hash []byte, choice string) e
 		if tag.RowsAffected() == 0 {
 			return ErrNotChangeable
 		}
-		return audit(ctx, tx, "", "urgent:arrival", "", map[string]any{"urgentCode": request.BookingCode, "choice": choice})
+		return nil // Arrival intentions remain on the request without generating activity noise.
 	})
 }
 
+// CreateUrgentRecovery stores an expiring access token for an urgent request.
 func (s *Store) CreateUrgentRecovery(ctx context.Context, code, email string, hash []byte) error {
 	tag, err := s.pool.Exec(ctx, `INSERT INTO urgent_access(token_hash,request_id,expires_at,purpose)
 SELECT $3,u.id,CURRENT_TIMESTAMP+interval '24 hours','recovery' FROM urgent_request u
@@ -282,6 +289,7 @@ SELECT $3,u.id,CURRENT_TIMESTAMP+interval '24 hours','recovery' FROM urgent_requ
 	return nil
 }
 
+// RedeemUrgentRecovery validates and consumes an urgent-request recovery token.
 func (s *Store) RedeemUrgentRecovery(ctx context.Context, hash, ownerHash []byte) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var id string
@@ -294,6 +302,7 @@ func (s *Store) RedeemUrgentRecovery(ctx context.Context, hash, ownerHash []byte
 	})
 }
 
+// ClientUrgentRequests lists urgent requests associated with a client account.
 func (s *Store) ClientUrgentRequests(ctx context.Context, clientID string) ([]UrgentRequest, error) {
 	rows, err := s.pool.Query(ctx, `SELECT `+urgentColumns+` FROM urgent_request u LEFT JOIN location l ON l.id=u.location_id WHERE u.client_id::text=$1 ORDER BY u.submitted_at DESC`, clientID)
 	if err != nil {
@@ -302,6 +311,7 @@ func (s *Store) ClientUrgentRequests(ctx context.Context, clientID string) ([]Ur
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[UrgentRequest])
 }
 
+// UrgentQueue returns urgent requests filtered for the staff queue.
 func (s *Store) UrgentQueue(ctx context.Context, query, status, mode, location, sort string, offset int) ([]UrgentRequest, map[string]int, int, error) {
 	var total int
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM (SELECT booking_code FROM urgent_request UNION SELECT code FROM booking WHERE code ~ '^ATT[0-9]{4}$') occupied`).Scan(&total); err != nil {
@@ -344,13 +354,14 @@ func (s *Store) UrgentQueue(ctx context.Context, query, status, mode, location, 
 	return requests, counts, total, err
 }
 
+// UrgentRecent checks whether matching contact details belong to a recent urgent request.
 func (s *Store) UrgentRecent(ctx context.Context, request UrgentRequest) (bool, error) {
 	var recent bool
 	err := s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM urgent_request WHERE lower(email)=lower($1) AND id<>$2 AND submitted_at>CURRENT_TIMESTAMP-interval '24 hours')`, request.Email, request.ID).Scan(&recent)
 	return recent, err
 }
 
-// AccountLink reuses the email delivery, password hashing and session infrastructure.
+// CreateClientAccountLink stores a token authorizing account activation or password recovery.
 func (s *Store) CreateClientAccountLink(ctx context.Context, clientID, email, purpose, actor string, hash []byte) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var existing string
@@ -368,6 +379,7 @@ func (s *Store) CreateClientAccountLink(ctx context.Context, clientID, email, pu
 	})
 }
 
+// RedeemClientAccountLink consumes an account link and updates the client's credentials.
 func (s *Store) RedeemClientAccountLink(ctx context.Context, tokenHash []byte, passwordHash string) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var clientID, actor, purpose, email string
@@ -406,6 +418,7 @@ func (s *Store) RedeemClientAccountLink(ctx context.Context, tokenHash []byte, p
 	})
 }
 
+// ClientAccountPurpose identifies the action authorized by an account-link token.
 func (s *Store) ClientAccountPurpose(ctx context.Context, hash []byte) (string, error) {
 	var purpose string
 	err := s.pool.QueryRow(ctx, "SELECT purpose FROM client_account_link WHERE token_hash=$1 AND used_at IS NULL AND expires_at>CURRENT_TIMESTAMP", hash).Scan(&purpose)
@@ -415,7 +428,7 @@ func (s *Store) ClientAccountPurpose(ctx context.Context, hash []byte) (string, 
 // IssueAdminEmailChange records a pending staff-initiated email correction and
 // returns nothing but the row: the caller sends the raw token to the client.
 // Nothing on the client changes until the client confirms.
-func (s *Store) IssueAdminEmailChange(ctx context.Context, clientID, email, actor, locale string, hash []byte) error {
+func (s *Store) IssueAdminEmailChange(ctx context.Context, clientID, email, actor string, _ string, hash []byte) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var exists bool
 		if err := tx.QueryRow(ctx, `SELECT true FROM client WHERE id::text = $1 AND archived_at IS NULL FOR UPDATE`, clientID).Scan(&exists); err != nil {
@@ -446,6 +459,7 @@ func (s *Store) PendingAdminEmailChange(ctx context.Context, clientID string) (s
 	return email, nil
 }
 
+// SetUrgentLocation saves a location's address and map URL.
 func (s *Store) SetUrgentLocation(ctx context.Context, id, address, maps, actor string) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, "UPDATE location SET address=$2,maps_url=$3 WHERE id=$1", id, address, maps)
@@ -459,7 +473,7 @@ func (s *Store) SetUrgentLocation(ctx context.Context, id, address, maps, actor 
 	})
 }
 
-// Keep encoding imports local to the lifecycle module for activity detail output.
+// UrgentActivity returns recorded actions for an urgent request.
 func (s *Store) UrgentActivity(ctx context.Context, code string) ([]map[string]any, error) {
 	rows, err := s.pool.Query(ctx, `SELECT jsonb_build_object('action',a.action,'at',a.at,'actor',COALESCE(u.email,
  CASE WHEN a.action IN ('urgent:arrival','urgent:submitted') THEN 'customer' ELSE 'system' END),'detail',a.detail)
