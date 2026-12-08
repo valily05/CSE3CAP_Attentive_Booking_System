@@ -108,7 +108,7 @@ export function UrgentDetail({ code }: { code: string }) {
      {request.sessionType === "onsite" && <button className="button" disabled={busy || terminal || Boolean(w.checkedInAt)} onClick={() => action("check-in")}>{t("checkIn")}</button>}
      <button type="button" className={`button-quiet ${styles.downloadSummary}`} onClick={downloadRequestSummary}><Download size={17}/>{ui("downloadSummary")}</button>
      {w.appointmentId && <button className="button-quiet" disabled={busy || terminal} onClick={() => action("complete")}>{t("complete")}</button>}
-     <button className="button-danger" disabled={busy || terminal} onClick={() => { if (window.confirm(t("cancelConfirm"))) void action("cancel"); }}>{t("cancel")}</button>
+     <button className="button-danger" disabled={busy || terminal || w.readiness === "ready"} onClick={() => { if (window.confirm(t("cancelConfirm"))) void action("cancel"); }}>{t("cancel")}</button>
     </div>
    </section>
 

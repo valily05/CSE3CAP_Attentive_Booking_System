@@ -61,6 +61,19 @@ func TestUrgentSingleConfirmationContactAndLaterLink(t *testing.T) {
 	if detail.Request.Workflow.ClientID != "" || detail.Request.Workflow.AppointmentID != "" {
 		t.Fatal("failed booking left contact or booking", detail)
 	}
+	if status := admin.Do("POST", path+"/readiness", map[string]string{"value": "ready"}, nil); status != 204 {
+		t.Fatal("mark ready", status)
+	}
+	for _, route := range []string{path + "/cancel", "/api/bookings/" + created.ID + "/cancel"} {
+		if status := admin.Do("POST", route, map[string]string{}, nil); status != 409 {
+			t.Fatalf("ready session cancellation through %s: got %d, want 409", route, status)
+		}
+	}
+	admin.Do("GET", path, nil, &detail)
+	if detail.Request.Status != "CONFIRMED" || detail.Request.Workflow.Readiness != "ready" {
+		t.Fatal("blocked cancellation changed ready session", detail)
+	}
+
 }
 
 func TestUrgentSingleConfirmationConcurrentRetry(t *testing.T) {

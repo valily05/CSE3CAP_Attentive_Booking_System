@@ -145,6 +145,9 @@ func (a *App) UrgentAction(ctx context.Context, act Actor, code, action, value s
 			return ErrBadRequest
 		}
 	case "cancel":
+		if request.Workflow.Readiness == "ready" {
+			return store.ErrNotChangeable
+		}
 		if request.Workflow.AppointmentID != "" {
 			return a.Cancel(ctx, act, request.Workflow.AppointmentID, "")
 		}

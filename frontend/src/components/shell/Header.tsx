@@ -3,7 +3,7 @@
 import {showToast} from "@/lib/toast";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { PhoneCall, UserRound, LogOut } from "lucide-react";
+import { UserRound, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -105,7 +105,7 @@ export function Header() {
             </button>
           ))}
         </div>
-        <Link href="/urgent-scheduling" className={styles.urgent} aria-label={t("urgent.nav")}><PhoneCall size={17} aria-hidden="true" /><span className={styles.urgentLabel}>{t("urgent.nav")}</span></Link>
+        <Link href="/urgent-scheduling" className={styles.urgent} aria-label={t("urgent.nav")}><span className={styles.urgentLabel}>{t("urgent.nav")}</span></Link>
         {me ? (
           <div className={styles.account} ref={account} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setAccountOpen(false);}}>
             <button ref={accountButton} type="button" className={styles.profile} aria-label={t("nav.profile")} aria-expanded={accountOpen} aria-controls="account-panel" onClick={()=>{setAccountOpen(o=>!o);setAccountError(false);}}><UserRound size={19} aria-hidden="true"/></button>

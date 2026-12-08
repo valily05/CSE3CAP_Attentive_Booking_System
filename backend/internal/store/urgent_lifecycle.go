@@ -63,8 +63,8 @@ func (s *Store) UrgentEvent(ctx context.Context, code, action, value, actor stri
 				return err
 			}
 		}
-		var id, status string
-		if err := tx.QueryRow(ctx, "SELECT id,status FROM urgent_request WHERE booking_code=$1 FOR UPDATE", code).Scan(&id, &status); err != nil {
+		var id, status, readiness string
+		if err := tx.QueryRow(ctx, "SELECT id,status,readiness FROM urgent_request WHERE booking_code=$1 FOR UPDATE", code).Scan(&id, &status, &readiness); err != nil {
 			return notFound(err)
 		}
 		if (status == "COMPLETED" || status == "CANCELLED") && action != "link" {
@@ -139,6 +139,9 @@ func (s *Store) UrgentEvent(ctx context.Context, code, action, value, actor stri
 				return err
 			}
 		case "cancel":
+			if readiness == "ready" {
+				return ErrNotChangeable
+			}
 			var appointment string
 			if err := tx.QueryRow(ctx, "SELECT COALESCE(appointment_id::text,'') FROM urgent_request WHERE id=$1", id).Scan(&appointment); err != nil {
 				return err

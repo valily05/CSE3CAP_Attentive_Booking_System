@@ -185,6 +185,16 @@ func (s *Store) changeStatus(ctx context.Context, bookingID string, to booking.S
 	if err != nil {
 		return notFound(err)
 	}
+	if to == booking.Cancelled {
+		var readiness string
+		err := tx.QueryRow(ctx, `SELECT readiness FROM urgent_request WHERE appointment_id=$1 FOR UPDATE`, bookingID).Scan(&readiness)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if readiness == "ready" {
+			return ErrNotChangeable
+		}
+	}
 	if err := booking.Transition(booking.Status(from), to, start, at); err != nil {
 		return err
 	}

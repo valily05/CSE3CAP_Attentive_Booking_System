@@ -207,3 +207,8 @@
 
 .accountPanel .profileLink{display:flex;align-items:center;gap:.6rem;padding:.65rem .5rem;margin-bottom:.3rem;border-radius:.6rem;font-size:.78rem;text-decoration:none;color:var(--ink)}
 .accountPanel .profileLink:hover{background:light-dark(#142c5210,#ffffff0c)}
+
+/* Keep the text-only urgent action visible at every viewport width. */
+.urgent{width:auto;min-width:max-content;padding-inline:.85rem}
+.urgent .urgentLabel{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+@media(max-width:60rem){.urgent{font-size:.7rem;padding-inline:.6rem}}
