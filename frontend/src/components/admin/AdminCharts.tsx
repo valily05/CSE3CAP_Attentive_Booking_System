@@ -1,11 +1,12 @@
 "use client";
 
+import {useState,type CSSProperties} from "react";
 import { CalendarDays, CheckCircle2, UserRound, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { formatMonth, formatWeekdayShort, type Locale } from "@/lib/time";
 import { useAppLocale } from "@/lib/i18n";
 import type { Catalog } from "@/lib/types";
-import styles from "./AdminPortal.module.css";
+import styles from "./AdminCharts.module.css";
 
 type Totals = { Sessions: number; Attended: number; NoShows: number; Cancellations: number; NoShowRate: number };
 type Report = { totals: Totals; byService: Record<string, Totals>; byPlace: Record<string, Totals> };
@@ -26,6 +27,8 @@ function shareLabel(value: number, total: number, locale: string) {
 export function AdminCharts({ days, report, catalog, month }: { days: DayPoint[] | null; report: Report | null; catalog: Catalog; month: string }) {
   const t = useTranslations("adminPortal");
   const locale = useAppLocale();
+  const [chart,setChart]=useState("trend");
+  const chartOptions=[{key:"trend",label:t("chartTrend")},{key:"outcomes",label:t("chartOutcomes")},{key:"services",label:t("chartServices")},{key:"locations",label:t("chartLocations")}];
   const monthLabel = formatMonth(month, locale);
   const totalBookings = report ? report.totals.Sessions + report.totals.Cancellations : null;
   const confirmed = report ? Math.max(0, report.totals.Sessions - report.totals.Attended - report.totals.NoShows) : null;
@@ -57,17 +60,20 @@ export function AdminCharts({ days, report, catalog, month }: { days: DayPoint[]
         <span className={styles.chartPeriod}><CalendarDays size={15} />{monthLabel}</span>
       </header>
 
-      <div className={styles.chartGrid}>
-        <section className={styles.chartPanel} aria-labelledby="bookings-trend-title">
+      <div className={styles.chartTabs} role="tablist" aria-label={t("insightsTitle")}>
+        {chartOptions.map((option,index)=><button key={option.key} type="button" role="tab" id={`insight-tab-${option.key}`} aria-selected={chart===option.key} aria-controls="insight-chart-panel" tabIndex={chart===option.key?0:-1} onClick={()=>setChart(option.key)} onKeyDown={event=>{let next=index;if(event.key==="ArrowRight")next=(index+1)%chartOptions.length;else if(event.key==="ArrowLeft")next=(index+chartOptions.length-1)%chartOptions.length;else if(event.key==="Home")next=0;else if(event.key==="End")next=chartOptions.length-1;else return;event.preventDefault();setChart(chartOptions[next].key);document.getElementById(`insight-tab-${chartOptions[next].key}`)?.focus()}}>{option.label}</button>)}
+      </div>
+      <div className={styles.chartGrid} role="tabpanel" id="insight-chart-panel" aria-labelledby={`insight-tab-${chart}`} tabIndex={0}>
+        {chart==="trend"&&<section className={styles.chartPanel} aria-labelledby="bookings-trend-title">
           <header>
             <div><h3 id="bookings-trend-title">{t("chartTrend")}</h3><p>{t("chartTrendBody")}</p></div>
           </header>
           <div className={styles.chartBody}>
             {days ? <TrendChart days={days} locale={locale} title={t("chartTrend")} /> : <p className={styles.chartLoading}>{t("chartLoading")}</p>}
           </div>
-        </section>
+        </section>}
 
-        <section className={styles.chartPanel} aria-labelledby="session-outcomes-title">
+        {chart==="outcomes"&&<section className={styles.chartPanel} aria-labelledby="session-outcomes-title">
           <header>
             <div><h3 id="session-outcomes-title">{t("chartOutcomes")}</h3><p>{t("chartOutcomesBody", { month: monthLabel })}</p></div>
           </header>
@@ -76,10 +82,10 @@ export function AdminCharts({ days, report, catalog, month }: { days: DayPoint[]
               ? <OutcomeChart totals={report.totals} confirmed={confirmed ?? 0} total={totalBookings} locale={locale} />
               : <p className={styles.chartLoading}>{t("chartLoading")}</p>}
           </div>
-        </section>
+        </section>}
 
-        <HorizontalChart title={t("chartServices")} description={t("chartServicesBody", { month: monthLabel })} rows={serviceRows} total={report?.totals.Sessions ?? null} loading={!report} locale={locale} />
-        <HorizontalChart title={t("chartLocations")} description={t("chartLocationsBody", { month: monthLabel })} rows={placeRows} total={report?.totals.Sessions ?? null} loading={!report} locale={locale} />
+        {chart==="services"&&<HorizontalChart title={t("chartServices")} description={t("chartServicesBody", { month: monthLabel })} rows={serviceRows} total={report?.totals.Sessions ?? null} loading={!report} locale={locale} />}
+        {chart==="locations"&&<HorizontalChart title={t("chartLocations")} description={t("chartLocationsBody", { month: monthLabel })} rows={placeRows} total={report?.totals.Sessions ?? null} loading={!report} locale={locale} />}
       </div>
 
       <div className={styles.insightStats}>
@@ -116,22 +122,23 @@ function TrendChart({ days, locale, title }: { days: DayPoint[]; locale: Locale;
       </div>
       <div className={styles.trendPlot}>
         {ticks.map((tick) => (
-          <i key={tick} className={styles.trendGridLine} style={{ bottom: `${(tick / axisMax) * 100}%` }} />
+          <i key={tick} className={styles.trendGridLine} style={{ "--tick": tick / axisMax } as CSSProperties} />
         ))}
         {days.map((day) => {
           const height = highest ? (day.count / axisMax) * 100 : 0;
           const isPeak = highest > 0 && day.count === highest;
           return (
             <div key={day.date} className={styles.trendColumn}>
-              <span className={styles.trendValue}>{day.count > 0 ? countLabel(day.count, locale) : ""}</span>
+              <span className={styles.trendValue} style={{bottom:`calc(${height}% + .35rem)`}}>{day.count > 0 ? countLabel(day.count, locale) : ""}</span>
               <span className={styles.trendTrack}>
                 <i
                   className={styles.trendBar}
+                  title={`${day.date}: ${countLabel(day.count, locale)}`}
                   data-peak={isPeak || undefined}
                   style={{ height: `${Math.max(height, day.count > 0 ? 2 : 0)}%` }}
                 />
               </span>
-              <span className={styles.trendDay}>{formatWeekdayShort(`${day.date}T05:00:00Z`, locale)}</span>
+              <span className={styles.trendDay}>{formatWeekdayShort(`${day.date}T05:00:00Z`, locale)}<small>{Number(day.date.slice(-2))}</small></span>
             </div>
           );
         })}

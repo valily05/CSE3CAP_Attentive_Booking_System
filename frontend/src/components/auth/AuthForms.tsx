@@ -14,11 +14,12 @@ import { api, errorCode } from "@/lib/api";
 import { useAppLocale } from "@/lib/i18n";
 import type { Me, Role } from "@/lib/types";
 import { Field } from "@/components/ui/Field";
+import {PhoneNumberInput} from "@/components/ui/PhoneNumberInput";
 import styles from "./AuthForms.module.css";
 import {emailVerificationEvent,emailVerificationStorageKey,type EmailVerificationNotice} from "@/lib/email-verification";
 import {AccountMenu} from "./AccountMenu";
 import {saveRegistrationRecovery,readRegistrationRecovery,recoveryLoginHref} from "@/lib/registration-recovery";
-import {getCountries,getCountryCallingCode,parsePhoneNumberFromString,type CountryCode} from "libphonenumber-js";
+import {getCountries,getCountryCallingCode,parsePhoneNumberFromString,type CountryCode} from "libphonenumber-js/max";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { passwordChecks } from "@/lib/password";
 import { residenceCountries, residenceCities, zoneLabel } from "@/lib/residence";
@@ -92,7 +93,7 @@ export function SignUpForm() {
   const [phoneCountry,setPhoneCountry]=useState<CountryCode>("ID");
   const parsedPhone=parsePhoneNumberFromString(phone,phoneCountry);
   const normalizedPhone=parsedPhone?.number||"";
-  const phoneValid=Boolean(parsedPhone?.isPossible());
+  const phoneValid=Boolean(parsedPhone?.isValid());
   const regionNames=new Intl.DisplayNames([locale],{type:"region"});
   const phoneOptions=getCountries().map(code=>({value:code,label:regionNames.of(code)||code,flag:code,detail:"+"+getCountryCallingCode(code)})).sort((a,b)=>a.label.localeCompare(b.label,locale));
   const menuLabels={searchLabel:t("searchOptions"),noResults:t("noMatchingOptions")};
@@ -138,7 +139,7 @@ export function SignUpForm() {
         {showEmailError&&<small id={validationId+"-email"} className={styles.fieldError}>{t("emailFormatHint")}</small>}
       </label>
       <PasswordField label={t("password")} name="password" autoComplete="new-password" placeholder={t("newPasswordPlaceholder")} required strength value={values.password} onChange={e=>setValues({...values,password:e.target.value})} />
-      <div className="field"><label htmlFor="signup-phone">{t("phone")} <span className="required-marker" aria-hidden="true">*</span></label><div className={styles.phoneControl}><AccountMenu compact label={t("phoneCountry")} value={phoneCountry} options={phoneOptions} {...menuLabels} onChange={value=>setPhoneCountry(value as CountryCode)}/><input id="signup-phone" aria-invalid={phoneTouched&&!phoneValid} aria-describedby={phoneTouched&&!phoneValid?validationId+"-phone":undefined} onBlur={()=>setPhoneTouched(true)} aria-label={t("phone")} name="phone" type="tel" autoComplete="tel-national" inputMode="tel" placeholder="812 3456 7890" required value={values.phone} onChange={e=>{const value=e.target.value;if(value.trim().startsWith("+")){const parsed=parsePhoneNumberFromString(value);if(parsed?.country)setPhoneCountry(parsed.country);}setValues({...values,phone:value});}}/></div>{phoneTouched&&!phoneValid&&<small id={validationId+"-phone"} className={styles.fieldError}>{t("phoneFormatHint")}</small>}</div>
+      <div className="field"><label htmlFor="signup-phone">{t("phone")} <span className="required-marker" aria-hidden="true">*</span></label><div className={styles.phoneControl}><AccountMenu compact label={t("phoneCountry")} value={phoneCountry} options={phoneOptions} {...menuLabels} onChange={value=>setPhoneCountry(value as CountryCode)}/><PhoneNumberInput country={phoneCountry} id="signup-phone" aria-invalid={phoneTouched&&!phoneValid} aria-describedby={phoneTouched&&!phoneValid?validationId+"-phone":undefined} onBlur={()=>setPhoneTouched(true)} aria-label={t("phone")} name="phone" type="tel" autoComplete="tel-national" inputMode="tel" placeholder="81234567890" required value={values.phone} onChange={e=>setValues({...values,phone:e.target.value})}/></div>{phoneTouched&&!phoneValid&&<small id={validationId+"-phone"} className={styles.fieldError}>{t("phoneFormatHint")}</small>}</div>
       <AccountMenu label={t("residenceCountry")} required value={country} placeholder={t("chooseCountry")} options={residenceCountries.map(code=>({value:code,label:t(`countries.${code}`),flag:code==="OTHER"?undefined:code}))} {...menuLabels} onChange={selected=>{setCountry(selected);setCity("");setOtherCountry("");setZone("");if(selected==="OTHER")setOtherZones(["UTC",...Intl.supportedValuesOf("timeZone")]);}}/>
       {country==="OTHER" && <Field label={t("otherCountryName")} name="otherCountry" autoComplete="country-name" placeholder={t("countryPlaceholder")} required maxLength={100} value={otherCountry} onChange={e=>setOtherCountry(e.target.value)} />}
       <div className="field"><AccountMenu label={t("residenceCity")} required disabled={!country} value={country==="OTHER"?zone:city} placeholder={t("chooseCity")} options={country==="OTHER"?otherZones.map(value=>({value,label:zoneLabel(value)})):Object.entries(residenceCities[country]||{}).map(([name,value])=>({value:name,label:zoneLabel(value,name)}))} {...menuLabels} onChange={value=>{if(country==="OTHER"){setZone(value);setCity(value.split("/").at(-1)?.replaceAll("_"," ")||value);}else{setCity(value);setZone(residenceCities[country]?.[value]||"");}}}/></div>

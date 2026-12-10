@@ -4,7 +4,7 @@ import {useTranslations,useLocale} from "next-intl";
 import {useRouter} from "next/navigation";
 import {UserRound,Mail,LockKeyhole,ArrowUpRight,Check,ShieldCheck,MapPin} from "lucide-react";
 import Link from "next/link";
-import {getCountries,getCountryCallingCode,parsePhoneNumberFromString,type CountryCode} from "libphonenumber-js";
+import {getCountries,getCountryCallingCode,parsePhoneNumberFromString,type CountryCode} from "libphonenumber-js/max";
 import {AccountMenu} from "@/components/auth/AccountMenu";
 import {PasswordField} from "@/components/ui/PasswordField";
 import {passwordChecks} from "@/lib/password";
@@ -12,6 +12,7 @@ import {residenceCountries,residenceCities,zoneLabel} from "@/lib/residence";
 import {api,errorCode} from "@/lib/api";
 import {showToast} from "@/lib/toast";
 import {useSession} from "@/components/shell/Session";
+import {PhoneNumberInput} from "@/components/ui/PhoneNumberInput";
 import styles from "./ProfilePage.module.css";
 type Profile={name:string;email:string;phone:string;country:string;otherCountry:string;city:string;timeZone:string;pendingEmail:string};
 export function ProfilePage(){
@@ -23,7 +24,7 @@ export function ProfilePage(){
  const message=(code:string)=>errors.has(code)?errors(code):errors("internal");
  async function submit(section:string,action:()=>Promise<void>){if(busy)return;setBusy(section);setError(null);try{await action()}catch(e){const text=section!=="details"&&errorCode(e)==="bad_credentials"?t("wrongPassword"):message(errorCode(e));setError({section,message:text});showToast(text,true)}finally{setBusy("")}}
  if(!profile||!saved)return <main className={styles.page}><p role={loadError?"alert":"status"}>{loadError?message(loadError):t("loading")}</p>{loadError&&<button className="button-quiet" onClick={()=>window.location.reload()}>{t("retry")}</button>}</main>;
- const parsed=parsePhoneNumberFromString(phone,country),normalized=parsed?.number||"",phoneValid=Boolean(parsed?.isPossible());
+ const parsed=parsePhoneNumberFromString(phone,country),normalized=parsed?.number||"",phoneValid=Boolean(parsed?.isValid());
  const validDetails=Boolean(profile.name.trim()&&phoneValid&&profile.country&&profile.city&&profile.timeZone&&(profile.country!=="OTHER"||profile.otherCountry.trim().length>=2));
  const dirty=JSON.stringify({...profile,phone:normalized})!==JSON.stringify(saved);
  const emailValid=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail.trim())&&!newEmail.includes("..");
@@ -39,7 +40,7 @@ export function ProfilePage(){
  <div className={styles.sections}>
  <section id="personal-details" role="tabpanel" aria-labelledby="personal-details-tab" hidden={active!=="details"} className={styles.card}><header><span><UserRound size={21}/></span><div><h2>{t("details")}</h2><p>{t("detailsBody")}</p></div></header><form onSubmit={(e:FormEvent)=>{e.preventDefault();if(!validDetails||!dirty)return;void submit("details",async()=>{const value={...profile,name:profile.name.trim(),phone:normalized};await api.put("/api/me/profile",{name:value.name,phone:value.phone,country:value.country,otherCountry:value.country==="OTHER"?value.otherCountry:"",city:value.city,timeZone:value.timeZone});setProfile(value);setSaved(value);await session.refresh();showToast(t("saved"),false)})}}>
  <fieldset disabled={Boolean(busy)}><div className={styles.fields}><label className="field"><span>{a("name")}<span className="required-marker"> *</span></span><input value={profile.name} required maxLength={160} autoComplete="name" placeholder={t("namePlaceholder")} onChange={e=>setProfile({...profile,name:e.target.value})}/></label>
- <div className="field"><label htmlFor="profile-phone">{a("phone")}<span className="required-marker"> *</span></label><div className={styles.phone}><AccountMenu compact label={t("callingCode")} value={country} options={phoneOptions} {...menuLabels} onChange={value=>setCountry(value as CountryCode)}/><input id="profile-phone" type="tel" value={phone} required autoComplete="tel-national" placeholder={t("phonePlaceholder")} onChange={e=>setPhone(e.target.value)}/></div>{phone&&!phoneValid&&<small className={styles.error}>{errors("invalid_phone")}</small>}</div>
+ <div className="field"><label htmlFor="profile-phone">{a("phone")}<span className="required-marker"> *</span></label><div className={styles.phone}><AccountMenu compact label={t("callingCode")} value={country} options={phoneOptions} {...menuLabels} onChange={value=>setCountry(value as CountryCode)}/><PhoneNumberInput country={country} id="profile-phone" type="tel" value={phone} required autoComplete="tel-national" placeholder={t("phonePlaceholder")} onChange={e=>setPhone(e.target.value)}/></div>{phone&&!phoneValid&&<small className={styles.error}>{errors("invalid_phone")}</small>}</div>
  <AccountMenu label={a("residenceCountry")} value={profile.country} required options={residenceCountries.map(code=>({value:code,label:a(`countries.${code}`),flag:code==="OTHER"?undefined:code}))} {...menuLabels} onChange={value=>setProfile({...profile,country:value,otherCountry:"",city:"",timeZone:""})}/>
  <AccountMenu label={a("residenceCity")} value={profile.country==="OTHER"?profile.timeZone:profile.city} required placeholder={a("chooseCity")} options={profile.country==="OTHER"?["UTC",...Intl.supportedValuesOf("timeZone")].map(zone=>({value:zone,label:zoneLabel(zone)})):Object.entries(residenceCities[profile.country]||{}).map(([city,zone])=>({value:city,label:zoneLabel(zone,city)}))} {...menuLabels} onChange={value=>setProfile({...profile,city:profile.country==="OTHER"?value.split('/').at(-1)?.replaceAll('_',' ')||value:value,timeZone:profile.country==="OTHER"?value:residenceCities[profile.country]?.[value]||""})}/>
  {profile.country==="OTHER"&&<label className="field"><span>{a("otherCountryName")}</span><input value={profile.otherCountry} required minLength={2} maxLength={100} placeholder={a("countryPlaceholder")} onChange={e=>setProfile({...profile,otherCountry:e.target.value})}/></label>}</div>{inlineError("details")}<footer><p>{t("saveHint")}</p><button className="button" disabled={!validDetails||!dirty||Boolean(busy)}>{t(busy==="details"?"saving":"save")}</button></footer></fieldset></form></section>

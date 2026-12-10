@@ -38,12 +38,12 @@ describe("Home", () => {
     );
     renderWithIntl(<Home />);
 
-    const how = screen.getByRole("region", { name: "How urgent booking works" });
+    const how = screen.getByRole("region", { name: "How priority booking works" });
     expect(within(how).getAllByRole("tab")).toHaveLength(4);
     expect(within(how).getByRole("heading",{name:"Only your name and email."})).toBeInTheDocument();
     const user=userEvent.setup();await user.click(within(how).getByRole("button",{name:"In person"}));await user.click(within(how).getByRole("tab",{name:/Save your QR pass/}));
     expect(within(how).getByRole("heading",{name:"Keep your booking pass close."})).toBeInTheDocument();
-    expect(within(how).getByRole("link",{name:"Start urgent booking"})).toHaveAttribute("href","/urgent-scheduling");
+    expect(within(how).getByRole("link",{name:"Start priority booking"})).toHaveAttribute("href","/urgent-scheduling");
     await user.click(within(how).getByRole("button",{name:"Online"}));
     await user.click(within(how).getByRole("tab",{name:/Send code via WhatsApp/}));
     expect(within(how).getByRole("heading",{name:"Send your code to Attentive."})).toBeInTheDocument();

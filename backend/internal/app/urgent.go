@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"careconnect/internal/domain/auth"
 	"careconnect/internal/email"
 	"careconnect/internal/store"
 )
@@ -41,11 +42,14 @@ func (a *App) CreateUrgent(ctx context.Context, in UrgentInput) (store.UrgentReq
 	address, err := mail.ParseAddress(in.Email)
 	if !in.Acknowledged || in.CustomerName == "" || utf8.RuneCountInString(in.CustomerName) > 160 ||
 		len(in.Email) > 254 || err != nil || address.Address != in.Email ||
-		(in.WhatsAppNumber != "" && !urgentPhone.MatchString(in.WhatsAppNumber)) ||
 		(in.SessionType != "online" && in.SessionType != "onsite") ||
 		(in.SessionType == "online" && in.LocationID != "") ||
 		(in.SessionType == "onsite" && (in.LocationID == "" || len(in.LocationID) > 100)) {
 		return store.UrgentRequest{}, "", ErrBadRequest
+	}
+	in.WhatsAppNumber = auth.NormalizePhone(in.WhatsAppNumber)
+	if in.WhatsAppNumber != "" && (!strings.HasPrefix(in.WhatsAppNumber, "+") || !auth.ValidPhone(in.WhatsAppNumber)) {
+		return store.UrgentRequest{}, "", auth.ErrInvalidPhone
 	}
 	token, hash, err := newToken()
 	if err != nil {
@@ -112,9 +116,9 @@ func urgentWhatsAppLink(code, locale string) string {
 	if !urgentPhone.MatchString("+" + number) {
 		return ""
 	}
-	message := "Hi Attentive, my urgent booking code is " + code + ". Please help me arrange the earliest available session."
+	message := "Hi Attentive, my priority booking code is " + code + ". Please help me arrange the earliest available session."
 	if locale != "en" {
-		message = "Halo Attentive, kode pemesanan mendesak saya " + code + ". Mohon bantu atur sesi yang paling awal tersedia."
+		message = "Halo Attentive, kode pemesanan prioritas saya " + code + ". Mohon bantu atur sesi yang paling awal tersedia."
 	}
 	return "https://wa.me/" + number + "?text=" + url.QueryEscape(message)
 }

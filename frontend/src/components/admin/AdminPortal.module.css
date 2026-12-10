@@ -412,3 +412,5 @@
 
 /* Let the schedule empty state fill the same-height dashboard panel. */
 .dashboardColumns>section:first-child{display:flex;flex-direction:column}.dashboardColumns>section:first-child>header{flex-shrink:0}.dashboardColumns>section:first-child>.empty{flex:1;display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box}
+
+.dashboardColumns:has(>.panel:only-child){grid-template-columns:minmax(0,1fr)}

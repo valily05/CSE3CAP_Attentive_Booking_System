@@ -26,7 +26,7 @@
   "staff_booking_changed.body": "Halo,\n\nBooking {{.Code}} dengan {{.FirstName}} telah berubah.\n\nTanggal: {{.Date}}\nWaktu: {{.Time}}\nTempat: {{.Place}}\n\n{{.Link}}",
   "urgent_recovery.subject": "Pulihkan permintaan Attentive {{.Code}}",
   "urgent_recovery.body": "Gunakan tautan sekali pakai ini untuk mengakses permintaan dan mengunduh QR yang sama. Berlaku 24 jam.\n{{.Link}}\n\nAbaikan jika Anda tidak meminta email ini.",
-  "urgent_received.subject": "Permintaan mendesak Anda telah kami terima — {{.Code}}",
+  "urgent_received.subject": "Permintaan prioritas Anda telah kami terima — {{.Code}}",
   "urgent_received.body": "Halo {{.FirstName}},\n\nPermintaan Anda telah kami terima. Admin akan meninjau dan membantu mengatur sesi paling awal yang tersedia.\n\nKode permintaan Anda {{.Code}}. Email ini adalah tanda terima, bukan konfirmasi janji temu.\n{{if eq .RequestMode \"online\"}}Kirim kode ini ke admin melalui WhatsApp untuk mengatur sesi online.{{else}}Simpan kode QR pemesanan dan tunjukkan kepada admin saat tiba.{{end}}\n{{if .WhatsAppLink}}Hubungi admin di sini:\n{{.WhatsAppLink}}{{end}}\n\nBuka kembali permintaan melalui lonceng notifikasi di browser yang Anda gunakan.",
   "client_access.subject": "Tautan akses Attentive Anda",
   "client_access.body": "Staf mengajukan aktivasi akun atau verifikasi email atas persetujuan Anda. Tautan sekali pakai berlaku 24 jam. Kata sandi lama tetap berlaku untuk perubahan alamat email.\n{{.Link}}",

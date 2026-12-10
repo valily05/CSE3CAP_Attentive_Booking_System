@@ -7,6 +7,7 @@ import { api, errorCode } from "@/lib/api";
 import type { Created } from "@/lib/types";
 import { Field } from "@/components/ui/Field";
 import { useDirectory } from "./useDirectory";
+import {contactPhoneNumber} from "@/components/ui/PhoneNumberInput";
 import styles from "./Admin.module.css";
 
 type ClientHit = { id: string; name: string; phone: string; email: string };
@@ -51,10 +52,12 @@ export function NewBookingForm() {
   const places = psych?.sessionTypes.includes("in_person") ? psych.locationIds : [];
 
   async function createClient(fs: HTMLFieldSetElement) {
+    const phoneInput=fs.querySelector<HTMLInputElement>('[name="cphone"]');
+    if(phoneInput&&!phoneInput.reportValidity())return;
     const get = (n: string) => (fs.querySelector(`[name="${n}"]`) as HTMLInputElement).value;
     try {
-      const r = await api.post<{ id: string }>("/api/admin/clients", { name: get("cname"), phone: get("cphone"), email: get("cemail") });
-      setClient({ id: r.id, name: get("cname"), phone: get("cphone"), email: get("cemail") });
+      const r = await api.post<{ id: string }>("/api/admin/clients", { name: get("cname"), phone: contactPhoneNumber(get("cphone")), email: get("cemail") });
+      setClient({ id: r.id, name: get("cname"), phone: contactPhoneNumber(get("cphone")), email: get("cemail") });
       setError(null);
     } catch (err) {
       setError(errorCode(err));

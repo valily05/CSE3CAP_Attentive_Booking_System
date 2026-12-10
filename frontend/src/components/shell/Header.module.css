@@ -212,3 +212,13 @@
 .urgent{width:auto;min-width:max-content;padding-inline:.85rem}
 .urgent .urgentLabel{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
 @media(max-width:60rem){.urgent{font-size:.7rem;padding-inline:.6rem}}
+/* Allow the full Priority booking label without overflowing narrow headers. */
+@media(max-width:34rem){.tools{width:100%;min-width:0;max-width:100%;gap:.25rem;flex-wrap:wrap}.tools .theme,.tools .auth,.tools .profile{width:2.25rem;min-width:2.25rem;height:2.25rem;min-height:2.25rem}.lang button{min-width:1.5rem;min-height:1.75rem;padding-inline:.25rem}.urgent{font-size:.65rem;min-height:2.25rem;padding-inline:.5rem}}
+@media(min-width:48rem) and (max-width:62rem){
+ .header{grid-template-columns:auto minmax(0,1fr) auto;column-gap:.6rem}
+ .tools{grid-column:3;grid-row:1}
+ .nav,.header:has(.createAccount) .nav{grid-column:2;grid-row:1}
+ .nav ul{gap:.7rem}
+ .nav a{font-size:.72rem;white-space:nowrap}
+ .logo{height:1.85rem}
+}

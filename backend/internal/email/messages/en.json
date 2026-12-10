@@ -26,7 +26,7 @@
   "staff_booking_changed.body": "Hello,\n\nBooking {{.Code}} with {{.FirstName}} has changed.\n\nDate: {{.Date}}\nTime: {{.Time}}\nWhere: {{.Place}}\n\n{{.Link}}",
   "urgent_recovery.subject": "Recover your Attentive request {{.Code}}",
   "urgent_recovery.body": "Use this single-use link to access your existing request and regenerate its QR image. The link expires in 24 hours.\n{{.Link}}\n\nIf you did not request this email, you can ignore it.",
-  "urgent_received.subject": "We’ve received your urgent request — {{.Code}}",
+  "urgent_received.subject": "We’ve received your priority request — {{.Code}}",
   "urgent_received.body": "Hi {{.FirstName}},\n\nWe’ve received your request. Our admin team will review it and help arrange the earliest available session.\n\nYour request code is {{.Code}}. This is a request receipt, not a confirmed appointment.\n{{if eq .RequestMode \"online\"}}Send this code to our admin on WhatsApp to continue arranging your online session.{{else}}Keep your booking QR code and show it to our admin when you arrive.{{end}}\n{{if .WhatsAppLink}}You can reach our admin here:\n{{.WhatsAppLink}}{{end}}\n\nYou can reopen your request through the notification bell in the browser you used.",
   "client_access.subject": "Your Attentive access link",
   "client_access.body": "Staff have requested account activation or email verification with your consent. Open this single-use link, valid for 24 hours, to continue. Your existing password will remain in place for an email address update.\n{{.Link}}",

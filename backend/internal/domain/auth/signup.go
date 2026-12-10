@@ -9,6 +9,7 @@ import (
 	_ "time/tzdata"
 	"unicode/utf8"
 
+	"github.com/nyaruka/phonenumbers/v2"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -30,8 +31,8 @@ type SignUp struct {
 	Country, OtherCountry, City, TimeZone string
 }
 
-// Indonesian mobile numbers: 08xx… or +628xx…, 10-14 digits in total.
-var phonePattern = regexp.MustCompile(`^(?:\+62|62|0)8\d{8,11}$`)
+// Reject free text and extensions before checking country numbering rules.
+var phonePattern = regexp.MustCompile(`^\+?[0-9]+$`)
 
 // NormalizePhone strips spaces and dashes.
 func NormalizePhone(p string) string {
@@ -41,7 +42,14 @@ func NormalizePhone(p string) string {
 // ValidPhone validates contact numbers independently of account registration.
 func ValidPhone(phone string) bool {
 	p := NormalizePhone(phone)
-	return phonePattern.MatchString(p) || regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`).MatchString(p)
+	if !phonePattern.MatchString(p) {
+		return false
+	}
+	if strings.HasPrefix(p, "62") {
+		p = "+" + p
+	}
+	number, err := phonenumbers.Parse(p, "ID")
+	return err == nil && phonenumbers.IsValidNumber(number)
 }
 
 // ValidateSignUp checks a sign-up form.

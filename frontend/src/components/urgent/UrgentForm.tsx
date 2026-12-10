@@ -1,16 +1,17 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import {getCountries,getCountryCallingCode,type CountryCode} from "libphonenumber-js";
+import {getCountries,getCountryCallingCode,parsePhoneNumberFromString,type CountryCode} from "libphonenumber-js/max";
 import {AccountMenu} from "@/components/auth/AccountMenu";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { MapPin, Video, UserRound, CalendarCheck, Ticket, Bell, TriangleAlert } from "lucide-react";
+import { MapPin, Video, Bell, TriangleAlert } from "lucide-react";
 import { api, errorCode } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import type { UrgentReceipt } from "./types";
 import { useAppLocale } from "@/lib/i18n";
 import { saveUrgentNotification } from "@/lib/urgentNotifications";
+import {PhoneNumberInput} from "@/components/ui/PhoneNumberInput";
 import styles from "./Urgent.module.css";
 
 export function UrgentForm() {
@@ -19,7 +20,17 @@ export function UrgentForm() {
   const auth=useTranslations("auth");
   const router = useRouter();
   const locale = useAppLocale();
+  const [phone,setPhone]=useState("");
+  const [phoneTouched,setPhoneTouched]=useState(false);
+  const [phoneRejected,setPhoneRejected]=useState(false);
+  const phoneBox=useRef<HTMLDivElement>(null);
+  function rejectPhoneLetters(){
+    setPhoneRejected(true);
+    if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)phoneBox.current?.animate([{transform:"translateX(0)"},{transform:"translateX(-4px)"},{transform:"translateX(4px)"},{transform:"translateX(-4px)"},{transform:"translateX(0)"}],{duration:300});
+  }
   const [phoneCountry,setPhoneCountry]=useState<CountryCode>("ID");
+  const parsedPhone=parsePhoneNumberFromString(phone,phoneCountry);
+  const phoneValid=!phone||Boolean(parsedPhone?.isValid()&&parsedPhone.countryCallingCode===getCountryCallingCode(phoneCountry));
   const regionNames=new Intl.DisplayNames([locale],{type:"region"});
   const phoneOptions=getCountries().map(code=>({value:code,label:regionNames.of(code)||code,flag:code,detail:"+"+getCountryCallingCode(code)})).sort((a,b)=>a.label.localeCompare(b.label,locale));
   const { data, error: catalogError } = useApi<{ locations: { id: string; name: string; active: boolean }[] }>("/api/catalog");
@@ -33,12 +44,11 @@ export function UrgentForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (submitting.current || !phoneValid) return;
     submitting.current = true;
     setBusy(true);
     setError("");
     const fields = new FormData(event.currentTarget);
-    const phone = String(fields.get("phone") ?? "").replace(/[\s()-]/g, "").replace(/^0/, "");
     if (!submissionKey.current) {
       try { submissionKey.current = sessionStorage.getItem("urgent-submission-draft") || ""; } catch { /* Storage is optional. */ }
       if (!submissionKey.current) {
@@ -51,7 +61,7 @@ export function UrgentForm() {
       const result = await api.post<{ request: UrgentReceipt; token: string }>("/api/urgent-requests", {
         customerName: fields.get("name"),
         email: fields.get("email"),
-        whatsappNumber: phone ? String(fields.get("country")) + phone : "",
+        whatsappNumber: phone ? parsedPhone?.number : "",
         sessionType: mode,
         locationId: mode === "onsite" ? fields.get("location") : "",
         acknowledged,
@@ -78,7 +88,7 @@ export function UrgentForm() {
       <header className={styles.formHeader}><h1>{t("title")}</h1><p className={styles.muted}>{t("subtitle")}</p></header>
       <div className={styles.formLayout}>
       <form className={styles.card+" "+styles.requestForm} onSubmit={submit}>
-        <h2 className={styles.formSectionTitle}><UserRound size={19} aria-hidden="true"/>{t("detailsTitle")}</h2>
+        <h2 className={styles.formSectionTitle}>{t("detailsTitle")}</h2>
         <div className={styles.detailsFields}><label className="field"><span>{t("name")} <span className="required-marker" aria-hidden="true">*</span></span><input placeholder={t("namePlaceholder")} name="name" aria-label={t("name")} autoComplete="name" maxLength={160} required /></label>
         <label className="field"><span>{t("email")} <span className="required-marker" aria-hidden="true">*</span></span><input placeholder={t("emailPlaceholder")} name="email" aria-label={t("email")} type="email" autoComplete="email" maxLength={254} required onBlur={(event) => {
           try {
@@ -90,15 +100,15 @@ export function UrgentForm() {
         {recent && <p className={styles.warning}>{t("repeatWarning")}</p>}
         <div className="field">
           <label htmlFor="urgent-phone">{t("phone")}</label>
-          <div className={styles.whatsappPhone}>
+          <div ref={phoneBox} className={styles.whatsappPhone}>
             <AccountMenu compact label={t("country")} value={phoneCountry} options={phoneOptions} searchLabel={auth("searchOptions")} noResults={auth("noMatchingOptions")} onChange={value=>setPhoneCountry(value as CountryCode)}/>
             <input type="hidden" name="country" value={"+"+getCountryCallingCode(phoneCountry)}/>
-            <input id="urgent-phone" name="phone" type="tel" autoComplete="tel-national" inputMode="tel" pattern="[0-9 ()-]{6,20}" aria-describedby="urgent-phone-hint" />
+            <PhoneNumberInput onRejectedInput={rejectPhoneLetters} country={phoneCountry} value={phone} onChange={event=>{setPhone(event.target.value);if(!/[a-zA-Z]/.test(event.target.value)&&event.target.value!==phone)setPhoneRejected(false)}} onBlur={()=>setPhoneTouched(true)} aria-invalid={phoneTouched&&!phoneValid} id="urgent-phone" name="phone" type="tel" autoComplete="tel-national" inputMode="tel" pattern="[0-9]{6,15}" maxLength={15} aria-describedby="urgent-phone-hint" />
           </div>
-          <small id="urgent-phone-hint">{t("phoneHint")}</small>
+          <small id="urgent-phone-hint" role={phoneRejected?"alert":undefined} className={phoneRejected||phoneTouched&&!phoneValid?styles.error:undefined}>{phoneRejected?errors("phone_digits_only"):phoneTouched&&!phoneValid?errors("invalid_phone"):t("phoneHint")}</small>
         </div>
         <fieldset className={styles.modeFieldset}>
-          <legend><CalendarCheck size={19} aria-hidden="true"/>{t("session")}</legend>
+          <legend>{t("session")}</legend>
           <div className={styles.choices}>
             <label className={styles.choice}>
               <input type="radio" name="session" value="online" checked={mode === "online"} onChange={() => setMode("online")} required />
@@ -116,7 +126,7 @@ export function UrgentForm() {
         </select>{catalogError && <small role="alert">{errors(catalogError)}</small>}</div>}
         <section className={styles.warning}>
           <h2><TriangleAlert size={18} aria-hidden="true"/>{t("warningTitle")}</h2>
-          <p>{t("warning")}</p>
+          <p>{t("warning")} <a className={styles.crisisLink} href="https://findahelpline.com/countries/id/topics/suicidal-thoughts" target="_blank" rel="noopener noreferrer">{t("crisisSupportLink")}</a></p>
           <label className={styles.ack}><input type="checkbox" required checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} /><span>{t("acknowledgement")}</span></label>
         </section>
         {error && <p role="alert" className={styles.error}>{errors(error)}</p>}
@@ -124,7 +134,7 @@ export function UrgentForm() {
       </form>
       <aside className={styles.formGuide}>
         <header className={styles.guideIntro}>
-          <span className={styles.guideIcon}><Ticket size={24} strokeWidth={1.4} aria-hidden="true"/></span>
+
           <div><h2>{t("guideTitle")}</h2><p>{t("guideBody")}</p></div>
         </header>
         <ol>{[1,2,3].map(n=><li key={n}><span>{n}</span><div><strong>{t(`guideStep${n}`)}</strong><p>{t(`guideStep${n}Body`)}</p></div></li>)}</ol>

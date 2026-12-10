@@ -19,7 +19,7 @@ func TestUrgentPublicValidationAndReceipt(t *testing.T) {
 	for _, change := range []map[string]any{
 		{"submittedAt": "1900-01-01T00:00:00Z"},
 		{"email": "invalid"}, {"sessionType": ""}, {"acknowledged": false},
-		{"sessionType": "onsite"}, {"whatsappNumber": "123"}, {"sessionType": "online", "locationId": "unknown"},
+		{"sessionType": "onsite"}, {"whatsappNumber": "123"}, {"whatsappNumber": "+6512345678"}, {"whatsappNumber": "+999812345678"}, {"sessionType": "online", "locationId": "unknown"},
 	} {
 		body := map[string]any{}
 		for key, value := range base {
@@ -33,7 +33,11 @@ func TestUrgentPublicValidationAndReceipt(t *testing.T) {
 			body["email"] = fmt.Sprintf("invalid-%v@example.test", len(fmt.Sprint(change)))
 		}
 		status := c.Do("POST", "/api/urgent-requests", body, nil)
-		if status != 400 {
+		want := 400
+		if _, phoneChanged := change["whatsappNumber"]; phoneChanged {
+			want = 422
+		}
+		if status != want {
 			t.Fatalf("invalid input %v returned %d", change, status)
 		}
 	}

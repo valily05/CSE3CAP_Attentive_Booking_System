@@ -72,12 +72,12 @@ func TestPasswordHash_VerifiesOnlyTheRightPassword(t *testing.T) {
 }
 
 func TestValidPhoneIndependentOfResidence(t *testing.T) {
-	for _, number := range []string{"081234567890", "+6281234567890", "+65 8123 4567"} {
+	for _, number := range []string{"081234567890", "+6281234567890", "+65 8123 4567", "+12025550123", "+442079460018"} {
 		if !auth.ValidPhone(number) {
 			t.Errorf("valid contact number rejected: %q", number)
 		}
 	}
-	for _, number := range []string{"", "abc", "123", "+012345678"} {
+	for _, number := range []string{"", "abc", "123", "+012345678", "+6512345678", "+6500000000", "+999812345678", "+6281234", "+12025550123ext4"} {
 		if auth.ValidPhone(number) {
 			t.Errorf("invalid contact number accepted: %q", number)
 		}

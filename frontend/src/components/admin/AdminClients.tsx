@@ -26,6 +26,7 @@ import { useAppLocale } from "@/lib/i18n";
 import { adminHref, branchLocation, useAdminBranch, useAdminBranchName } from "./AdminBranch";
 import portalStyles from "./AdminPortal.module.css";
 import formStyles from "./Admin.module.css";
+import {contactPhoneNumber} from "@/components/ui/PhoneNumberInput";
 import styles from "./AdminClients.module.css";
 
 type ClientRecord = {
@@ -378,12 +379,12 @@ function ClientFormDialog({
       if (client) {
         const res = await api.put<{ emailPending?: boolean }>(`/api/admin/clients/${client.id}`, {
           name,
-          phone,
+          phone: contactPhoneNumber(phone),
           email,
         });
         onSaved(res.emailPending ? t("clientSavedEmailPending") : t("clientSaved"));
       } else {
-        await api.post<{ id: string }>("/api/admin/clients", { name, phone, email });
+        await api.post<{ id: string }>("/api/admin/clients", { name, phone: contactPhoneNumber(phone), email });
         onSaved(t("clientCreated"));
       }
     } catch (e) {
