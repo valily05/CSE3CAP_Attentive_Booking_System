@@ -3,7 +3,12 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 // The Go API. Server-side only, so it is never sent to the browser.
-const apiURL = process.env.API_URL ?? "http://localhost:8080";
+const apiURL = (process.env.API_URL ?? "http://localhost:8080").replace(/\/+$/, "");
+// This value is baked into standalone rewrites. Internal DNS need not resolve at build time.
+const apiEndpoint = new URL(apiURL);
+if (!["http:", "https:"].includes(apiEndpoint.protocol) || apiEndpoint.username || apiEndpoint.password || apiEndpoint.pathname !== "/" || apiEndpoint.search || apiEndpoint.hash) {
+  throw new Error("API_URL must be an HTTP(S) origin without credentials, a path, or a query");
+}
 
 const nextConfig: NextConfig = {
   output: "standalone",

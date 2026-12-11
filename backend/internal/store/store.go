@@ -30,6 +30,9 @@ func Open(ctx context.Context, url string) (*Store, error) {
 	return &Store{pool: pool}, nil
 }
 
+// Ping checks database connectivity for readiness without exposing data.
+func (s *Store) Ping(ctx context.Context) error { return s.pool.Ping(ctx) }
+
 // Close releases the pool.
 func (s *Store) Close() { s.pool.Close() }
 

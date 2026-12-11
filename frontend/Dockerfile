@@ -1,6 +1,8 @@
+ARG NODE_VERSION=24.23.0
+
 
 # Dependencies
-FROM node:22-bookworm-slim AS deps
+FROM node:${NODE_VERSION}-bookworm-slim AS deps
 
 WORKDIR /app
 
@@ -9,7 +11,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 # Build
-FROM node:22-bookworm-slim AS builder
+FROM node:${NODE_VERSION}-bookworm-slim AS builder
 
 WORKDIR /app
 
@@ -25,7 +27,7 @@ ENV API_URL=${API_URL}
 RUN npm run build
 
 # Production runtime
-FROM node:22-bookworm-slim AS runner
+FROM node:${NODE_VERSION}-bookworm-slim AS runner
 
 WORKDIR /app
 

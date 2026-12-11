@@ -14,7 +14,7 @@ down: ## Stop containers
 	docker compose down
 
 seed: ## Reset the dev database with test data only
-	cd backend && ALLOW_RESET=yes $(GO) run ./cmd/seed -reset
+	cd backend && ALLOW_DEV_SEED=yes ALLOW_RESET=yes $(GO) run ./cmd/seed -reset
 
 api: ## Run the Go API on :8080
 	cd backend && $(GO) run ./cmd/api

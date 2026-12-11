@@ -86,7 +86,7 @@ func (s Brevo) Send(ctx context.Context, e Email) error {
 
 // FromEnv chooses Brevo when requested or when its API key is configured.
 // An incomplete Brevo configuration fails startup instead of falling back.
-func FromEnv(getenv func(string) string) (Sender, error) {
+func fromEnv(getenv func(string) string) (Sender, error) {
 	value := func(key, fallback string) string {
 		if v := strings.TrimSpace(getenv(key)); v != "" {
 			return v

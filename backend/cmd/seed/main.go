@@ -36,6 +36,9 @@ func main() {
 }
 
 func run(reset bool) error {
+	if err := allowSeed(os.Getenv); err != nil {
+		return err
+	}
 	ctx := context.Background()
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
@@ -72,7 +75,7 @@ func run(reset bool) error {
 		}
 	}
 
-	staffPass, err := auth.HashPassword("attentive-staff")
+	staffPass, err := auth.HashPassword(seedPassword("SEED_STAFF_PASSWORD", "attentive-staff"))
 	if err != nil {
 		return err
 	}
@@ -133,7 +136,7 @@ func run(reset bool) error {
 		}
 	}
 
-	clientPass, err := auth.HashPassword("attentive-client")
+	clientPass, err := auth.HashPassword(seedPassword("SEED_CLIENT_PASSWORD", "attentive-client"))
 	if err != nil {
 		return err
 	}
@@ -206,8 +209,15 @@ func run(reset bool) error {
 
 	slog.Info("seeded test data", "psychologists", len(psychs), "clients", len(clients), "bookings", made)
 	slog.Info("test logins (development only)",
-		"admin", "admin@attentive.test / attentive-staff",
-		"psychologist", "ayu@attentive.test / attentive-staff",
-		"client", "rina@example.test / attentive-client")
+		"admin", "admin@attentive.test",
+		"psychologist", "ayu@attentive.test",
+		"client", "rina@example.test")
 	return nil
+}
+
+func seedPassword(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
 }

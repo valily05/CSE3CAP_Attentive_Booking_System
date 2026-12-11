@@ -13,7 +13,7 @@ Clients find a psychologist, book a session online or in person, and change or c
 
 ## Setup
 
-You need Docker, Node 24 or newer, and Go 1.27. Run `make help` to see every command.
+You need Docker, Node 24.23.0 (see `frontend/.node-version` / `frontend/.nvmrc`), and Go 1.27. Run `make help` to see every command.
 
 ```bash
 make up        # Postgres on :5434 and Mailpit on :8025
@@ -78,3 +78,11 @@ The visual design is based on attentiveid.com (navy `#14284B`, brass `#D6A74D`, 
 - **Appointment card:** a tear-off stub carrying the booking code.
 
 
+
+## Railway staging
+
+See [the Railway staging runbook](docs/RAILWAY-STAGING.md). Preparation does not deploy anything. Staging must use its own PostgreSQL database and approved test email recipients.
+
+From `frontend/`, use `nvm use` (or your version manager's equivalent) before `npm ci`. Docker and CI use the same Node 24.23.0 version.
+
+`make seed` still seeds the local development database. Direct use of `go run ./cmd/seed` now requires `ALLOW_DEV_SEED=yes`; reset additionally requires `ALLOW_RESET=yes`. The seed command always refuses `APP_ENV=production` or Railway's production environment. Never point a seed command at a live database.

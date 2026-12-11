@@ -21,6 +21,7 @@ var ErrSlotTaken = errors.New("sorry, this time was just taken")
 const (
 	pgExclusionViolation = "23P01"
 	pgUniqueViolation    = "23505"
+	pgDeadlockDetected   = "40P01"
 )
 
 // NewBooking is a booking about to be made. Status is always Confirmed in
@@ -40,7 +41,8 @@ type NewBooking struct {
 // CreateBooking saves a confirmed booking and returns its ID and code.
 // The database's exclusion constraint is the final word on double booking.
 func (s *Store) CreateBooking(ctx context.Context, b NewBooking) (Created, error) {
-	for range 5 { // retry the (very unlikely) case of a duplicate code
+	var lastErr error
+	for range 5 { // retry rolled-back deadlocks and the unlikely duplicate code
 		code, err := booking.NewCode(rand.Reader)
 		if err != nil {
 			return Created{}, err
@@ -49,10 +51,16 @@ func (s *Store) CreateBooking(ctx context.Context, b NewBooking) (Created, error
 			code = b.UrgentCode
 		}
 		id, fresh, err := s.insertBooking(ctx, code, b)
+		lastErr = err
 		var pgErr *pgconn.PgError
 		switch {
 		case err == nil:
 			return Created{ID: id, Code: code, Fresh: fresh}, nil
+		case errors.As(err, &pgErr) && pgErr.Code == pgDeadlockDetected:
+			// Concurrent GiST exclusion checks can deadlock. BeginFunc has
+			// rolled back the whole transaction, so retry without duplicating
+			// the booking, contact or audit entries. The constraint still wins.
+			continue
 		case errors.As(err, &pgErr) && pgErr.Code == pgExclusionViolation:
 			return Created{}, ErrSlotTaken
 		case errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation && pgErr.ConstraintName == "booking_code_key":
@@ -64,7 +72,7 @@ func (s *Store) CreateBooking(ctx context.Context, b NewBooking) (Created, error
 			return Created{}, fmt.Errorf("create booking: %w", err)
 		}
 	}
-	return Created{}, errors.New("create booking: could not generate a unique code")
+	return Created{}, fmt.Errorf("create booking: retry limit reached: %w", lastErr)
 }
 
 // insertBooking writes the booking and its history entry in one transaction.

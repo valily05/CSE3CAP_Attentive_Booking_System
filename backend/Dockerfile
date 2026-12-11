@@ -23,7 +23,6 @@ WORKDIR /app
 
 COPY --from=builder /app/api ./api
 
-ENV HTTP_ADDR=:8080
 ENV TZ=Asia/Jakarta
 
 EXPOSE 8080

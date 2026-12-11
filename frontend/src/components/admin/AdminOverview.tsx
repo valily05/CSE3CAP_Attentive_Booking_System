@@ -35,7 +35,7 @@ export function AdminOverview() {
   const urgent = useApi<{ requests: Request[]; counts?: Record<string, number> }>(`/api/admin/urgent-requests?${new URLSearchParams({ location, status: "PENDING" })}`);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const list = sessions.data?.bookings ?? [];
+  const list = useMemo(() => sessions.data?.bookings ?? [], [sessions.data]);
   const selectedBooking = useMemo(() => list.find((b) => b.id === selectedId) ?? null, [list, selectedId]);
   const pending = urgent.data?.requests ?? [];
   const trendBookings = trend.data?.bookings;

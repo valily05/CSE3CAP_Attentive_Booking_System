@@ -61,6 +61,7 @@ func (s *Store) WaitingRequests(ctx context.Context, client string, active bool)
 	return out, rows.Err()
 }
 
+// WaitingByID returns an active waiting request by its identifier.
 func (s *Store) WaitingByID(ctx context.Context, id string) (WaitingRequest, error) {
 	rows, err := s.pool.Query(ctx, `SELECT w.id,w.client_id::text,COALESCE(w.psychologist_id::text,''),COALESCE(p.name,''),w.service_id,sv.name,w.preferred_date::text,w.preferred_date_end::text,w.periods,w.session_type,COALESCE(w.location_id,''),COALESCE(l.name,''),w.status,w.created_at,w.updated_at FROM session_waiting_list w LEFT JOIN psychologist p ON p.id=w.psychologist_id JOIN service sv ON sv.id=w.service_id LEFT JOIN location l ON l.id=w.location_id WHERE w.id::text=$1 AND w.status='active'`, id)
 	if err != nil {

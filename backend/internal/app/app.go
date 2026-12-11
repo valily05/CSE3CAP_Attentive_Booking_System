@@ -54,6 +54,9 @@ func New(d Deps) *App {
 	return &App{store: d.Store, clock: d.Clock, mail: d.Mail, base: d.BaseURL, log: d.Log}
 }
 
+// Ready reports whether the application can reach its database.
+func (a *App) Ready(ctx context.Context) error { return a.store.Ping(ctx) }
+
 // Actor is whoever is making a request.
 type Actor struct {
 	UserID         string

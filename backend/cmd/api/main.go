@@ -39,6 +39,10 @@ func run(log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	addr, err := listenAddress(os.Getenv)
+	if err != nil {
+		return err
+	}
 	st, err := store.Open(ctx, env("DATABASE_URL", "postgres://careconnect:careconnect@localhost:5434/careconnect?sslmode=disable"))
 	if err != nil {
 		return err
@@ -61,7 +65,7 @@ func run(log *slog.Logger) error {
 		go jobs(ctx, a, log)
 	}
 
-	srv := &http.Server{Addr: env("HTTP_ADDR", ":8080"), Handler: httpapi.New(a), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: addr, Handler: httpapi.New(a), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
