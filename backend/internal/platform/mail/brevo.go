@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	netmail "net/mail"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -70,10 +71,9 @@ func (s Brevo) Send(ctx context.Context, e Email) error {
 		return fmt.Errorf("brevo request failed: %w", err)
 	}
 	defer response.Body.Close()
-	if response.StatusCode != http.StatusCreated {
-		// Provider bodies may contain contact details; do not include them in logs.
-		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 64*1024))
-		return fmt.Errorf("brevo rejected email (HTTP %d)", response.StatusCode)
+	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
+		body, _ := io.ReadAll(io.LimitReader(response.Body, 8*1024))
+		return fmt.Errorf("brevo rejected email (HTTP %d): %s", response.StatusCode, s.errorBody(body, e))
 	}
 	var accepted struct {
 		MessageID string `json:"messageId"`
@@ -117,4 +117,32 @@ func fromEnv(getenv func(string) string) (Sender, error) {
 	default:
 		return nil, errors.New("MAIL_PROVIDER must be smtp or brevo")
 	}
+}
+
+// errorBody retains Brevo's diagnostic fields without logging arbitrary echoed payloads.
+func (s Brevo) errorBody(body []byte, e Email) string {
+	var diagnostic struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	}
+	if err := json.Unmarshal(body, &diagnostic); err != nil {
+		return "[non-JSON or oversized response omitted]"
+	}
+	// Exact known values are removed after JSON decoding, so escaped echoes are covered too.
+	for _, secret := range []string{s.APIKey, strings.TrimSpace(s.APIKey), e.To, s.FromEmail, e.Text, e.HTML} {
+		if secret != "" {
+			diagnostic.Code = strings.ReplaceAll(diagnostic.Code, secret, "[redacted]")
+			diagnostic.Message = strings.ReplaceAll(diagnostic.Message, secret, "[redacted]")
+		}
+	}
+	diagnostic.Code = redactBrevoDiagnostic(diagnostic.Code)
+	diagnostic.Message = redactBrevoDiagnostic(diagnostic.Message)
+	safe, _ := json.Marshal(diagnostic)
+	return string(safe)
+}
+
+var brevoDiagnosticSecrets = regexp.MustCompile(`(?i)(?:xkeysib-|xsmtpsib-)[a-z0-9_-]+|bearer\s+[^\s"',;]+|["']?(?:api[-_ ]?key|authorization|password|(?:access[_-]|refresh[_-])?token|secret|(?:set[-_])?cookie)["']?\s*(?:[:=]|\bis\b)\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}`)
+
+func redactBrevoDiagnostic(value string) string {
+	return brevoDiagnosticSecrets.ReplaceAllString(value, "[redacted]")
 }
