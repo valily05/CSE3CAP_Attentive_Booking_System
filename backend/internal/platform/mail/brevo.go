@@ -121,28 +121,28 @@ func fromEnv(getenv func(string) string) (Sender, error) {
 
 // errorBody retains Brevo's diagnostic fields without logging arbitrary echoed payloads.
 func (s Brevo) errorBody(body []byte, e Email) string {
-	var diagnostic struct {
+	var providerError struct {
 		Code    string `json:"code"`
 		Message string `json:"message"`
 	}
-	if err := json.Unmarshal(body, &diagnostic); err != nil {
+	if err := json.Unmarshal(body, &providerError); err != nil {
 		return "[non-JSON or oversized response omitted]"
 	}
 	// Exact known values are removed after JSON decoding, so escaped echoes are covered too.
 	for _, secret := range []string{s.APIKey, strings.TrimSpace(s.APIKey), e.To, s.FromEmail, e.Text, e.HTML} {
 		if secret != "" {
-			diagnostic.Code = strings.ReplaceAll(diagnostic.Code, secret, "[redacted]")
-			diagnostic.Message = strings.ReplaceAll(diagnostic.Message, secret, "[redacted]")
+			providerError.Code = strings.ReplaceAll(providerError.Code, secret, "[redacted]")
+			providerError.Message = strings.ReplaceAll(providerError.Message, secret, "[redacted]")
 		}
 	}
-	diagnostic.Code = redactBrevoDiagnostic(diagnostic.Code)
-	diagnostic.Message = redactBrevoDiagnostic(diagnostic.Message)
-	safe, _ := json.Marshal(diagnostic)
+	providerError.Code = redactBrevoResponse(providerError.Code)
+	providerError.Message = redactBrevoResponse(providerError.Message)
+	safe, _ := json.Marshal(providerError)
 	return string(safe)
 }
 
-var brevoDiagnosticSecrets = regexp.MustCompile(`(?i)(?:xkeysib-|xsmtpsib-)[a-z0-9_-]+|bearer\s+[^\s"',;]+|["']?(?:api[-_ ]?key|authorization|password|(?:access[_-]|refresh[_-])?token|secret|(?:set[-_])?cookie)["']?\s*(?:[:=]|\bis\b)\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}`)
+var brevoResponseSecrets = regexp.MustCompile(`(?i)(?:xkeysib-|xsmtpsib-)[a-z0-9_-]+|bearer\s+[^\s"',;]+|["']?(?:api[-_ ]?key|authorization|password|(?:access[_-]|refresh[_-])?token|secret|(?:set[-_])?cookie)["']?\s*(?:[:=]|\bis\b)\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}`)
 
-func redactBrevoDiagnostic(value string) string {
-	return brevoDiagnosticSecrets.ReplaceAllString(value, "[redacted]")
+func redactBrevoResponse(value string) string {
+	return brevoResponseSecrets.ReplaceAllString(value, "[redacted]")
 }

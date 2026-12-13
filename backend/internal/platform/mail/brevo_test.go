@@ -38,7 +38,7 @@ func TestBrevoSendsTransactionalPayload(t *testing.T) {
 	}
 }
 
-func TestBrevoLogsSanitizedProviderDiagnostics(t *testing.T) {
+func TestBrevoLogsSanitizedProviderErrors(t *testing.T) {
 	for _, status := range []int{400, 401, 429, 500, 302} {
 		t.Run(http.StatusText(status), func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -113,7 +113,7 @@ func TestMailProviderConfiguration(t *testing.T) {
 	}
 }
 
-func TestBrevoDiagnosticRedaction(t *testing.T) {
+func TestBrevoResponseRedaction(t *testing.T) {
 	sender := Brevo{APIKey: "private-test-key", FromEmail: "sender@example.test"}
 	email := Email{To: "client@example.test", Text: "verification-message-body", HTML: "<p>verification-message-body</p>"}
 	raw := []byte(`{"code":"unauthorized","message":"private-test-key client@example.test sender@example.test verification-message-body token=verification-secret password=private-password Authorization=Bearer-secret xkeysib-other-secret","headers":{"api-key":"private-test-key"},"password":"other-password"}`)
