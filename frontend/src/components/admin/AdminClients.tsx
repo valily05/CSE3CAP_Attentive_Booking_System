@@ -23,7 +23,7 @@ import { useApi } from "@/lib/useApi";
 import { Field } from "@/components/ui/Field";
 import { formatDate } from "@/lib/time";
 import { useAppLocale } from "@/lib/i18n";
-import { adminHref, branchLocation, useAdminBranch, useAdminBranchName } from "./AdminBranch";
+import { adminHref, useAdminBranch } from "./AdminBranch";
 import portalStyles from "./AdminPortal.module.css";
 import formStyles from "./Admin.module.css";
 import {contactPhoneNumber} from "@/components/ui/PhoneNumberInput";
@@ -68,12 +68,11 @@ export function AdminClients() {
   const locale = useAppLocale();
   const params = useSearchParams();
   const branch = useAdminBranch();
-  const branchName = useAdminBranchName();
   const [query, setQuery] = useState(() => params.get("search") ?? "");
   const [debounced, setDebounced] = useState(query);
   const [editor, setEditor] = useState<ClientRecord | "create" | null>(null);
   const [archiving, setArchiving] = useState<ClientRecord | null>(null);
-  const [showArchived, setShowArchived] = useState(false);
+  const [showArchived, setShowArchived] = useState(()=>params.get("archived")==="1");
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -89,7 +88,7 @@ export function AdminClients() {
 
   const settings = useApi<{ followUpDays: number }>("/api/admin/settings");
   const followUpDays = settings.data?.followUpDays ?? 60;
-  const directoryUrl = `/api/admin/client-directory${showArchived ? "/archived" : ""}?${new URLSearchParams({ location: showArchived ? "" : branchLocation(branch), q: debounced })}`;
+  const directoryUrl = `/api/admin/client-directory${showArchived ? "/archived" : ""}?${new URLSearchParams({ q: debounced })}`;
   const result = useApi<{ clients: ClientRecord[] }>(directoryUrl);
   const clients = result.data?.clients ?? [];
 
@@ -117,7 +116,7 @@ export function AdminClients() {
                 placeholder={t("searchClients")}
               />
             </label>
-            <span className={styles.branchLabel}>{branchName}</span>
+            <span className={styles.branchLabel}>{t("sharedClients")}</span>
           </div>
           <div className={styles.toolbarEnd}>
             <button
@@ -155,7 +154,7 @@ export function AdminClients() {
         )}
 
         <p className={portalStyles.directoryNote}>
-          {showArchived ? t("archivedClientsNote") : t(branch === "all" ? "clientLimit" : "clientBranchNote")}
+          {showArchived ? t("archivedClientsNote") : t("sharedClientsNote")}
         </p>
 
         {result.data && clients.length === 0 ? (

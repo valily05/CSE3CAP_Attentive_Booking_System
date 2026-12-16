@@ -10,6 +10,7 @@ import (
 
 // Row is one booking in the chosen period, reduced to what reports need.
 type Row struct {
+	BranchID       string
 	Status         booking.Status
 	PsychologistID string
 	Place          string // a location ID, or "online"

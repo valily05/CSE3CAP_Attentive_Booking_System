@@ -2,7 +2,9 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -170,4 +172,62 @@ func (s *Store) GetService(ctx context.Context, id string) (Service, error) {
 	}
 	sv, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[Service])
 	return sv, notFound(err)
+}
+
+// UnlinkedClientByEmail identifies one unambiguous walk-in record, without linking it.
+func (s *Store) UnlinkedClientByEmail(ctx context.Context, address string) (string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id::text FROM client WHERE lower(email)=lower($1) AND user_id IS NULL AND archived_at IS NULL AND NOT EXISTS(SELECT 1 FROM app_user WHERE lower(email)=lower($1)) LIMIT 2`, address)
+	if err != nil {
+		return "", err
+	}
+	defer rows.Close()
+	ids := []string{}
+	for rows.Next() {
+		var id string
+		if err = rows.Scan(&id); err != nil {
+			return "", err
+		}
+		ids = append(ids, id)
+	}
+	if err = rows.Err(); err != nil {
+		return "", err
+	}
+	if len(ids) != 1 {
+		return "", ErrNotFound
+	}
+	return ids[0], nil
+}
+
+// ErrClientExists means an administrator tried to add an existing email again.
+var ErrClientExists = errors.New("client already exists")
+
+// CreateWalkInClient serializes additions by email without changing existing records.
+func (s *Store) CreateWalkInClient(ctx context.Context, c NewClient) (string, error) {
+	c.Email = strings.ToLower(strings.TrimSpace(c.Email))
+	if c.Email == "" {
+		return s.CreateClient(ctx, c)
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "walk-in-email:"+c.Email); err != nil {
+		return "", err
+	}
+	var exists bool
+	if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM client WHERE lower(btrim(email))=$1) OR EXISTS(SELECT 1 FROM app_user WHERE lower(btrim(email))=$1)`, c.Email).Scan(&exists); err != nil {
+		return "", err
+	}
+	if exists {
+		return "", ErrClientExists
+	}
+	var id string
+	if err = tx.QueryRow(ctx, `INSERT INTO client(name,email,phone,locale) VALUES($1,$2,$3,COALESCE(NULLIF($4,''),'id')) RETURNING id`, c.Name, c.Email, c.Phone, c.Locale).Scan(&id); err != nil {
+		return "", err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return "", err
+	}
+	return id, nil
 }

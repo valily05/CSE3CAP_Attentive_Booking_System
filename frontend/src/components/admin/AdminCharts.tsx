@@ -1,16 +1,17 @@
 "use client";
 
-import {useState,type CSSProperties} from "react";
+import {useState} from "react";
 import { CalendarDays, CheckCircle2, UserRound, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { formatMonth, formatWeekdayShort, type Locale } from "@/lib/time";
+import { formatMonth } from "@/lib/time";
 import { useAppLocale } from "@/lib/i18n";
 import type { Catalog } from "@/lib/types";
+import {InteractiveTrendChart,type TrendDay} from "./InteractiveTrendChart";
 import styles from "./AdminCharts.module.css";
 
 type Totals = { Sessions: number; Attended: number; NoShows: number; Cancellations: number; NoShowRate: number };
 type Report = { totals: Totals; byService: Record<string, Totals>; byPlace: Record<string, Totals> };
-type DayPoint = { date: string; count: number };
+type DayPoint = TrendDay;
 
 const radius = 68;
 const circumference = 2 * Math.PI * radius;
@@ -43,11 +44,10 @@ export function AdminCharts({ days, report, catalog, month }: { days: DayPoint[]
         .map(([id, totals]) => ({ label: catalog.services.find((service) => service.id === id)?.name ?? id, value: totals.Sessions }))
         .filter((row) => row.value > 0)
     : [];
-  const placeRows = report
-    ? Object.entries(report.byPlace)
-        .map(([id, totals]) => ({ label: id === "online" ? t("online") : catalog.locations.find((location) => location.id === id)?.name ?? id, value: totals.Sessions }))
-        .filter((row) => row.value > 0)
-    : [];
+  const placeRows = report ? [
+    {label:t("online"),value:report.byPlace.online?.Sessions??0},
+    {label:t("onsiteSession"),value:Object.entries(report.byPlace).filter(([id])=>id!=="online").reduce((sum,[,totals])=>sum+totals.Sessions,0)},
+  ].filter(row=>row.value>0) : [];
 
   return (
     <section className={styles.chartSection} aria-labelledby="dashboard-insights-title">
@@ -69,7 +69,7 @@ export function AdminCharts({ days, report, catalog, month }: { days: DayPoint[]
             <div><h3 id="bookings-trend-title">{t("chartTrend")}</h3><p>{t("chartTrendBody")}</p></div>
           </header>
           <div className={styles.chartBody}>
-            {days ? <TrendChart days={days} locale={locale} title={t("chartTrend")} /> : <p className={styles.chartLoading}>{t("chartLoading")}</p>}
+            {days ? <InteractiveTrendChart days={days} locale={locale} title={t("chartTrend")} /> : <p className={styles.chartLoading}>{t("chartLoading")}</p>}
           </div>
         </section>}
 
@@ -77,10 +77,11 @@ export function AdminCharts({ days, report, catalog, month }: { days: DayPoint[]
           <header>
             <div><h3 id="session-outcomes-title">{t("chartOutcomes")}</h3><p>{t("chartOutcomesBody", { month: monthLabel })}</p></div>
           </header>
-          <div className={styles.chartBody}>
-            {report && totalBookings !== null
+          <div className={styles.outcomeLayout}>
+            <div className={styles.chartBody}>{report && totalBookings !== null
               ? <OutcomeChart totals={report.totals} confirmed={confirmed ?? 0} total={totalBookings} locale={locale} />
-              : <p className={styles.chartLoading}>{t("chartLoading")}</p>}
+              : <p className={styles.chartLoading}>{t("chartLoading")}</p>}</div>
+            {report&&totalBookings!==null&&<aside className={styles.outcomeSummary}><h4>{t("outcomeSummary")}</h4><p>{t("outcomeSummaryBody",{count:totalBookings})}</p><dl><div><dt>{t("attendanceRate")}</dt><dd>{shareLabel(report.totals.Attended,report.totals.Attended+report.totals.NoShows,locale)}</dd><small>{t("attendanceRateHint",{count:report.totals.Attended,total:report.totals.Attended+report.totals.NoShows})}</small></div><div><dt>{t("scheduledSessions")}</dt><dd>{countLabel(confirmed??0,locale)}</dd><small>{t("scheduledSessionsHint")}</small></div><div><dt>{t("cancellationShare")}</dt><dd>{shareLabel(report.totals.Cancellations,totalBookings,locale)}</dd><small>{t("cancellationShareHint",{count:report.totals.Cancellations,total:totalBookings})}</small></div></dl></aside>}
           </div>
         </section>}
 
@@ -104,51 +105,9 @@ export function AdminCharts({ days, report, catalog, month }: { days: DayPoint[]
   );
 }
 
-function TrendChart({ days, locale, title }: { days: DayPoint[]; locale: Locale; title: string }) {
-  const highest = Math.max(0, ...days.map((day) => day.count));
-  const axisMax = Math.max(4, Math.ceil(highest / 4) * 4);
-  const ticks = [axisMax, axisMax * 0.75, axisMax * 0.5, axisMax * 0.25, 0];
-
-  return (
-    <div
-      className={styles.trendChart}
-      role="img"
-      aria-label={`${title}: ${days.map((day) => `${formatWeekdayShort(`${day.date}T05:00:00Z`, locale)} ${day.count}`).join(", ")}`}
-    >
-      <div className={styles.trendAxis} aria-hidden="true">
-        {ticks.map((tick) => (
-          <span key={tick}>{countLabel(tick, locale)}</span>
-        ))}
-      </div>
-      <div className={styles.trendPlot}>
-        {ticks.map((tick) => (
-          <i key={tick} className={styles.trendGridLine} style={{ "--tick": tick / axisMax } as CSSProperties} />
-        ))}
-        {days.map((day) => {
-          const height = highest ? (day.count / axisMax) * 100 : 0;
-          const isPeak = highest > 0 && day.count === highest;
-          return (
-            <div key={day.date} className={styles.trendColumn}>
-              <span className={styles.trendValue} style={{bottom:`calc(${height}% + .35rem)`}}>{day.count > 0 ? countLabel(day.count, locale) : ""}</span>
-              <span className={styles.trendTrack}>
-                <i
-                  className={styles.trendBar}
-                  title={`${day.date}: ${countLabel(day.count, locale)}`}
-                  data-peak={isPeak || undefined}
-                  style={{ height: `${Math.max(height, day.count > 0 ? 2 : 0)}%` }}
-                />
-              </span>
-              <span className={styles.trendDay}>{formatWeekdayShort(`${day.date}T05:00:00Z`, locale)}<small>{Number(day.date.slice(-2))}</small></span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function OutcomeChart({ totals, confirmed, total, locale }: { totals: Totals; confirmed: number; total: number; locale: string }) {
+export function OutcomeChart({ totals, confirmed, total, locale }: { totals: Totals; confirmed: number; total: number; locale: string }) {
   const t = useTranslations("adminPortal");
+  const [selected,setSelected]=useState<string|null>(null);
   const items = [
     { key: "attended", label: t("chartStatus.attended"), value: totals.Attended, className: styles.outcomeAttended },
     { key: "noShows", label: t("chartStatus.noShows"), value: totals.NoShows, className: styles.outcomeNoShow },
@@ -165,28 +124,29 @@ function OutcomeChart({ totals, confirmed, total, locale }: { totals: Totals; co
 
   return (
     <div className={styles.outcomeContent}>
-      <svg className={styles.donut} viewBox="0 0 200 200" role="img" aria-label={`${t("chartOutcomes")}: ${items.map((item) => `${item.label} ${item.value} (${shareLabel(item.value, total, locale)})`).join(", ")}`}>
+      <svg className={styles.donut} viewBox="0 0 200 200" role="group" aria-label={`${t("chartOutcomes")}: ${items.map((item) => `${item.label} ${item.value} (${shareLabel(item.value, total, locale)})`).join(", ")}`}>
         <circle className={styles.donutTrack} cx="100" cy="100" r={radius} fill="none" strokeWidth="24" />
         {total > 0 && segments.filter((segment) => segment.value > 0).map((segment) => (
           <circle
             key={segment.key}
             className={segment.className}
-            cx="100" cy="100" r={radius} fill="none" strokeWidth="24"
+            tabIndex={0} role="button" aria-label={`${segment.label}: ${segment.value}`} aria-pressed={selected===segment.key} style={{opacity:selected && selected!==segment.key ? .3 : 1,cursor:"pointer"}} onPointerEnter={e=>{if(e.pointerType!=="touch")setSelected(segment.key)}} onPointerLeave={e=>{if(e.pointerType!=="touch")setSelected(null)}} onFocus={()=>setSelected(segment.key)} onBlur={()=>setSelected(null)} onClick={()=>setSelected(segment.key)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(segment.key)}}}
+            cx="100" cy="100" r={radius} fill="none" strokeWidth={24} strokeLinecap="butt"
             strokeDasharray={`${segment.length} ${circumference - segment.length}`}
             strokeDashoffset={-segment.offset}
             transform="rotate(-90 100 100)"
           />
         ))}
-        <text className={styles.donutValue} x="100" y="97" textAnchor="middle">{countLabel(total, locale)}</text>
-        <text className={styles.donutLabel} x="100" y="119" textAnchor="middle">{t("chartTotalBookings")}</text>
+        <text className={styles.donutValue} x="100" y="97" textAnchor="middle">{countLabel(items.find(i=>i.key===selected)?.value??total, locale)}</text>
+        <text className={styles.donutLabel} x="100" y="119" textAnchor="middle">{items.find(i=>i.key===selected)?.label??t("chartTotalBookings")}</text>
       </svg>
       <ul className={styles.chartLegend}>
         {items.map((item) => (
           <li key={item.key} data-empty={item.value === 0 ? "true" : undefined}>
-            <span className={item.className} aria-hidden="true" />
+            <button type="button" aria-pressed={selected===item.key} onClick={()=>setSelected(v=>v===item.key?null:item.key)}><span className={item.className} aria-hidden="true" />
             <span>{item.label}</span>
             <strong>{countLabel(item.value, locale)}</strong>
-            <small>{shareLabel(item.value, total, locale)}</small>
+            <small>{shareLabel(item.value, total, locale)}</small></button>
           </li>
         ))}
       </ul>
@@ -194,8 +154,9 @@ function OutcomeChart({ totals, confirmed, total, locale }: { totals: Totals; co
   );
 }
 
-function HorizontalChart({ title, description, rows, total, loading, locale }: { title: string; description: string; rows: { label: string; value: number }[]; total: number | null; loading: boolean; locale: string }) {
+export function HorizontalChart({ title, description, rows, total, loading, locale }: { title: string; description: string; rows: { label: string; value: number }[]; total: number | null; loading: boolean; locale: string }) {
   const t = useTranslations("adminPortal");
+  const [active,setActive]=useState<string|null>(null);
   const maximum = Math.max(1, ...rows.map((row) => row.value));
 
   return (
@@ -203,14 +164,14 @@ function HorizontalChart({ title, description, rows, total, loading, locale }: {
       <header><div><h3>{title}</h3><p>{description}</p></div></header>
       <div className={styles.chartBody}>
       {loading ? <p className={styles.chartLoading}>{t("chartLoading")}</p> : rows.length ? (
-        <div className={styles.horizontalChart} role="img" aria-label={`${title}: ${rows.map((row) => `${row.label} ${row.value} (${shareLabel(row.value, total ?? 0, locale)})`).join(", ")}`}>
+        <div className={styles.horizontalChart} role="group" aria-label={`${title}: ${rows.map((row) => `${row.label} ${row.value} (${shareLabel(row.value, total ?? 0, locale)})`).join(", ")}`}>
           {[...rows].sort((a, b) => b.value - a.value).map((row) => (
-            <div className={styles.horizontalRow} key={row.label}>
+            <button type="button" className={styles.horizontalRow} key={row.label} aria-pressed={active===row.label} onPointerEnter={()=>setActive(row.label)} onPointerLeave={()=>setActive(null)} onFocus={()=>setActive(row.label)} onBlur={()=>setActive(null)} onClick={()=>setActive(row.label)}>
               <span title={row.label}>{row.label}</span>
-              <div className={styles.horizontalTrack}><i style={{ width: `${(row.value / maximum) * 100}%` }} /></div>
+              <span className={styles.horizontalTrack}><i style={{ width: `${(row.value / maximum) * 100}%` }} /></span>
               <strong>{countLabel(row.value, locale)}</strong>
-              <small>{shareLabel(row.value, total ?? 0, locale)}</small>
-            </div>
+              <small>{shareLabel(row.value, total ?? 0, locale)}</small>{active===row.label&&<span className={styles.barDetail} role="tooltip">{row.label}: {row.value} · {shareLabel(row.value,total??0,locale)}</span>}
+            </button>
           ))}
         </div>
       ) : <p className={styles.chartLoading}>{t("chartNoData")}</p>}

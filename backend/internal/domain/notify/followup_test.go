@@ -34,7 +34,7 @@ func TestFollowUpEligible(t *testing.T) {
 		{"only 59 days", func(c *notify.FollowUpCandidate) { c.LastSessionAt = daysAgo(59) }, false},
 		{"last session was a no-show", func(c *notify.FollowUpCandidate) { c.LastSessionStatus = booking.NoShow }, false},
 		{"has an upcoming booking", func(c *notify.FollowUpCandidate) { c.HasUpcoming = true }, false},
-		{"first check-in without prior consent", func(c *notify.FollowUpCandidate) { c.OptedIn = false }, true},
+		{"first check-in without prior consent", func(c *notify.FollowUpCandidate) { c.OptedIn = false }, false},
 		{"later check-in without consent", func(c *notify.FollowUpCandidate) { c.OptedIn = false; c.LastFollowUpAt = daysAgo(31) }, false},
 		{"unsubscribed", func(c *notify.FollowUpCandidate) { c.Unsubscribed = true }, false},
 		{"follow-up 29 days ago", func(c *notify.FollowUpCandidate) { c.LastFollowUpAt = daysAgo(29) }, false},
@@ -49,5 +49,13 @@ func TestFollowUpEligible(t *testing.T) {
 				t.Fatalf("FollowUpEligible() = %v, want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestFollowUpCooldownNeverBelowThirtyDays(t *testing.T) {
+	now := time.Date(2026, 6, 1, 9, 0, 0, 0, wib.Zone)
+	candidate := notify.FollowUpCandidate{LastSessionAt: now.AddDate(0, 0, -61), LastSessionStatus: booking.Attended, OptedIn: true, LastFollowUpAt: now.AddDate(0, 0, -2)}
+	if notify.FollowUpEligible(candidate, now, notify.FollowUpRules{Inactivity: 60 * 24 * time.Hour, Cooldown: time.Hour}) {
+		t.Fatal("cooldown shorter than 30 days accepted")
 	}
 }

@@ -5,7 +5,7 @@ import { ChevronDown,Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useApi } from "@/lib/useApi";
 import { useAppLocale } from "@/lib/i18n";
-import { formatFullDateTime } from "@/lib/time";
+import { formatFullDateTime,dateKey } from "@/lib/time";
 import type { Booking } from "@/lib/types";
 import { useSession } from "@/components/shell/Session";
 import { SignInPrompt } from "@/components/shell/SignInPrompt";
@@ -18,6 +18,7 @@ export function MyHistory() {
  const t=useTranslations();const locale=useAppLocale();const {me,ready}=useSession();
  const url=me?.role==="admin"?"/api/admin/bookings":me?.role==="psychologist"?"/api/psy/schedule":me?.role==="client"?"/api/me/bookings":null;
  const {data,error}=useApi<{bookings:Booking[]}>(url);
+ const [from,setFrom]=useState(""),[to,setTo]=useState("");
  const [query,setQuery]=useState("");const [status,setStatus]=useState("");const [limit,setLimit]=useState(20);
  const [now]=useState(()=>Date.now());
  if(!ready)return <p>{t("common.loading")}</p>;
@@ -26,7 +27,7 @@ export function MyHistory() {
  if(!data)return <p role="status">{t("common.loading")}</p>;
  const history=data.bookings.filter(b=>CLOSED.has(b.status)||Date.parse(b.end)<=now).sort((a,b)=>b.start.localeCompare(a.start));
  const search=query.trim().toLocaleLowerCase();
- const filtered=history.filter(b=>(!status||b.status===status)&&(!search||[b.code,b.psychologistName,b.serviceName,b.clientName,b.locationName].some(value=>value?.toLocaleLowerCase().includes(search))));
+ const filtered=history.filter(b=>(!from||dateKey(b.start)>=from)&&(!to||dateKey(b.start)<=to)&&(!status||b.status===status)&&(!search||[b.code,b.psychologistName,b.serviceName,b.clientName,b.locationName].some(value=>value?.toLocaleLowerCase().includes(search))));
  const showClient=me.role!=="client";
  const statusText=(value:string)=>value==="confirmed"?t("history.awaitingAttendance"):t(`bookings.status.${value}`);
  return <div className={styles.page}>
@@ -34,7 +35,7 @@ export function MyHistory() {
   <dl className={styles.summary}>
    {[{label:"total",count:history.length},{label:"attended",count:history.filter(b=>b.status==="attended").length},{label:"missed",count:history.filter(b=>b.status==="no_show").length},{label:"cancelled",count:history.filter(b=>b.status==="cancelled").length}].map(item=><div key={item.label}><dt>{t(`history.${item.label}`)}</dt><dd>{item.count}</dd></div>)}
   </dl>
-  <div className={styles.filters}>
+  <div className={styles.filters}><label className="field"><span>{t("history.dateFrom")}</span><input type="date" value={from} max={to||undefined} onChange={e=>{setFrom(e.target.value);setLimit(20)}}/></label><label className="field"><span>{t("history.dateTo")}</span><input type="date" value={to} min={from||undefined} onChange={e=>{setTo(e.target.value);setLimit(20)}}/></label>
    <label className="field"><span>{t("history.search")}</span><span className={styles.searchWrap}><Search size={18} aria-hidden="true"/><input type="search" value={query} onChange={e=>{setQuery(e.target.value);setLimit(20);}} /></span></label>
    <label className="field"><span>{t("bookings.colStatus")}</span><span className={styles.selectWrap}><select value={status} onChange={e=>{setStatus(e.target.value);setLimit(20);}}><option value="">{t("history.allStatuses")}</option>{STATUSES.map(value=><option key={value} value={value}>{statusText(value)}</option>)}</select><ChevronDown size={17} aria-hidden="true"/></span></label>
   </div>

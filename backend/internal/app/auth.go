@@ -35,6 +35,11 @@ func (a *App) SignUp(ctx context.Context, in SignUpInput) error {
 	if err := auth.ValidateSignUp(in.SignUp); err != nil {
 		return err
 	}
+	if id, err := a.store.UnlinkedClientByEmail(ctx, in.Email); err == nil {
+		return a.sendWalkInActivation(ctx, id, in.Email, in.Locale)
+	} else if !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
 	hash, err := auth.HashPassword(in.Password)
 	if err != nil {
 		return err
@@ -90,6 +95,11 @@ func (a *App) ResendVerification(ctx context.Context, address, locale string) er
 	}
 	u, err := a.store.UserByEmail(ctx, address)
 	if errors.Is(err, store.ErrNotFound) {
+		if id, findErr := a.store.UnlinkedClientByEmail(ctx, address); findErr == nil {
+			return a.sendWalkInActivation(ctx, id, address, locale)
+		} else if !errors.Is(findErr, store.ErrNotFound) {
+			return findErr
+		}
 		return nil
 	}
 	if err != nil {
@@ -284,4 +294,22 @@ func (a *App) ResetPasswordWithNotice(ctx context.Context, token, password strin
 func firstName(full string) string {
 	f, _, _ := strings.Cut(strings.TrimSpace(full), " ")
 	return f
+}
+
+// Existing walk-in records become login accounts only after the email owner redeems the link.
+func (a *App) sendWalkInActivation(ctx context.Context, id, address, locale string) error {
+	raw, hash, err := newToken()
+	if err != nil {
+		return err
+	}
+	if err = a.store.CreateClientAccountLink(ctx, id, address, "activate", "", hash); err != nil {
+		return err
+	}
+	msg := email.Render(locale, email.ClientAccess, email.Data{Link: a.base + "/client-activation#" + raw})
+	msg.To = address
+	if err = a.mail.Send(ctx, msg); err != nil {
+		a.log.ErrorContext(ctx, "account email delivery failed", "kind", "client_access")
+		return ErrEmailDelivery
+	}
+	return nil
 }

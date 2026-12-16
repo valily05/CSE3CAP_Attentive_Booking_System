@@ -51,7 +51,7 @@ func (s *Store) ListBookings(ctx context.Context, f BookingFilter) ([]BookingVie
 	case "online":
 		where = append(where, "b.mode = 'online'")
 	default:
-		add("b.location_id = $%d", f.LocationID)
+		add(bookingBranchSQL+" = $%d", f.LocationID)
 	}
 	if !f.From.IsZero() {
 		add("b.start_at >= $%d", f.From)

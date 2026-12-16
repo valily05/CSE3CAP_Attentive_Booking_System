@@ -22,8 +22,9 @@ type SlotQuery struct {
 	Mode                      string // optional: online | in_person
 	LocationID                string // optional
 
-	ignoreBooked     bool   // "would this be open if nobody had booked it?"
-	excludeBookingID string // the booking being moved
+	adminAvailability bool
+	ignoreBooked      bool   // "would this be open if nobody had booked it?"
+	excludeBookingID  string // the booking being moved
 }
 
 // DaySlots is one day of open slots.
@@ -60,6 +61,9 @@ func (a *App) Slots(ctx context.Context, q SlotQuery) ([]DaySlots, error) {
 	}
 	hours := filterHours(data.Hours, q.Mode, q.LocationID)
 	notBefore := a.clock.Now().Add(st.MinLead)
+	if q.adminAvailability {
+		notBefore = a.clock.Now()
+	}
 
 	out := make([]DaySlots, 0, q.Days)
 	for d := from; d.Before(to); d = d.AddDate(0, 0, 1) {
@@ -120,4 +124,13 @@ func (a *App) availability(ctx context.Context, p store.PsychologistCard, servic
 		}
 	}
 	return next, week, nil
+}
+
+// AdminSlots lists live availability without applying the client minimum lead time.
+func (a *App) AdminSlots(ctx context.Context, actor Actor, q SlotQuery) ([]DaySlots, error) {
+	if err := a.requireAdmin(actor); err != nil {
+		return nil, err
+	}
+	q.adminAvailability = true
+	return a.Slots(ctx, q)
 }

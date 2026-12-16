@@ -1,6 +1,6 @@
 
 .shell{--admin-nav:#142c52;min-height:100dvh;background:light-dark(#f7f5f0,#101d31);color:var(--ink)}
-.sidebar{position:fixed;inset:0 auto 0 0;width:244px;background:var(--admin-nav);color:#e2e8f1;display:flex;flex-direction:column;z-index:180;border-right:1px solid #263d60;overflow:hidden}
+.sidebar{position:fixed;inset:0 auto 0 0;width:244px;background:linear-gradient(165deg,#1d426e 0%,#142c52 48%,#0d203d 100%);color:#e2e8f1;display:flex;flex-direction:column;z-index:180;border-right:1px solid #263d60;overflow:hidden}
 .brand{position:relative;padding:1.8rem 1.4rem 1.35rem;border-bottom:1px solid #ffffff18;margin:0 1rem;flex-shrink:0}
 .brand::before{content:"";position:absolute;pointer-events:none;width:170px;height:170px;top:-137px;left:-65px;border:1px solid #d7a442;border-radius:50%}
 .brand>a{display:block;text-decoration:none}.brand img{display:block;width:166px;height:auto;object-fit:contain}.brand span{display:block;width:166px;padding:0 0 0 48px;margin-top:-.08rem;text-align:left;font-size:.74rem;font-style:normal;line-height:1.3;letter-spacing:.035em;color:#dfbb71}.brand>.closeButton{display:none}

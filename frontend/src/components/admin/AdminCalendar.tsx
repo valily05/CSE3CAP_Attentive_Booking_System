@@ -2,7 +2,7 @@
 import { UrgentBadge } from "@/components/urgent/UrgentBadge";
 
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { errorCode } from "@/lib/api";
 import {
@@ -23,6 +23,7 @@ import { useApi } from "@/lib/useApi";
 import type { Booking } from "@/lib/types";
 import {useAdminBranch,branchLocation} from "./AdminBranch";
 import { useDirectory } from "./useDirectory";
+import {CalendarActions} from "./CalendarActions";
 import { AdminWaitingBooking } from "./AdminWaitingBooking";
 import { AdminBookingDetailPanel, bookingNeedsMarking } from "./AdminBookingDetailDialog";
 import styles from "./AdminCalendar.module.css";
@@ -53,14 +54,20 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
   const t = useTranslations();
   const locale = useAppLocale();
   const searchParams = useSearchParams();
+  const router=useRouter();
   const requestedDate = searchParams.get("date");
   const requestedBooking = searchParams.get("booking");
+  const requestedPsych=searchParams.get("psychologist");
   const { catalog, psychologists } = useDirectory();
   const [view, setView] = useState<"week" | "day">(() => requestedDate ? "day" : "week");
   const [from, setFrom] = useState(() => requestedDate || weekStart(dateKey(now)));
-  const [chosenPsych, setPsych] = useState("");
+  const [chosenPsych, setPsych] = useState(requestedPsych??"");
+  const [previousPsych,setPreviousPsych]=useState(requestedPsych);
+  if(previousPsych!==requestedPsych){setPreviousPsych(requestedPsych);setPsych(requestedPsych??"")}
   const branch=useAdminBranch();
   const [place, setPlace] = useState(branchLocation(branch));
+  const [previousBranch,setPreviousBranch]=useState(branch);
+  if(previousBranch!==branch){setPreviousBranch(branch);setPlace(branchLocation(branch));if(!requestedPsych)setPsych("")}
   const [selectedId, setSelectedId] = useState<string | null>(requestedBooking);
   const [waitingOpen, setWaitingOpen] = useState(false);
   const [actionError, setError] = useState<string | null>(null);
@@ -75,13 +82,14 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
     setPreviousBooking(requestedBooking);
     if (requestedBooking) setSelectedId(requestedBooking);
   }
-  const psych = chosenPsych || psychologists[0]?.id || "";
+  const branchPsychologists=psychologists.filter(p=>branch==="all"||p.locationIds.includes(branch));
+  const psych = chosenPsych || branchPsychologists[0]?.id || "";
   const span = view === "week" ? 7 : 1;
 
   let url: string | null = null;
   if (view === "day" || psych) {
     const q = new URLSearchParams({ from, to: addDays(from, span - 1) });
-    if (view === "week") q.set("psychologist", psych);
+    if (chosenPsych||view === "week") q.set("psychologist", chosenPsych||psych);
     if (place) q.set("location", place);
     url = `/api/admin/bookings?${q}`;
   }
@@ -124,7 +132,7 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
             {t("admin.psychologist")}
           </h2>
           <div className={styles.psychList}>
-          {psychologists.map((p) => (
+          {branchPsychologists.map((p) => (
             <button
               key={p.id}
               type="button"
@@ -144,6 +152,7 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
 
       <section className={styles.main} aria-labelledby="cal-title">
         <div className={styles.toolbar}>
+          {view==="day"&&chosenPsych&&<span className={styles.psychFilter}>{psychologists.find(p=>p.id===chosenPsych)?.name??list?.find(b=>b.psychologistId===chosenPsych)?.psychologistName??t("admin.psychologist")}<button type="button" aria-label={t("knowledge.clearPsychologistFilter")} onClick={()=>{setPsych("");const next=new URLSearchParams(searchParams.toString());next.delete("psychologist");router.replace("/admin/schedules?"+next.toString())}}>×</button></span>}
           <button type="button" className="button-quiet" onClick={() => jump(dateKey(now))}>
             {t("psy.today")}
           </button>
@@ -169,6 +178,7 @@ export function AdminCalendar({ now = new Date() }: { now?: Date }) {
               ))}
             </select>
           </label>
+          <CalendarActions psychologistId={psych} onRefresh={()=>{res.reload();hoursRes.reload()}}/>
           <button type="button" className="button-quiet" onClick={() => setWaitingOpen(true)}>
             {t("adminPortal.bookFromWaiting")}
           </button>
@@ -304,7 +314,7 @@ function Block({ b, top, height, label, needs, selected, onSelect }: { b: Bookin
       onClick={onSelect}
     >
       <span className={styles.blockTime}>{formatTime(b.start, locale)}</span>
-      <span className={styles.blockName}>{b.clientName}</span>
+      <span className={styles.blockName}>{b.clientName}</span><span className={styles.blockBranch}>{b.branchName}</span>
       <UrgentBadge urgent={b.isUrgent} />
     </button>
   );

@@ -96,10 +96,10 @@ func run(reset bool) error {
 			svcIDs = append(svcIDs, "family-couple-120")
 		}
 		types := []string{"video", "chat", "voice"}
-		locIDs := []string{}
+		// Every demo psychologist has one administrative branch, including online-only profiles.
+		locIDs := []string{loc}
 		if i%4 != 3 { // a few are online only
 			types = append(types, "in_person")
-			locIDs = []string{loc}
 		}
 		id, err := s.CreatePsychologist(ctx, store.NewPsychologist{
 			Name: name, Title: "M.Psi., Psikolog", Specialty: specialty[i%len(specialty)],
@@ -115,7 +115,7 @@ func run(reset bool) error {
 			if (int(d)+i)%3 == 0 {
 				continue // a day off
 			}
-			if len(locIDs) > 0 && d%2 == 1 {
+			if i%4 != 3 && d%2 == 1 {
 				hours = append(hours, schedule.WeeklyHours{Weekday: d, Start: schedule.HM(9, 0), End: schedule.HM(13, 0), Mode: schedule.InPerson, LocationID: loc},
 					schedule.WeeklyHours{Weekday: d, Start: schedule.HM(14, 0), End: schedule.HM(17, 0), Mode: schedule.Online})
 			} else {

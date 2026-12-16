@@ -65,7 +65,7 @@ func TestAdmin_BooksForAWhatsAppClientAndMayBreakTheRules(t *testing.T) {
 	if names[0] != "Wati WhatsApp" || names[1] != "Rina Test" {
 		t.Fatalf("calendar names = %v (admin sees full names)", names)
 	}
-	if online := calendar(t, admin, "?from=2026-03-02&to=2026-03-09&location=bsd"); len(online) != 0 {
+	if online := calendar(t, admin, "?from=2026-03-02&to=2026-03-09&location=bsd"); len(online) != 2 {
 		t.Fatalf("location filter = %+v", online)
 	}
 

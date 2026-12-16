@@ -15,6 +15,7 @@ import (
 	"careconnect/internal/domain/wib"
 	"careconnect/internal/httpapi"
 	"careconnect/internal/platform/clock"
+	"careconnect/internal/platform/knowledge"
 	"careconnect/internal/platform/mail"
 	"careconnect/internal/store"
 )
@@ -56,7 +57,11 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	a := app.New(app.Deps{Store: st, Clock: clock.System{}, Mail: sender, BaseURL: env("PUBLIC_URL", "http://localhost:3000"), Log: log})
+	generator, err := knowledge.FromEnv(os.Getenv)
+	if err != nil {
+		return err
+	}
+	a := app.New(app.Deps{Knowledge: generator, Store: st, Clock: clock.System{}, Mail: sender, BaseURL: env("PUBLIC_URL", "http://localhost:3000"), Log: log})
 
 	if env("RUN_WAITING_LIST", "true") == "true" {
 		go waitingJobs(ctx, a, log)

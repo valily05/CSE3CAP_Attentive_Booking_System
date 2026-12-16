@@ -3,5 +3,7 @@
 .env.*
 !.env.example
 vendor
+bin
+*.exe
 *.test
 coverage.out

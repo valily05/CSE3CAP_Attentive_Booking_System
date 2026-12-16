@@ -15,6 +15,7 @@ import (
 	"careconnect/internal/domain/auth"
 	"careconnect/internal/domain/booking"
 	"careconnect/internal/domain/schedule"
+	"careconnect/internal/platform/knowledge"
 	"careconnect/internal/store"
 )
 
@@ -104,6 +105,10 @@ var errorTable = []struct {
 	err error
 	apiError
 }{
+	{app.ErrKnowledgeDisabled, apiError{http.StatusServiceUnavailable, "knowledge_disabled"}},
+	{app.ErrKnowledgeBusy, apiError{http.StatusTooManyRequests, "knowledge_busy"}},
+	{knowledge.ErrUnavailable, apiError{http.StatusServiceUnavailable, "knowledge_unavailable"}},
+	{store.ErrKnowledgeConflict, apiError{http.StatusConflict, "knowledge_conflict"}},
 	{store.ErrWaitingDuplicate, apiError{http.StatusConflict, "waiting_duplicate"}},
 	{app.ErrBadRequest, apiError{http.StatusBadRequest, "bad_request"}},
 	{store.ErrUrgentCodeConflict, apiError{http.StatusConflict, "urgent_code_conflict"}},
@@ -132,6 +137,7 @@ var errorTable = []struct {
 	{schedule.ErrLocationRequired, apiError{http.StatusUnprocessableEntity, "location_required"}},
 	{schedule.ErrOnlineHasLocation, apiError{http.StatusUnprocessableEntity, "online_has_location"}},
 	{store.ErrEmailTaken, apiError{http.StatusConflict, "email_taken"}},
+	{store.ErrClientExists, apiError{http.StatusConflict, "client_exists"}},
 	{app.ErrAccountUnverified, apiError{http.StatusConflict, "account_unverified"}},
 	{app.ErrEmailDelivery, apiError{http.StatusServiceUnavailable, "email_delivery_failed"}},
 	{store.ErrNotFound, apiError{http.StatusNotFound, "not_found"}},

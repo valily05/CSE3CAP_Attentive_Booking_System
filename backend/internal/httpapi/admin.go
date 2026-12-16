@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"strconv"
 	"time"
 
 	"careconnect/internal/app"
@@ -15,7 +16,26 @@ func (s *server) adminRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/admin/waiting-list", admin(s.adminWaitingRequests))
 	mux.HandleFunc("GET /api/admin/attention", admin(s.adminAttention))
 	mux.HandleFunc("GET /api/admin/bookings", admin(s.calendar))
+	mux.HandleFunc("GET /api/admin/messages", admin(s.adminMessages))
+	mux.HandleFunc("GET /api/admin/psychologists/{id}/slots", admin(s.adminSlots))
+	mux.HandleFunc("POST /api/admin/clients/{id}/activation", admin(s.inviteBookingClient))
 	mux.HandleFunc("GET /api/admin/search", admin(s.adminSearch))
+	mux.HandleFunc("GET /api/admin/knowledge/status", admin(s.knowledgeStatus))
+	mux.HandleFunc("GET /api/admin/knowledge/conversations", admin(s.knowledgeConversations))
+	mux.HandleFunc("POST /api/admin/knowledge/conversations", admin(s.createKnowledgeConversation))
+	mux.HandleFunc("GET /api/admin/knowledge/conversations/{id}", admin(s.knowledgeConversation))
+	mux.HandleFunc("PUT /api/admin/knowledge/conversations/{id}/pin", admin(s.pinKnowledgeConversation))
+	mux.HandleFunc("POST /api/admin/knowledge/conversations/{id}/delete", admin(s.deleteKnowledgeConversation))
+	mux.HandleFunc("GET /api/admin/knowledge/system", admin(s.systemKnowledge))
+	mux.HandleFunc("GET /api/admin/knowledge/clients", admin(s.knowledgeClients))
+	mux.HandleFunc("GET /api/admin/knowledge/client-schedule", admin(s.knowledgeClientSchedule))
+	mux.HandleFunc("GET /api/admin/knowledge/documents", admin(s.knowledgeDocuments))
+	mux.HandleFunc("GET /api/admin/knowledge/documents/{id}", admin(s.knowledgeDocument))
+	mux.HandleFunc("POST /api/admin/knowledge/documents", admin(s.saveKnowledge))
+	mux.HandleFunc("PUT /api/admin/knowledge/documents/{id}", admin(s.saveKnowledge))
+	mux.HandleFunc("POST /api/admin/knowledge/documents/{id}/delete", admin(s.deleteKnowledge))
+	mux.HandleFunc("PUT /api/admin/knowledge/conversations/{id}/feedback", admin(s.knowledgeFeedback))
+	mux.HandleFunc("POST /api/admin/knowledge/ask", admin(s.askKnowledge))
 	mux.HandleFunc("GET /api/admin/client-directory", admin(s.clientDirectory))
 	mux.HandleFunc("GET /api/admin/client-directory/archived", admin(s.archivedClientDirectory))
 	mux.HandleFunc("GET /api/admin/clients", admin(s.searchClients))
@@ -291,4 +311,47 @@ func (s *server) adminSearch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"results": results})
+}
+
+func (s *server) adminSlots(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	from, err := time.ParseInLocation(time.DateOnly, q.Get("from"), wib.Zone)
+	if err != nil {
+		writeError(w, r, app.ErrBadRequest)
+		return
+	}
+	days, err := strconv.Atoi(q.Get("days"))
+	if err != nil {
+		writeError(w, r, app.ErrBadRequest)
+		return
+	}
+	out, err := s.app.AdminSlots(r.Context(), actorFrom(r.Context()), app.SlotQuery{PsychologistID: r.PathValue("id"), ServiceID: q.Get("service"), From: from, Days: days, Mode: q.Get("mode"), LocationID: q.Get("location")})
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"days": out})
+}
+func (s *server) inviteBookingClient(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Consent bool `json:"consent"`
+	}
+	if err := decode(r, &in); err != nil {
+		writeError(w, r, app.ErrBadRequest)
+		return
+	}
+	if err := s.app.InviteBookingClient(r.Context(), actorFrom(r.Context()), r.PathValue("id"), in.Consent); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) adminMessages(w http.ResponseWriter, r *http.Request) {
+	rows, err := s.app.AdminDeliveredMessages(r.Context(), actorFrom(r.Context()))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"messages": rows})
 }

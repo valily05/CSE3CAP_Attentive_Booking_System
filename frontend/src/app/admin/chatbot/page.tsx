@@ -1,2 +1,1 @@
-import {AdminAssistant} from "@/components/admin/AdminAssistant";
-export default function Page(){return <AdminAssistant />}
+export default function Page(){return null}

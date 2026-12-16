@@ -12,6 +12,7 @@ import (
 
 	"careconnect/internal/email"
 	"careconnect/internal/platform/clock"
+	"careconnect/internal/platform/knowledge"
 	"careconnect/internal/platform/mail"
 	"careconnect/internal/store"
 )
@@ -30,20 +31,23 @@ var (
 
 // Deps are the outside pieces an App needs.
 type Deps struct {
-	Store   *store.Store
-	Clock   clock.Clock
-	Mail    mail.Sender
-	BaseURL string // public URL of the website, for links in emails
-	Log     *slog.Logger
+	Knowledge knowledge.Generator
+	Store     *store.Store
+	Clock     clock.Clock
+	Mail      mail.Sender
+	BaseURL   string // public URL of the website, for links in emails
+	Log       *slog.Logger
 }
 
 // App is the application.
 type App struct {
-	store *store.Store
-	clock clock.Clock
-	mail  mail.Sender
-	base  string
-	log   *slog.Logger
+	knowledge       knowledge.Generator
+	knowledgeLimits knowledgeLimits
+	store           *store.Store
+	clock           clock.Clock
+	mail            mail.Sender
+	base            string
+	log             *slog.Logger
 }
 
 // New builds an App.
@@ -51,7 +55,7 @@ func New(d Deps) *App {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	return &App{store: d.Store, clock: d.Clock, mail: d.Mail, base: d.BaseURL, log: d.Log}
+	return &App{knowledge: d.Knowledge, store: d.Store, clock: d.Clock, mail: d.Mail, base: d.BaseURL, log: d.Log}
 }
 
 // Ready reports whether the application can reach its database.

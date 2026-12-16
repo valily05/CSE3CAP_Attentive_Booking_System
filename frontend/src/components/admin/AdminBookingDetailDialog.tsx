@@ -37,7 +37,7 @@ export function AdminBookingDetailContent({
   const [moveTo, setMoveTo] = useState("");
   const needsMarking = bookingNeedsMarking(b, now);
   const statusText = needsMarking ? t("admin.needsMarking") : t(`bookings.status.${b.status}`);
-  const place = b.mode === "online" ? t(`sessionType.${b.onlineChannel ?? "video"}`) : b.locationName;
+  const place = b.mode === "online" ? [t(`sessionType.${b.onlineChannel ?? "video"}`),b.branchName].filter(Boolean).join(" · ") : b.locationName;
   const started = new Date(b.start) <= now;
 
   return (

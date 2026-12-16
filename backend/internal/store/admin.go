@@ -16,15 +16,15 @@ import (
 // ReportRows returns anonymous report rows for bookings starting in [from, to).
 func (s *Store) ReportRows(ctx context.Context, from, to time.Time) ([]reports.Row, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT status, psychologist_id, COALESCE(location_id, 'online'), service_id
-		FROM booking WHERE start_at >= $1 AND start_at < $2`, from, to)
+		SELECT status, psychologist_id, COALESCE(location_id, 'online'), service_id,COALESCE(`+bookingBranchSQL+`,'')
+		FROM booking b WHERE start_at >= $1 AND start_at < $2`, from, to)
 	if err != nil {
 		return nil, fmt.Errorf("report rows: %w", err)
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (reports.Row, error) {
 		var row reports.Row
 		var status string
-		err := r.Scan(&status, &row.PsychologistID, &row.Place, &row.ServiceID)
+		err := r.Scan(&status, &row.PsychologistID, &row.Place, &row.ServiceID, &row.BranchID)
 		row.Status = booking.Status(status)
 		return row, err
 	})

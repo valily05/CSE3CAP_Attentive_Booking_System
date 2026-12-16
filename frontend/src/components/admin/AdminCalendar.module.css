@@ -824,3 +824,7 @@
 }
 
 .sideCard{background:var(--paper);border-color:var(--line);box-shadow:none}.sideTitle{font-weight:600}.toolbar{background:var(--paper)}
+
+.blockBranch{display:block;font-size:.6rem;font-weight:400;line-height:1.4;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.psychFilter{display:inline-flex;align-items:center;gap:.5rem;padding:.35rem .55rem;background:var(--mist);border:1px solid var(--line);border-radius:.5rem;font-size:.7rem}.psychFilter button{border:0;background:transparent;color:var(--ink);padding:0 .2rem;font:inherit;font-size:1rem;cursor:pointer}

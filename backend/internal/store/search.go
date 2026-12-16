@@ -30,7 +30,6 @@ func (s *Store) SearchAdmin(ctx context.Context, query, location string) ([]Admi
 	}{
 		{"client", `SELECT c.id::text,c.name,concat_ws(' · ',NULLIF(c.email,''),NULLIF(c.phone,'')),''::text
 			FROM client c WHERE (c.name ILIKE $1 OR c.email ILIKE $1 OR c.phone ILIKE $1)
-			AND ($2='' OR EXISTS(SELECT 1 FROM booking b WHERE b.client_id=c.id AND b.location_id=$2))
 			ORDER BY c.name LIMIT 5`},
 		{"psychologist", `SELECT p.id::text,p.name,concat_ws(' · ',NULLIF(p.title,''),NULLIF(p.specialty,'')),''::text
 			FROM psychologist p WHERE p.active AND (p.name ILIKE $1 OR p.title ILIKE $1 OR p.specialty ILIKE $1 OR p.directory_metadata::text ILIKE $1)
@@ -42,7 +41,7 @@ func (s *Store) SearchAdmin(ctx context.Context, query, location string) ([]Admi
 			FROM booking b JOIN client c ON c.id=b.client_id JOIN psychologist p ON p.id=b.psychologist_id
 			JOIN service sv ON sv.id=b.service_id LEFT JOIN location l ON l.id=b.location_id
 			WHERE (b.code ILIKE $1 OR c.name ILIKE $1 OR c.email ILIKE $1 OR c.phone ILIKE $1 OR p.name ILIKE $1 OR sv.name ILIKE $1 OR b.status ILIKE $1 OR COALESCE(l.name,'Online') ILIKE $1)
-			AND ($2='' OR b.location_id=$2)
+			AND ($2='' OR ` + bookingBranchSQL + `=$2 OR ($2='online' AND b.mode='online'))
 			ORDER BY b.start_at DESC LIMIT 5`},
 		{"urgent", `SELECT u.booking_code,u.booking_code,concat_ws(' · ',u.customer_name,u.status,COALESCE(l.name,u.session_type)),''::text
 			FROM urgent_request u LEFT JOIN location l ON l.id=u.location_id
@@ -62,13 +61,17 @@ func (s *Store) SearchAdmin(ctx context.Context, query, location string) ([]Admi
 			to_char(a.at AT TIME ZONE 'Asia/Jakarta','YYYY-MM-DD')
 			FROM audit_log a LEFT JOIN app_user u ON u.id=a.actor_id LEFT JOIN booking b ON b.id=a.booking_id
 			WHERE (a.id::text ILIKE $1 OR a.action ILIKE $1 OR COALESCE(u.email,'') ILIKE $1 OR COALESCE(b.code,'') ILIKE $1 OR a.detail::text ILIKE $1)
-			AND ($2='' OR b.location_id=$2)
+			AND ($2='' OR ` + bookingBranchSQL + `=$2 OR ($2='online' AND b.mode='online'))
 			ORDER BY a.id DESC LIMIT 5`},
 	}
 
 	results := make([]AdminSearchResult, 0)
 	for _, search := range searches {
-		rows, err := s.pool.Query(ctx, search.sql, pattern, location)
+		args := []any{pattern, location}
+		if search.kind == "client" {
+			args = []any{pattern}
+		}
+		rows, err := s.pool.Query(ctx, search.sql, args...)
 		if err != nil {
 			return nil, fmt.Errorf("admin search %s: %w", search.kind, err)
 		}

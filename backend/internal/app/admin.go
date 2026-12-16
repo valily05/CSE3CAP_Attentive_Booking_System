@@ -45,7 +45,7 @@ func (a *App) AdminCreateClient(ctx context.Context, act Actor, c NewWalkInClien
 	if !auth.ValidPhone(c.Phone) {
 		return "", auth.ErrInvalidPhone
 	}
-	return a.store.CreateClient(ctx, store.NewClient{Name: c.Name, Email: c.Email, Phone: auth.NormalizePhone(c.Phone)})
+	return a.store.CreateWalkInClient(ctx, store.NewClient{Name: c.Name, Email: c.Email, Phone: auth.NormalizePhone(c.Phone)})
 }
 
 // SearchClients finds clients for the admin booking form.
@@ -128,7 +128,7 @@ func (a *App) ReportAtBranch(ctx context.Context, act Actor, period string, star
 	if location != "" {
 		filtered := rows[:0]
 		for _, row := range rows {
-			if row.Place == location {
+			if (location == "online" && row.Place == "online") || row.BranchID == location {
 				filtered = append(filtered, row)
 			}
 		}
@@ -370,4 +370,39 @@ func (a *App) SearchHistoryAtBranch(ctx context.Context, act Actor, location, qu
 		return nil, err
 	}
 	return a.store.SearchHistoryAtBranch(ctx, 200, location, strings.TrimSpace(query))
+}
+
+// InviteBookingClient activates an existing client record without sharing a password.
+func (a *App) InviteBookingClient(ctx context.Context, actor Actor, id string, consent bool) error {
+	if err := a.requireAdmin(actor); err != nil {
+		return err
+	}
+	if !consent {
+		return ErrBadRequest
+	}
+	contact, err := a.store.ClientContact(ctx, id)
+	if err != nil {
+		return err
+	}
+	if !auth.ValidEmail(contact.Email) {
+		return auth.ErrInvalidEmail
+	}
+	raw, hash, err := newToken()
+	if err != nil {
+		return err
+	}
+	if err = a.store.CreateClientAccountLink(ctx, id, contact.Email, "activate", actor.UserID, hash); err != nil {
+		return err
+	}
+	msg := email.Render(contact.Locale, email.ClientAccess, email.Data{Link: a.base + "/client-activation#" + raw})
+	msg.To = contact.Email
+	return a.mail.Send(ctx, msg)
+}
+
+// AdminDeliveredMessages lists the most recent successful scheduled-email metadata.
+func (a *App) AdminDeliveredMessages(ctx context.Context, actor Actor) ([]store.DeliveredMessage, error) {
+	if err := a.requireAdmin(actor); err != nil {
+		return nil, err
+	}
+	return a.store.DeliveredMessages(ctx)
 }

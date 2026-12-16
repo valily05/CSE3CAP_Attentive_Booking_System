@@ -21,7 +21,7 @@ func TestReportRows_OnlyBookingsInThePeriod(t *testing.T) {
 	got, err := w.s.ReportRows(ctx, tenAM.AddDate(0, 0, -1), tenAM.AddDate(0, 0, 6))
 	must(t, err)
 
-	want := reports.Row{Status: booking.NoShow, PsychologistID: w.psychID, Place: "bsd", ServiceID: "adult-60"}
+	want := reports.Row{BranchID: "bsd", Status: booking.NoShow, PsychologistID: w.psychID, Place: "bsd", ServiceID: "adult-60"}
 	if len(got) != 1 || got[0] != want {
 		t.Fatalf("rows = %+v, want [%+v]", got, want)
 	}

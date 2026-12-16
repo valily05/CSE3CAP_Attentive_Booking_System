@@ -276,6 +276,8 @@ func (s *Store) RescheduleBooking(ctx context.Context, r Reschedule) error {
 
 // BookingView is a booking with the names needed to show it.
 type BookingView struct {
+	BranchID         string    `json:"branchId,omitempty"`
+	BranchName       string    `json:"branchName,omitempty"`
 	IsUrgent         bool      `json:"isUrgent"`
 	ID               string    `json:"id"`
 	Code             string    `json:"code"`
@@ -294,10 +296,13 @@ type BookingView struct {
 	Status           string    `json:"status"`
 }
 
+// Online sessions inherit a single assigned psychologist branch; ambiguous affiliations are never guessed.
+const bookingBranchSQL = `COALESCE(b.location_id,(SELECT min(pl.location_id) FROM psychologist_location pl WHERE pl.psychologist_id=b.psychologist_id HAVING count(*)=1))`
+
 const bookingViewSQL = `
 	SELECT b.id, b.code, b.client_id, c.name, b.psychologist_id, p.name, b.service_id, sv.name,
 	       b.mode, COALESCE(b.online_channel, ''), COALESCE(b.location_id, ''), COALESCE(l.name, ''),
-	       b.start_at, b.end_at, b.status, EXISTS(SELECT 1 FROM urgent_request u WHERE u.appointment_id=b.id)
+	       b.start_at, b.end_at, b.status, EXISTS(SELECT 1 FROM urgent_request u WHERE u.appointment_id=b.id),COALESCE(` + bookingBranchSQL + `,''),COALESCE((SELECT bl.name FROM location bl WHERE bl.id=` + bookingBranchSQL + `),'')
 	FROM booking b
 	JOIN client c        ON c.id = b.client_id
 	JOIN psychologist p  ON p.id = b.psychologist_id
@@ -307,7 +312,7 @@ const bookingViewSQL = `
 func scanBookingView(r pgx.CollectableRow) (BookingView, error) {
 	var v BookingView
 	err := r.Scan(&v.ID, &v.Code, &v.ClientID, &v.ClientName, &v.PsychologistID, &v.PsychologistName, &v.ServiceID, &v.ServiceName,
-		&v.Mode, &v.OnlineChannel, &v.LocationID, &v.LocationName, &v.Start, &v.End, &v.Status, &v.IsUrgent)
+		&v.Mode, &v.OnlineChannel, &v.LocationID, &v.LocationName, &v.Start, &v.End, &v.Status, &v.IsUrgent, &v.BranchID, &v.BranchName)
 	return v, err
 }
 

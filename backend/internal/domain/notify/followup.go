@@ -23,12 +23,12 @@ type FollowUpCandidate struct {
 }
 
 // FollowUpEligible applies every G09-8 condition. The first check-in may go to
-// anyone due; further ones need the client to opt in from that email.
+// clients who explicitly opted in; consent remains until they unsubscribe.
 func FollowUpEligible(c FollowUpCandidate, now time.Time, r FollowUpRules) bool {
 	switch {
 	case c.Unsubscribed:
 		return false
-	case !c.OptedIn && !c.LastFollowUpAt.IsZero():
+	case !c.OptedIn:
 		return false
 	case c.LastSessionAt.IsZero() || c.LastSessionStatus != booking.Attended:
 		return false
@@ -36,7 +36,7 @@ func FollowUpEligible(c FollowUpCandidate, now time.Time, r FollowUpRules) bool 
 		return false
 	case now.Sub(c.LastSessionAt) < r.Inactivity:
 		return false
-	case !c.LastFollowUpAt.IsZero() && now.Sub(c.LastFollowUpAt) < r.Cooldown:
+	case !c.LastFollowUpAt.IsZero() && now.Sub(c.LastFollowUpAt) < max(r.Cooldown, 30*24*time.Hour):
 		return false
 	}
 	return true

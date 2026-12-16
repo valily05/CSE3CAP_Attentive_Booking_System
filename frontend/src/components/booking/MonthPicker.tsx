@@ -17,6 +17,7 @@ type Props = {
   onSelect: (slot: Slot) => void;
   onMonth: (delta: 1 | -1) => void;
   canGoBack: boolean;
+  allowToday?:boolean;
   onDateChange?: (date:string)=>void;
 };
 
@@ -27,7 +28,7 @@ const PARTS = [
 ] as const;
 
 /** A month calendar (which day?) above the times of the chosen day (when?). */
-export function MonthPicker({ month, days, today, selected, onSelect, onMonth, canGoBack,onDateChange }: Props) {
+export function MonthPicker({ month, days, today, selected, onSelect, onMonth, canGoBack,onDateChange,allowToday=false }: Props) {
   const t = useTranslations("band");
   const locale = useAppLocale();
   const [picked, setPicked] = useState<string | null>(null);
@@ -77,7 +78,7 @@ export function MonthPicker({ month, days, today, selected, onSelect, onMonth, c
                 );
               }
               const count = byDate.get(k)?.slots.length ?? 0;
-              const bookable = k > today;
+              const bookable = allowToday ? k >= today : k > today;
               const state = !bookable ? "past" : count > 0 ? "open" : "none";
               const date = formatDate(noon(k), locale);
               return (

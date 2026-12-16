@@ -327,6 +327,7 @@
 .registration .layout:has([data-resend-page])>.logoVisual,.registration .layout:has([data-residence-review])>.logoVisual { display:none; }
 .registration .formInner:has([data-resend-page]),.registration .formInner:has([data-residence-review]) { max-width:38rem; }
 .registration .formInner form[data-resend-page],.registration .formInner form[data-residence-review] { grid-template-columns:1fr; }
+.registration .formInner:has([data-residence-review])>.description { max-width:none; }
 .formInner:has(form[data-resend-page])>.description { margin-bottom:1rem; }
 .registration .formInner form[data-resend-page] { gap:1rem; }
 

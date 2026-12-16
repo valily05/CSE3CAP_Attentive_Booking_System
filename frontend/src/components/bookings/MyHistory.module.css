@@ -59,3 +59,4 @@
 .searchWrap {position:relative;display:block;}
 .searchWrap>svg {position:absolute;left:.9rem;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted);}
 .filters .searchWrap>input {display:block;width:100%;padding-left:2.7rem;}
+.filters{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end}.filters>label{flex:1 1 10rem;min-width:0}.filters>label:has(input[type=search]){flex:2 1 17rem}.filters input[type=date]{min-height:2.7rem;font:inherit;font-size:.75rem;border:1px solid var(--line-strong);border-radius:.5rem;background:var(--paper);color:var(--ink);padding:.6rem .7rem}

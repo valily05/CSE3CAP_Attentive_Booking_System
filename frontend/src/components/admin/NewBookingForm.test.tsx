@@ -1,0 +1,13 @@
+import {expect,it} from "vitest";
+import {http,HttpResponse} from "msw";
+import {screen} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import {server} from "@/test/server";
+import {renderWithIntl} from "@/test/render";
+import {NewBookingForm} from "./NewBookingForm";
+it("requires consent before sending activation for an existing walk-in record",async()=>{
+ const record={id:"walk-in",name:"Walk-in Test",email:"walkin@example.test",phone:"081234567890",hasAccount:false};let sent=0;
+ server.use(http.get("*/api/catalog",()=>HttpResponse.json({services:[],locations:[]})),http.get("*/api/psychologists",()=>HttpResponse.json({psychologists:[]})),http.get("*/api/admin/clients",()=>HttpResponse.json({clients:[record]})),http.get("*/api/admin/clients/walk-in",()=>HttpResponse.json(record)),http.post("*/api/admin/clients/walk-in/activation",async({request})=>{expect(await request.json()).toEqual({consent:true});sent++;return new HttpResponse(null,{status:204})}));
+ renderWithIntl(<NewBookingForm/>);const user=userEvent.setup();await user.type(screen.getByLabelText("Find client by name, email or phone"),"Walk");await user.click(await screen.findByRole("button",{name:/Walk-in Test/}));const send=await screen.findByRole("button",{name:"Send account activation email"});expect(send).toBeDisabled();await user.click(screen.getByRole("checkbox",{name:"The client requested an account activation email."}));await user.click(send);expect(await screen.findByRole("button",{name:"Activation email sent"})).toBeDisabled();expect(sent).toBe(1)
+});
+it("shows a duplicate-client message and offers existing-client search",async()=>{server.use(http.get("*/api/catalog",()=>HttpResponse.json({services:[],locations:[]})),http.get("*/api/psychologists",()=>HttpResponse.json({psychologists:[]})),http.post("*/api/admin/clients",()=>HttpResponse.json({error:"client_exists"},{status:409})),http.get("*/api/admin/clients",()=>HttpResponse.json({clients:[]})));renderWithIntl(<NewBookingForm/>);const user=userEvent.setup();await user.click(screen.getByRole("button",{name:"New client"}));await user.type(screen.getByRole("textbox",{name:"Full name"}),"Existing Test");await user.type(screen.getByRole("textbox",{name:"Email"}),"exists@example.test");await user.type(screen.getByRole("textbox",{name:"Phone number"}),"81234567890");await user.click(screen.getByRole("button",{name:"Add client"}));expect(await screen.findByRole("alert")).toHaveTextContent("A client with this email already exists");await user.click(screen.getByRole("button",{name:"Find existing client"}));expect(screen.getByLabelText("Find client by name, email or phone")).toHaveValue("exists@example.test")});

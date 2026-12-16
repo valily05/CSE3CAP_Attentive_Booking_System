@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { server } from "@/test/server";
 import { renderWithIntl } from "@/test/render";
 import type { Booking } from "@/lib/types";
+import { todayKey } from "@/lib/time";
 import { AdminCalendar } from "./AdminCalendar";
 import { History } from "./History";
 import { NewBookingForm } from "./NewBookingForm";
@@ -28,8 +29,12 @@ describe("NewBookingForm", () => {
   it("books for an existing client found by search, at any time", async () => {
     directoryApi();
     let body: Record<string, unknown> = {};
+    const date = todayKey();
+    const start = `${date}T12:00:00+07:00`;
     server.use(
       http.get("*/api/admin/clients", () => HttpResponse.json({ clients: [{ id: "c1", name: "Rina Test", phone: "0812", email: "r@x.test" }] })),
+      http.get("*/api/admin/clients/c1", () => HttpResponse.json({ id: "c1", name: "Rina Test", phone: "0812", email: "r@x.test", hasAccount: true })),
+      http.get("*/api/admin/psychologists/p1/slots", () => HttpResponse.json({ days: [{ date, slots: [{ Start: start, End: `${date}T13:00:00+07:00` }] }] })),
       http.post("*/api/bookings", async ({ request }) => {
         body = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({ id: "b9", code: "ATT-WAWA", changeDeadline: "" }, { status: 201 });
@@ -43,11 +48,11 @@ describe("NewBookingForm", () => {
     await user.selectOptions(await screen.findByLabelText("Psychologist"), "p1");
     await user.selectOptions(screen.getByLabelText("Service"), "adult-60");
     await user.selectOptions(screen.getByLabelText("Channel"), "online:video");
-    await user.type(screen.getByLabelText("Start"), "2026-03-02T12:00");
+    await user.click(await screen.findByRole("button", { name: "12:00" }));
     await user.click(screen.getByRole("button", { name: "Book" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Booked ATT-WAWA.");
-    expect(body).toEqual({ clientId: "c1", psychologistId: "p1", serviceId: "adult-60", mode: "online", onlineChannel: "video", start: "2026-03-02T12:00:00+07:00" });
+    expect(await screen.findByText("Booked ATT-WAWA.")).toBeInTheDocument();
+    expect(body).toEqual({ clientId: "c1", psychologistId: "p1", serviceId: "adult-60", mode: "online", onlineChannel: "video", start });
   });
 
   it("adds a new client who contacted Attentive on WhatsApp", async () => {
@@ -61,13 +66,15 @@ describe("NewBookingForm", () => {
     );
     renderWithIntl(<NewBookingForm />);
     const user = userEvent.setup();
-    const form = screen.getByRole("group", { name: "New client (for example from WhatsApp)" });
-    await user.type(within(form).getByLabelText("Full name"), "Wati WhatsApp");
-    await user.type(within(form).getByLabelText("Phone number"), "081298765432");
+    await user.click(screen.getByRole("button", { name: "New client" }));
+    const form = screen.getByRole("group", { name: "New client" });
+    await user.type(within(form).getByRole("textbox", { name: "Full name" }), "Wati WhatsApp");
+    await user.type(within(form).getByRole("textbox", { name: "Email" }), "wati@example.test");
+    await user.type(within(form).getByRole("textbox", { name: "Phone number" }), "81298765432");
     await user.click(within(form).getByRole("button", { name: "Add client" }));
 
-    expect(created).toEqual({ name: "Wati WhatsApp", phone: "081298765432", email: "" });
-    expect(await screen.findByText(/Client: Wati WhatsApp/)).toBeInTheDocument();
+    expect(created).toEqual({ name: "Wati WhatsApp", phone: "+6281298765432", email: "wati@example.test" });
+    expect(await screen.findByText("Wati WhatsApp")).toBeInTheDocument();
   });
 });
 

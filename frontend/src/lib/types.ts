@@ -44,6 +44,8 @@ export type Booking = {
   onlineChannel?: Channel;
   locationId?: string;
   locationName?: string;
+  branchId?: string;
+  branchName?: string;
   start: string;
   end: string;
   status: BookingStatus;

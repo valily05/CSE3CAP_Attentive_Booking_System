@@ -26,7 +26,7 @@ export function AdminOverview() {
   const branch = useAdminBranch();
   const location = branchLocation(branch);
   const today = todayKey();
-  const trendStart = addDays(today, -6);
+  const trendStart = addDays(today, -29);
   const monthStart = `${today.slice(0, 7)}-01`;
   const { psychologists, catalog } = useDirectory();
   const sessions = useApi<{ bookings: Booking[] }>(`/api/admin/bookings?${new URLSearchParams({ from: today, to: today, location })}`);
@@ -40,9 +40,11 @@ export function AdminOverview() {
   const pending = urgent.data?.requests ?? [];
   const trendBookings = trend.data?.bookings;
   const days = trendBookings
-    ? Array.from({ length: 7 }, (_, index) => {
+    ? Array.from({ length: 30 }, (_, index) => {
         const date = addDays(trendStart, index);
-        return { date, count: trendBookings.filter((booking) => dateKey(booking.start) === date).length };
+        const rows=trendBookings.filter(booking=>dateKey(booking.start)===date);
+        const count=(status:string)=>rows.filter(b=>b.status===status).length;
+        return { date,count:rows.length,confirmed:count("confirmed"),attended:count("attended"),noShows:count("no_show"),cancelled:count("cancelled"),other:rows.filter(b=>!["confirmed","attended","no_show","cancelled"].includes(b.status)).length };
       })
     : null;
   const stats = [
@@ -90,8 +92,8 @@ export function AdminOverview() {
                     aria-label={t("openBooking", { code: booking.code })}
                   >
                     <time dateTime={booking.start}>{formatTime(booking.start, locale)}</time>
-                    <div><strong>{booking.clientName}</strong><span>{booking.psychologistName} · {booking.serviceName}</span></div>
-                    <span className={styles.status} data-status={booking.status}>{all(`bookings.status.${booking.status}`)}</span>
+                    <div className={styles.agendaInfo}><strong>{booking.clientName}</strong><span>{booking.psychologistName}</span><small>{booking.serviceName} · {booking.mode==="online"?t("onlineSession"):t("onsiteSession")}</small></div>
+                    <div className={styles.agendaMeta}><span className={styles.status} data-status={booking.status}>{all(`bookings.status.${booking.status}`)}</span><small>{booking.branchName}</small></div>
                   </button>
                 </li>
               ))}

@@ -29,3 +29,4 @@
 .compact { display:flex;align-items:stretch; }
 .compact .trigger { display:flex;align-items:center;justify-content:center;min-width:6.25rem;height:auto;padding:.65rem .75rem;gap:.4rem; }
 .compact .selection { display:flex;align-items:center;justify-content:center;gap:.4rem;line-height:1; }
+.menu[data-above=true]{top:auto;bottom:calc(100% + .45rem)}

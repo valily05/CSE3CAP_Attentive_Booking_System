@@ -149,14 +149,14 @@ func TestFollowUps_OnlyClientsWhoMeetEveryCondition(t *testing.T) {
 	if got := followUps(e, "rina@example.test"); got != 1 {
 		t.Fatalf("Rina got %d follow-ups, want 1", got)
 	}
-	if got := followUps(e, "budi@example.test"); got != 1 {
-		t.Fatalf("Budi should get the first check-in; got %d", got)
+	if got := followUps(e, "budi@example.test"); got != 0 {
+		t.Fatalf("Non-consenting Budi received %d check-ins", got)
 	}
 
 	e.Clock.Set(session.AddDate(0, 0, 92))
 	must(t, e.App.RunFollowUps(ctx))
-	if got := followUps(e, "rina@example.test"); got != 1 {
-		t.Fatalf("second check-in without email consent = %d, want still 1", got)
+	if got := followUps(e, "rina@example.test"); got != 2 {
+		t.Fatalf("consenting client after cooldown = %d, want 2", got)
 	}
 
 	must(t, e.App.FollowUpOptIn(ctx, e.LastToken("rina@example.test")))

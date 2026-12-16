@@ -377,7 +377,7 @@ func (s *Store) CreateClientAccountLink(ctx context.Context, clientID, email, pu
 		if _, err := tx.Exec(ctx, "UPDATE client_account_link SET used_at=CURRENT_TIMESTAMP WHERE client_id::text=$1 AND purpose=$2 AND used_at IS NULL", clientID, purpose); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO client_account_link(token_hash,client_id,actor_id,purpose,email,expires_at) VALUES($1,$2,$3,$4,$5,CURRENT_TIMESTAMP+interval '24 hours')`, hash, clientID, actor, purpose, email)
+		_, err := tx.Exec(ctx, `INSERT INTO client_account_link(token_hash,client_id,actor_id,purpose,email,expires_at) VALUES($1,$2,NULLIF($3,'')::uuid,$4,$5,CURRENT_TIMESTAMP+interval '24 hours')`, hash, clientID, actor, purpose, email)
 		return err
 	})
 }
@@ -387,7 +387,7 @@ func (s *Store) RedeemClientAccountLink(ctx context.Context, tokenHash []byte, p
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var clientID, actor, purpose, email string
 		err := tx.QueryRow(ctx, `UPDATE client_account_link SET used_at=CURRENT_TIMESTAMP WHERE token_hash=$1 AND used_at IS NULL AND expires_at>CURRENT_TIMESTAMP
-  RETURNING client_id,actor_id,purpose,email`, tokenHash).Scan(&clientID, &actor, &purpose, &email)
+  RETURNING client_id,COALESCE(actor_id::text,''),purpose,email`, tokenHash).Scan(&clientID, &actor, &purpose, &email)
 		if err != nil {
 			return notFound(err)
 		}
