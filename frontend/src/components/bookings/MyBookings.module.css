@@ -237,6 +237,15 @@
   gap: var(--space-2);
 }
 
+.calNav button,
+.calNav button:hover {
+  border-color: transparent;
+}
+
+.calNav button:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
 .grid {
   display: grid;
   border-top: 1px solid var(--line);

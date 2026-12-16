@@ -34,4 +34,14 @@
 /* Keep the waiting-list action at the far-right edge. */
 .banner>button,.banner>a {order:0;margin-left:auto;}
 .banner>div {flex:1;min-width:0;}
+.modalHead .eyebrow { display:block;margin-bottom:.55rem; }
+.modal select {
+  appearance:none;
+  padding-right:2.5rem;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23526b8b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-size:1rem;
+  background-position:right .9rem center;
+}
+@media(forced-colors:active) { .modal select { appearance:auto;background-image:none; } }
 @media(max-width:48rem) {.banner>button,.banner>a {margin-left:auto;}.banner>div {flex-basis:calc(100% - 2.5rem);}}
