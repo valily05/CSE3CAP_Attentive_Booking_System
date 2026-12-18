@@ -13,7 +13,7 @@ import { useSession } from "./Session";
 import styles from "./Header.module.css";
 import { UrgentNotifications } from "./UrgentNotifications";
 
-const NAV: Record<Role | "guest", { href: string; key: string }[]> = {
+const NAV: Record<Exclude<Role, "admin"> | "guest", { href: string; key: string }[]> = {
   guest: [{ href: "/", key: "find" }, { href: "/bookings", key: "myBookings" }, { href: "/history", key: "myHistory" }],
   client: [
     { href: "/", key: "find" },
@@ -25,16 +25,6 @@ const NAV: Record<Role | "guest", { href: string; key: string }[]> = {
     { href: "/hours", key: "myHours" },
     { href: "/history", key: "myHistory" },
   ],
-  admin: [
-    { href: "/admin", key: "calendar" },
-    { href: "/history", key: "myHistory" },
-    { href: "/admin/new", key: "newBooking" },
-    { href: "/admin/hours", key: "myHours" },
-    { href: "/admin/reports", key: "reports" },
-    { href: "/admin/settings", key: "settings" },
-    { href: "/admin/history", key: "history" },
-    { href: "/admin/urgent-requests", key: "urgentRequests" },
-  ],
 };
 
 export function Header() {
@@ -43,7 +33,7 @@ export function Header() {
   const path = usePathname();
   const router = useRouter();
   const { me, signOut } = useSession();
-  const links = NAV[me?.role ?? "guest"];
+  const links = NAV[me?.role === "admin" ? "guest" : me?.role ?? "guest"];
   const [accountOpen,setAccountOpen]=useState(false);
   const [signingOut,setSigningOut]=useState(false);
   const [accountError,setAccountError]=useState(false);
@@ -79,7 +69,7 @@ export function Header() {
       <a href="#main" className={styles.skip}>
         {t("nav.skip")}
       </a>
-      <Link href={me?.role === "admin" ? "/admin" : me?.role === "psychologist" ? "/schedule" : "/"} className={styles.brand} aria-label={t("brand")}>
+      <Link href={me?.role === "psychologist" ? "/schedule" : "/"} className={styles.brand} aria-label={t("brand")}>
         <Image src="/brand/attentive-logo.webp" alt={t("brand")} width={528} height={144} priority className={styles.logo} />
       </Link>
       <nav aria-label={t("nav.menu")} className={styles.nav}>
@@ -111,6 +101,7 @@ export function Header() {
             <button ref={accountButton} type="button" className={styles.profile} aria-label={t("nav.profile")} aria-expanded={accountOpen} aria-controls="account-panel" onClick={()=>{setAccountOpen(o=>!o);setAccountError(false);}}><UserRound size={19} aria-hidden="true"/></button>
             {accountOpen&&<div id="account-panel" className={styles.accountPanel}>
               <strong>{me.name}</strong><p>{me.email}</p>
+              {me.role==="admin"&&<Link href="/admin" className={styles.profileLink} onClick={()=>setAccountOpen(false)}><UserRound size={16}/>{t("adminPortal.portal")}</Link>}
  {me.role==="client"&&<Link href="/account/profile" className={styles.profileLink} onClick={()=>setAccountOpen(false)}><UserRound size={16}/>{t("profile.title")}</Link>}
               <button ref={logoutButton} type="button" disabled={signingOut} onClick={async()=>{
                 setSigningOut(true);setAccountError(false);

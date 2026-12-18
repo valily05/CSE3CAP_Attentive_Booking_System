@@ -92,8 +92,8 @@ export function AdminOverview() {
                     aria-label={t("openBooking", { code: booking.code })}
                   >
                     <time dateTime={booking.start}>{formatTime(booking.start, locale)}</time>
-                    <div className={styles.agendaInfo}><strong>{booking.clientName}</strong><span>{booking.psychologistName}</span><small>{booking.serviceName} · {booking.mode==="online"?t("onlineSession"):t("onsiteSession")}</small></div>
-                    <div className={styles.agendaMeta}><span className={styles.status} data-status={booking.status}>{all(`bookings.status.${booking.status}`)}</span><small>{booking.branchName}</small></div>
+                    <div className={styles.agendaInfo}><strong>{booking.clientName}</strong><span>{booking.psychologistName}</span><small>{booking.serviceName} · {booking.mode==="online"?t("onlineSession"):t("onsiteSession")}{booking.branchName&&<> · {booking.branchName}</>}</small></div>
+                    <div className={styles.agendaMeta}><span className={styles.status} data-status={booking.status}>{all(`bookings.status.${booking.status}`)}</span></div>
                   </button>
                 </li>
               ))}

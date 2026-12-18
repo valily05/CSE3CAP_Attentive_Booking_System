@@ -35,6 +35,10 @@ func New(a *app.App) http.Handler {
 // body to another site without a CORS preflight, which we never allow.
 func requireJSON(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := requestSessionCookie(r); !ok {
+			writeError(w, r, app.ErrBadRequest)
+			return
+		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.ContentLength != 0 {
 			mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 			if mt != "application/json" {
@@ -58,7 +62,8 @@ func actorFrom(ctx context.Context) app.Actor {
 // authed wraps a handler that needs a signed-in user with one of roles.
 func (s *server) authed(h http.HandlerFunc, roles ...string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		c, _ := r.Cookie(sessionCookie)
+		name, _ := requestSessionCookie(r)
+		c, _ := r.Cookie(name)
 		token := ""
 		if c != nil {
 			token = c.Value

@@ -1,6 +1,7 @@
 // Talks to the Go API through Next's /api rewrite (same origin, so the
 // HttpOnly session cookie just works). Errors arrive as stable codes that
 // the UI translates with t(`errors.${code}`).
+import {sessionTab} from "./tab-session";
 
 export class ApiError extends Error {
   constructor(
@@ -18,10 +19,13 @@ function url(path: string): string {
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
+    const headers = new Headers();
+    if (body !== undefined) headers.set("Content-Type", "application/json");
+    if (typeof window !== "undefined") headers.set("X-Attentive-Tab", await sessionTab());
     res = await fetch(url(path), {
       method,
       credentials: "same-origin",
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

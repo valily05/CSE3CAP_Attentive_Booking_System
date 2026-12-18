@@ -111,8 +111,12 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
+	name, _ := requestSessionCookie(r)
+	if previous, err := r.Cookie(name); err == nil {
+		_ = s.app.Logout(r.Context(), previous.Value)
+	}
 	http.SetCookie(w, &http.Cookie{
-		Name: sessionCookie, Value: token, Path: "/", HttpOnly: true, Secure: true,
+		Name: name, Value: token, Path: "/", HttpOnly: true, Secure: true,
 		SameSite: http.SameSiteLaxMode, MaxAge: int(app.SessionLifetime.Seconds()),
 	})
 	s.authedAfterLogin(w, r, token)
@@ -133,10 +137,11 @@ func (s *server) authedAfterLogin(w http.ResponseWriter, r *http.Request, token 
 }
 
 func (s *server) logout(w http.ResponseWriter, r *http.Request) {
-	if c, err := r.Cookie(sessionCookie); err == nil {
+	name, _ := requestSessionCookie(r)
+	if c, err := r.Cookie(name); err == nil {
 		_ = s.app.Logout(r.Context(), c.Value)
 	}
-	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+	http.SetCookie(w, &http.Cookie{Name: name, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
 	w.WriteHeader(http.StatusNoContent)
 }
 

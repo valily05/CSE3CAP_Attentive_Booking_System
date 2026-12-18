@@ -37,6 +37,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       live = false;
     };
   }, []);
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => { if (event.persisted) void refresh(); };
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
+  }, [refresh]);
   return <Ctx.Provider value={{ me, ready, refresh, signOut }}>{children}</Ctx.Provider>;
 }
 

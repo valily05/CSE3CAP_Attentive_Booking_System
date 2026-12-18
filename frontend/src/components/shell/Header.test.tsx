@@ -12,6 +12,19 @@ const route=vi.hoisted(()=>({path:"/"}));
 vi.mock("next/navigation", () => ({ usePathname: () => route.path, useRouter: () => ({ refresh, push: vi.fn() }) }));
 
 describe("Header", () => {
+  it("keeps the public menu for signed-in admins and offers the portal in their account menu", async () => {
+    server.use(http.get("*/api/auth/me", () => HttpResponse.json({role:"admin",name:"Admin",email:"admin@example.test"})));
+    renderWithIntl(<SessionProvider><Header/></SessionProvider>);
+    const account=await screen.findByRole("button",{name:"Your account"});
+    expect(screen.getByRole("link",{name:"Find a psychologist"})).toBeInTheDocument();
+    expect(screen.getByRole("link",{name:"My bookings"})).toBeInTheDocument();
+    expect(screen.queryByRole("link",{name:"Calendar"})).not.toBeInTheDocument();
+    expect(screen.queryByRole("link",{name:"Working hours"})).not.toBeInTheDocument();
+    expect(screen.getByRole("link",{name:"Attentive"})).toHaveAttribute("href","/");
+    await userEvent.click(account);
+    expect(screen.getByRole("link",{name:"Admin Portal"})).toHaveAttribute("href","/admin");
+    expect(screen.getByText("admin@example.test")).toBeInTheDocument();
+  });
  it("leaves the sign-in page to its dedicated account header",()=>{route.path="/signin";const {container}=renderWithIntl(<Header/>);expect(container).toBeEmptyDOMElement();route.path="/";});
   it("opens account details, closes with Escape, and signs out through the existing API", async () => {
     let requests=0;
