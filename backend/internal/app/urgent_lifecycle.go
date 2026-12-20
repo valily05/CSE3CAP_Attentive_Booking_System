@@ -156,6 +156,9 @@ func (a *App) UrgentAction(ctx context.Context, act Actor, code, action, value s
 			return ErrBadRequest
 		}
 	case "check-in":
+		if request.Workflow.AppointmentID == "" || request.Status != "CONFIRMED" {
+			return store.ErrNotChangeable
+		}
 		if request.SessionType != "onsite" {
 			return ErrBadRequest
 		}

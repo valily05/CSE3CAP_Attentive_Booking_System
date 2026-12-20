@@ -973,7 +973,8 @@
       "created": "Appointment reserved",
       "urgent:assignment-updated": "Assignment updated",
       "urgent:meeting-link": "Meeting link emailed",
-      "urgent:meeting-joined": "Client joined online session"
+      "urgent:meeting-joined": "Client joined online session",
+      "urgent:self-link": "Client account linked on signed-in submission"
     },
     "actors": {
       "customer": "Customer",
@@ -1615,7 +1616,7 @@
     "accountAccess": "Account access",
     "accountEmail": "Email address",
     "waitingAge": "Waiting {minutes} min",
-    "progressTitle": "Request progress",
+    "progressTitle": "Admin workflow",
     "recordWhatsapp": "Mark WhatsApp code received",
     "whatsappRecorded": "WhatsApp code received",
     "meetingLink": "Google Meet link",
@@ -1629,14 +1630,16 @@
     "cancelledActivity": "Session cancelled — time released",
     "next": {
       "receiveCode": "Receive WhatsApp code",
-      "chooseSession": "Choose a session",
+      "chooseSession": "Review details and book a session",
       "checkIn": "Check in client",
       "sendMeeting": "Send meeting link",
-      "joinMeeting": "Await online check-in",
-      "checkReadiness": "Confirm session readiness",
+      "joinMeeting": "Confirm the client has joined",
+      "checkReadiness": "Mark the session ready",
       "ready": "Ready for session",
       "completed": "Completed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "completeSession": "Complete after the session",
+      "awaitPsychologist": "Awaiting psychologist update"
     },
     "progress": {
       "requestArrived": "Request arrived",
@@ -1645,16 +1648,35 @@
       "scheduled": "Session booked",
       "meeting": "Meeting link sent",
       "joined": "Client joined",
-      "arrived": "Client arrived",
-      "ready": "Session ready"
+      "arrived": "Client checked in",
+      "ready": "Session ready",
+      "completed": "Session completed"
     },
     "meetingPlaceholder": "https://meet.google.com/abc-defg-hij",
-    "nextStepLabel": "Next step",
+    "nextStepLabel": "Next action",
     "requestStatusLabel": "Request status",
     "stepComplete": "Done",
     "stepCurrent": "Do this next",
-    "stepPending": "Pending",
-    "openRequest": "Open request {code}"
+    "stepPending": "Waiting",
+    "openRequest": "Open request {code}",
+    "stepNotRecorded": "Not recorded",
+    "openSessionPicker": "Choose a session →",
+    "nextHelp": {
+      "chooseSession": "Check the contact details, choose an available psychologist and time, then confirm the booking. WhatsApp contact is optional.",
+      "checkIn": "The session is booked. Check in the client when they arrive at the branch.",
+      "sendMeeting": "Add the meeting link and email it to the client for the booked session.",
+      "joinMeeting": "When the client joins the online meeting, record their attendance.",
+      "checkReadiness": "Confirm the psychologist and client are ready, then mark the session ready.",
+      "completeSession": "The session is ready. Mark it completed only after it ends.",
+      "completed": "This request is finished. Its booking and activity history remain available.",
+      "cancelled": "This request is closed. No further workflow actions are needed.",
+      "awaitPsychologist": "Admin scheduling is complete. The psychologist will record attendance and the session outcome."
+    },
+    "handledByPsychologist": "Updated by psychologist",
+    "reviewStep": "Review {step}",
+    "reviewStepHint": "View details",
+    "confirmBookingContact": "Confirm and link booking contact",
+    "bookingContactHint": "A contact record was saved for this booking. Check the client’s identity before linking it to this request."
   },
   "urgentAvailability": {
     "allPsychologists": "All psychologists",

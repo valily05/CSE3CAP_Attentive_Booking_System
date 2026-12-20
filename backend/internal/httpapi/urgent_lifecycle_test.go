@@ -1,12 +1,15 @@
 package httpapi_test
 
 import (
+	"context"
+	"errors"
 	"regexp"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"careconnect/internal/domain/schedule"
 	"careconnect/internal/httpapi/apitest"
 	"careconnect/internal/store"
 )
@@ -53,6 +56,19 @@ func TestUrgentLifecycleArrivalActivationAndRecoveryRemoved(t *testing.T) {
 		}
 	}
 	path := "/api/admin/urgent-requests/" + first.Request.BookingCode
+	if status := admin.Do("POST", path+"/check-in", map[string]any{}, nil); status != 409 {
+		t.Fatalf("check-in before booking = %d", status)
+	}
+	if err := e.Store.UrgentEvent(context.Background(), first.Request.BookingCode, "check-in", "", ""); !errors.Is(err, store.ErrNotChangeable) {
+		t.Fatal("store accepted check-in without a booking")
+	}
+	sitePsych := e.SeedPsychologist(store.NewPsychologist{Name: "Site Psych", SessionTypes: []string{"in_person"}, LocationIDs: []string{"jakarta"}, ServiceIDs: []string{"adult-60"}})
+	if err := e.Store.SetWeeklyHours(context.Background(), "", sitePsych, []schedule.WeeklyHours{{Weekday: time.Monday, Start: schedule.HM(9, 0), End: schedule.HM(13, 0), Mode: schedule.InPerson, LocationID: "jakarta"}}); err != nil {
+		t.Fatal(err)
+	}
+	if status := admin.Do("POST", path+"/book", map[string]any{"psychologistId": sitePsych, "serviceId": "adult-60", "start": nextMonday9}, nil); status != 200 {
+		t.Fatalf("book before check-in: %d", status)
+	}
 	for range 2 {
 		if status := admin.Do("POST", path+"/check-in", map[string]any{}, nil); status != 204 {
 			t.Fatal(status)
@@ -65,7 +81,7 @@ func TestUrgentLifecycleArrivalActivationAndRecoveryRemoved(t *testing.T) {
 	if status := admin.Do("GET", path, nil, &detail); status != 200 {
 		t.Fatal(status)
 	}
-	if detail.Request.Status != "CHECKED_IN" || detail.Request.Workflow.CheckedInAt == nil || detail.Request.Workflow.Readiness != "awaiting" || !detail.Request.Workflow.SubmittedAt.Equal(submitted) {
+	if detail.Request.Status != "CONFIRMED" || detail.Request.Workflow.CheckedInAt == nil || detail.Request.Workflow.Readiness != "awaiting" || !detail.Request.Workflow.SubmittedAt.Equal(submitted) {
 		t.Fatal(detail.Request)
 	}
 	count := 0

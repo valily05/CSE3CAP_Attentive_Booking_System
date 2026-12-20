@@ -37,6 +37,15 @@ func (a *App) AllowUrgent(ctx context.Context, key string, limit int) (bool, err
 
 // CreateUrgent creates an urgent request and its access credentials.
 func (a *App) CreateUrgent(ctx context.Context, in UrgentInput) (store.UrgentRequest, string, error) {
+	return a.createUrgent(ctx, in, Actor{})
+}
+
+// CreateUrgentForActor links matching submissions only to the authenticated client's own account.
+func (a *App) CreateUrgentForActor(ctx context.Context, in UrgentInput, actor Actor) (store.UrgentRequest, string, error) {
+	return a.createUrgent(ctx, in, actor)
+}
+
+func (a *App) createUrgent(ctx context.Context, in UrgentInput, actor Actor) (store.UrgentRequest, string, error) {
 	in.CustomerName = strings.TrimSpace(in.CustomerName)
 	in.Email = strings.TrimSpace(in.Email)
 	address, err := mail.ParseAddress(in.Email)
@@ -66,6 +75,9 @@ func (a *App) CreateUrgent(ctx context.Context, in UrgentInput) (store.UrgentReq
 	result, err := a.store.CreateUrgent(ctx, store.UrgentRequest{
 		CustomerName: in.CustomerName, Email: in.Email, WhatsAppNumber: in.WhatsAppNumber,
 		SessionType: in.SessionType, LocationID: in.LocationID}, hash, a.clock.Now())
+	if err == nil && actor.Role == "client" && actor.ClientID != "" {
+		result, err = a.store.LinkUrgentSelf(ctx, result.BookingCode, actor.ClientID, actor.UserID)
+	}
 	if err == nil && previousErr != nil {
 		a.send(ctx, in.Email, in.Locale, email.UrgentReceived, email.Data{FirstName: firstName(result.CustomerName), RequestMode: result.SessionType, Code: result.BookingCode, Link: a.base + "/", WhatsAppLink: urgentWhatsAppLink(result.BookingCode, in.Locale)})
 	}

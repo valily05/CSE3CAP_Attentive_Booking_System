@@ -70,8 +70,8 @@ export function UrgentConfirmation({ code = "", mode }: { code?: string; mode?: 
  const message = t(onsite ? "onsiteMessage" : "onlineMessage", { code: receipt.bookingCode, name: receipt.customerName });
  const whatsapp = config?.whatsappNumber ? `https://wa.me/${config.whatsappNumber}?text=${encodeURIComponent(message)}` : "";
  const mapQuery = [t("mapSearchQuery", { location: receipt.locationName }), workflow.address].filter(Boolean).join(", ");
- const maps = workflow.mapsUrl || (workflow.address ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}` : "");
- const mapEmbed = workflow.address ? `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed` : "";
+ const maps = workflow.mapsUrl || (onsite && mapQuery ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}` : "");
+ const mapEmbed = onsite && mapQuery ? `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed` : "";
  const confirmed = receipt.status === "CONFIRMED";
  const cancelled = receipt.status === "CANCELLED";
  const completed = receipt.status === "COMPLETED";

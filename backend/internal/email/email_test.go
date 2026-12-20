@@ -89,3 +89,37 @@ func TestResetHTMLUsesSameBrandAndSafeLink(t *testing.T) {
 		}
 	}
 }
+
+func TestClientEmailsShareLayoutAndPreserveSafeActions(t *testing.T) {
+	d := email.Data{FirstName: "<script>unsafe</script>", Link: "https://example.test/action?token=fake", AttendLink: "https://example.test/attend", UnsubscribeLink: "https://example.test/unsubscribe", SubscribeLink: "https://example.test/subscribe", WhatsAppLink: "https://wa.me/62000000000", Code: "ATT1234", OldEmail: "old@example.test", NewEmail: "new@example.test"}
+	for _, locale := range []string{"en", "id"} {
+		for _, kind := range email.AllKinds {
+			if kind == email.AdminInvitation || kind == email.StaffBookingChanged {
+				continue
+			}
+			t.Run(locale+"/"+string(kind), func(t *testing.T) {
+				message := email.Render(locale, kind, d)
+				for _, fragment := range []string{"max-width:560px", "background:#14284b", "background:#f8f4ee", "attentive."} {
+					if !strings.Contains(message.HTML, fragment) {
+						t.Fatalf("shared layout or primary action missing: %s", fragment)
+					}
+				}
+				if strings.Contains(message.HTML, "<script>") || strings.Contains(message.HTML, "#ZgotmplZ") {
+					t.Fatal("unsafe rendered client email")
+				}
+				if strings.Contains(email.Template(locale, kind), "{{.Link}}") && !strings.Contains(message.Text, d.Link) {
+					t.Fatal("plain-text action missing")
+				}
+				if strings.Contains(message.Text, d.Link) && !strings.Contains(message.HTML, `href="`+d.Link+`"`) {
+					t.Fatal("primary action missing from HTML")
+				}
+				if kind == email.FollowUp && !strings.Contains(message.HTML, `href="`+d.UnsubscribeLink+`"`) {
+					t.Fatal("unsubscribe action missing")
+				}
+				if kind == email.Reminder && !strings.Contains(message.HTML, `href="`+d.AttendLink+`"`) {
+					t.Fatal("attendance action missing")
+				}
+			})
+		}
+	}
+}

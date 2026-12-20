@@ -26,7 +26,7 @@ func TestUrgentSingleConfirmationContactAndLaterLink(t *testing.T) {
 	}
 	var detail struct{ Request store.UrgentRequest }
 	admin.Do("GET", path, nil, &detail)
-	if detail.Request.Status != "CONFIRMED" || detail.Request.Workflow.AppointmentID != created.ID || detail.Request.Workflow.ClientID == "" {
+	if detail.Request.Status != "CONFIRMED" || detail.Request.Workflow.AppointmentID != created.ID || detail.Request.Workflow.ClientID == "" || detail.Request.Workflow.LinkedAt != nil {
 		t.Fatal(detail)
 	}
 	// Existing email does not silently link an authenticated account.
@@ -74,6 +74,49 @@ func TestUrgentSingleConfirmationContactAndLaterLink(t *testing.T) {
 		t.Fatal("blocked cancellation changed ready session", detail)
 	}
 
+}
+
+func TestUrgentBookingContactRequiresExplicitLink(t *testing.T) {
+	e := apitest.New(t)
+	e.SeedCatalog()
+	psych := mondayOnlinePsych(e)
+	admin := e.StaffUser("admin", "manual-link-admin@example.test", "")
+	request := makeUrgent(t, e, "manual-contact@example.test", "online", "")
+	path := "/api/admin/urgent-requests/" + request.Request.BookingCode
+	var created store.Created
+	if status := admin.Do("POST", path+"/book", map[string]any{"psychologistId": psych, "serviceId": "adult-60", "channel": "video", "start": nextMonday9}, &created); status != 200 {
+		t.Fatal(status)
+	}
+	var detail struct {
+		Request  store.UrgentRequest
+		Activity []map[string]any
+	}
+	admin.Do("GET", path, nil, &detail)
+	contactID := detail.Request.Workflow.ClientID
+	if contactID == "" || detail.Request.Workflow.LinkedAt != nil {
+		t.Fatal("booking should save a contact without confirming an identity link")
+	}
+	if status := admin.Do("POST", path+"/guest-client", map[string]bool{"verified": false}, nil); status != 400 {
+		t.Fatal("identity verification bypassed", status)
+	}
+	for range 2 {
+		if status := admin.Do("POST", path+"/guest-client", map[string]bool{"verified": true}, nil); status != 200 {
+			t.Fatal(status)
+		}
+	}
+	admin.Do("GET", path, nil, &detail)
+	if detail.Request.Workflow.ClientID != contactID || detail.Request.Workflow.LinkedAt == nil || detail.Request.Workflow.AppointmentID != created.ID {
+		t.Fatal("explicit confirmation must reuse the booking contact and retain the booking")
+	}
+	links := 0
+	for _, event := range detail.Activity {
+		if event["action"] == "urgent:link" {
+			links++
+		}
+	}
+	if links != 1 {
+		t.Fatalf("explicit link recorded %d times", links)
+	}
 }
 
 func TestUrgentSingleConfirmationConcurrentRetry(t *testing.T) {

@@ -48,8 +48,8 @@
 .urgentAlertIcon{display:grid;place-items:center;flex:0 0 2.3rem;width:2.3rem;height:2.3rem;border-radius:.65rem;background:light-dark(#fff1d4,#3c3540);color:light-dark(#93620c,#efc369)}
 .urgentAlert>div{flex:1;min-width:0}
 .urgentAlert strong{display:block;font-size:.75rem;font-weight:650}
-.urgentAlert p{margin:.2rem 0 .55rem;font-size:.65rem;color:var(--muted);overflow-wrap:anywhere}
-.urgentAlert>div>a{font-size:.65rem;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+.urgentAlert p{margin:.2rem 0 .1rem;line-height:1.5;font-size:.65rem;color:var(--muted);overflow-wrap:anywhere}
+.urgentAlert>div>a{display:inline-block;line-height:1.5;font-size:.75rem;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 .urgentAlert>button{display:grid;place-items:center;width:1.8rem;height:1.8rem;flex:0 0 1.8rem;border:0;border-radius:.45rem;background:transparent;color:var(--muted);cursor:pointer}
 .urgentAlert>button:hover{background:light-dark(#142c520c,#ffffff12);color:var(--ink)}
 .urgentAlert>button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}

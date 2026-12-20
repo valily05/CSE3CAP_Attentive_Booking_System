@@ -63,7 +63,21 @@ func (s *server) createUrgent(w http.ResponseWriter, r *http.Request) {
 	if s.urgentLimited(w, r, "urgent-email:"+strings.ToLower(strings.TrimSpace(in.Email)), 5) {
 		return
 	}
-	result, token, err := s.app.CreateUrgent(r.Context(), in)
+	var actor app.Actor
+	name, valid := requestSessionCookie(r)
+	if !valid {
+		writeError(w, r, app.ErrBadRequest)
+		return
+	}
+	if cookie, cookieErr := r.Cookie(name); cookieErr == nil {
+		var authErr error
+		actor, authErr = s.app.Authenticate(r.Context(), cookie.Value)
+		if authErr != nil && !errors.Is(authErr, app.ErrUnauthenticated) {
+			writeError(w, r, authErr)
+			return
+		}
+	}
+	result, token, err := s.app.CreateUrgentForActor(r.Context(), in, actor)
 	if errors.Is(err, store.ErrUrgentCapacity) {
 		writeJSON(w, 503, map[string]string{"error": "urgent_capacity"})
 		return

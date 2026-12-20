@@ -973,7 +973,8 @@
       "created": "Janji temu dipesan",
       "urgent:assignment-updated": "Penugasan diperbarui",
       "urgent:meeting-link": "Tautan pertemuan dikirim",
-      "urgent:meeting-joined": "Klien bergabung ke sesi online"
+      "urgent:meeting-joined": "Klien bergabung ke sesi online",
+      "urgent:self-link": "Akun klien ditautkan saat mengirim dalam keadaan masuk"
     },
     "actors": {
       "customer": "Pelanggan",
@@ -1615,7 +1616,7 @@
     "accountAccess": "Akses akun",
     "accountEmail": "Alamat email",
     "waitingAge": "Menunggu {minutes} menit",
-    "progressTitle": "Progres permintaan",
+    "progressTitle": "Alur kerja admin",
     "recordWhatsapp": "Tandai kode WhatsApp diterima",
     "whatsappRecorded": "Kode WhatsApp diterima",
     "meetingLink": "Tautan Google Meet",
@@ -1629,14 +1630,16 @@
     "cancelledActivity": "Sesi dibatalkan — waktu tersedia kembali",
     "next": {
       "receiveCode": "Terima kode WhatsApp",
-      "chooseSession": "Pilih sesi",
+      "chooseSession": "Periksa detail dan pesan sesi",
       "checkIn": "Check-in klien",
       "sendMeeting": "Kirim tautan pertemuan",
-      "joinMeeting": "Menunggu check-in online",
-      "checkReadiness": "Konfirmasi kesiapan sesi",
+      "joinMeeting": "Konfirmasi klien telah bergabung",
+      "checkReadiness": "Tandai sesi siap",
       "ready": "Siap untuk sesi",
       "completed": "Selesai",
-      "cancelled": "Dibatalkan"
+      "cancelled": "Dibatalkan",
+      "completeSession": "Selesaikan setelah sesi berakhir",
+      "awaitPsychologist": "Menunggu pembaruan psikolog"
     },
     "progress": {
       "requestArrived": "Permintaan masuk",
@@ -1645,16 +1648,35 @@
       "scheduled": "Sesi dipesan",
       "meeting": "Tautan dikirim",
       "joined": "Klien bergabung",
-      "arrived": "Klien tiba",
-      "ready": "Sesi siap"
+      "arrived": "Klien check-in",
+      "ready": "Sesi siap",
+      "completed": "Sesi selesai"
     },
     "meetingPlaceholder": "https://meet.google.com/abc-defg-hij",
-    "nextStepLabel": "Langkah berikutnya",
+    "nextStepLabel": "Tindakan berikutnya",
     "requestStatusLabel": "Status permintaan",
     "stepComplete": "Selesai",
     "stepCurrent": "Lakukan berikutnya",
     "stepPending": "Menunggu",
-    "openRequest": "Buka permintaan {code}"
+    "openRequest": "Buka permintaan {code}",
+    "stepNotRecorded": "Belum tercatat",
+    "openSessionPicker": "Pilih sesi →",
+    "nextHelp": {
+      "chooseSession": "Periksa kontak, pilih psikolog dan waktu tersedia, lalu konfirmasi pemesanan. Kontak WhatsApp bersifat opsional.",
+      "checkIn": "Sesi sudah dipesan. Lakukan check-in saat klien tiba di cabang.",
+      "sendMeeting": "Tambahkan tautan pertemuan dan kirim lewat email untuk sesi yang dipesan.",
+      "joinMeeting": "Catat kehadiran setelah klien bergabung ke pertemuan online.",
+      "checkReadiness": "Pastikan psikolog dan klien siap, lalu tandai sesi siap.",
+      "completeSession": "Sesi sudah siap. Tandai selesai hanya setelah sesi berakhir.",
+      "completed": "Permintaan telah selesai. Pemesanan dan riwayat aktivitas tetap tersedia.",
+      "cancelled": "Permintaan telah ditutup. Tidak ada tindakan alur kerja selanjutnya.",
+      "awaitPsychologist": "Penjadwalan admin selesai. Psikolog akan mencatat kehadiran dan hasil sesi."
+    },
+    "handledByPsychologist": "Diperbarui oleh psikolog",
+    "reviewStep": "Lihat {step}",
+    "reviewStepHint": "Lihat detail",
+    "confirmBookingContact": "Konfirmasi dan tautkan kontak pemesanan",
+    "bookingContactHint": "Catatan kontak tersimpan untuk pemesanan ini. Periksa identitas klien sebelum menautkannya ke permintaan ini."
   },
   "urgentAvailability": {
     "allPsychologists": "Semua psikolog",

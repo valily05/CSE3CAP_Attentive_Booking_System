@@ -118,6 +118,13 @@ func (s *Store) UrgentEvent(ctx context.Context, code, action, value, actor stri
 				return err
 			}
 		case "check-in":
+			var booked bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM urgent_request u JOIN booking b ON b.id=u.appointment_id WHERE u.id=$1 AND u.session_type='onsite' AND u.status='CONFIRMED' AND b.status='confirmed')`, id).Scan(&booked); err != nil {
+				return err
+			}
+			if !booked {
+				return ErrNotChangeable
+			}
 			var checked bool
 			if err := tx.QueryRow(ctx, "SELECT checked_in_at IS NOT NULL FROM urgent_request WHERE id=$1", id).Scan(&checked); err != nil {
 				return err
@@ -154,10 +161,11 @@ func (s *Store) UrgentEvent(ctx context.Context, code, action, value, actor stri
 			}
 		case "link":
 			var current, appointment string
-			if err := tx.QueryRow(ctx, "SELECT COALESCE(client_id::text,''),COALESCE(appointment_id::text,'') FROM urgent_request WHERE id=$1", id).Scan(&current, &appointment); err != nil {
+			var explicitlyLinked bool
+			if err := tx.QueryRow(ctx, "SELECT COALESCE(client_id::text,''),COALESCE(appointment_id::text,''),linked_at IS NOT NULL FROM urgent_request WHERE id=$1", id).Scan(&current, &appointment, &explicitlyLinked); err != nil {
 				return err
 			}
-			if current == value {
+			if current == value && explicitlyLinked {
 				return nil
 			}
 			if appointment != lockedAppointment {
@@ -190,7 +198,17 @@ func (s *Store) UrgentGuest(ctx context.Context, code, actor string) (string, er
 			return notFound(err)
 		}
 		if clientID != "" {
-			return nil
+			var linked bool
+			if err := tx.QueryRow(ctx, "SELECT linked_at IS NOT NULL FROM urgent_request WHERE id=$1", id).Scan(&linked); err != nil {
+				return err
+			}
+			if linked {
+				return nil
+			}
+			if _, err := tx.Exec(ctx, `UPDATE urgent_request SET linked_at=CURRENT_TIMESTAMP,linked_by_admin_id=$2,updated_at=CURRENT_TIMESTAMP WHERE id=$1`, id, actor); err != nil {
+				return err
+			}
+			return audit(ctx, tx, actor, "urgent:link", "", map[string]any{"urgentCode": code, "clientId": clientID, "source": "explicit booking contact confirmation"})
 		}
 		if status == "CANCELLED" || status == "COMPLETED" {
 			return ErrNotChangeable
