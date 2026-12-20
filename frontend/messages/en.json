@@ -2179,7 +2179,7 @@
     "inviteTitle": "Invite an admin",
     "inviteHint": "Invite by email. They choose their own password.",
     "email": "Admin email address",
-    "yourPassword": "Your password",
+    "yourPassword": "Your Super Admin password",
     "sendInvite": "Send invitation",
     "sending": "Sending…",
     "invited": "Invitation pending",
@@ -2200,7 +2200,7 @@
     "resend": "Resend invitation",
     "activateTitle": "Activate your admin account",
     "activateBody": "Choose a password to accept your Attentive administrator invitation.",
-    "inviteSent": "Admin invitation sent.",
+    "inviteSent": "Invitation sent. The admin can use the email link to set their password.",
     "activated": "Your admin account is active. Sign in with your new password.",
     "actions": {
       "invite": "invited an administrator",
@@ -2211,7 +2211,7 @@
       "super_admin_granted": "was granted Super Admin access"
     },
     "inviteExpiry": "Invitation links expire in 24 hours.",
-    "passwordHint": "Confirm with your Super Admin password.",
+    "passwordHint": "Enter the password you use to sign in. The invited admin chooses their own.",
     "search": "Search administrators",
     "clearSearch": "Clear search",
     "protected": "Protected",
@@ -2221,6 +2221,13 @@
     "noMatches": "No administrators match your search.",
     "memberCount": "{count, plural, one {# administrator} other {# administrators}}",
     "clear": "Clear search",
-    "emailPlaceholder": "name@example.com"
+    "emailPlaceholder": "name@example.com",
+    "confirmInviteTitle": "Confirm invitation",
+    "disableHint": "This admin will be signed out immediately and lose access. You can enable the account again later.",
+    "enableHint": "This admin will be able to sign in again with their existing password.",
+    "saving": "Saving…",
+    "confirmInviteBody": "Confirm your identity to invite this administrator.",
+    "confirmSend": "Confirm & send",
+    "wrongPassword": "Incorrect password. Enter your own sign-in password and try again."
   }
 }

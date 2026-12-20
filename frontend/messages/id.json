@@ -2179,7 +2179,7 @@
     "inviteTitle": "Undang admin",
     "inviteHint": "Undang melalui email. Mereka membuat kata sandi sendiri.",
     "email": "Alamat email admin",
-    "yourPassword": "Kata sandi Anda",
+    "yourPassword": "Kata sandi Super Admin Anda",
     "sendInvite": "Kirim undangan",
     "sending": "Mengirim…",
     "invited": "Menunggu aktivasi",
@@ -2200,7 +2200,7 @@
     "resend": "Kirim ulang undangan",
     "activateTitle": "Aktifkan akun admin Anda",
     "activateBody": "Buat kata sandi untuk menerima undangan administrator Attentive.",
-    "inviteSent": "Undangan admin dikirim.",
+    "inviteSent": "Undangan terkirim. Admin dapat menggunakan tautan email untuk membuat kata sandi.",
     "activated": "Akun admin Anda aktif. Masuk dengan kata sandi baru Anda.",
     "actions": {
       "invite": "mengundang administrator",
@@ -2211,7 +2211,7 @@
       "super_admin_granted": "diberi akses Super Admin"
     },
     "inviteExpiry": "Tautan undangan berlaku 24 jam.",
-    "passwordHint": "Konfirmasi dengan kata sandi Super Admin Anda.",
+    "passwordHint": "Masukkan kata sandi yang Anda gunakan untuk masuk. Admin yang diundang membuat kata sandi sendiri.",
     "search": "Cari administrator",
     "clearSearch": "Hapus pencarian",
     "protected": "Dilindungi",
@@ -2221,6 +2221,13 @@
     "noMatches": "Tidak ada administrator yang cocok.",
     "memberCount": "{count} administrator",
     "clear": "Hapus pencarian",
-    "emailPlaceholder": "nama@contoh.com"
+    "emailPlaceholder": "nama@contoh.com",
+    "confirmInviteTitle": "Konfirmasi undangan",
+    "disableHint": "Admin ini akan segera keluar dan kehilangan akses. Anda dapat mengaktifkan akun kembali nanti.",
+    "enableHint": "Admin ini dapat masuk kembali dengan kata sandi yang sudah ada.",
+    "saving": "Menyimpan…",
+    "confirmInviteBody": "Konfirmasikan identitas Anda untuk mengundang administrator ini.",
+    "confirmSend": "Konfirmasi & kirim",
+    "wrongPassword": "Kata sandi salah. Masukkan kata sandi masuk Anda sendiri dan coba lagi."
   }
 }
