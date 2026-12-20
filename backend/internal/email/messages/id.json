@@ -45,5 +45,7 @@
   "urgent.whatsappButton": "Kirim kode melalui WhatsApp",
   "urgent.meetingButton": "Buka pertemuan online",
   "meeting_ready.subject": "Tautan sesi online Anda — {{.Code}}",
-  "meeting_ready.body": "Halo {{.FirstName}},\n\nTautan pertemuan online Anda sudah siap.\nTanggal: {{.Date}}\nWaktu: {{.Time}}\nDengan: {{.Psychologist}}\nKode: {{.Code}}\n\nBergabung sesuai waktu sesi:\n{{.Link}}"
+  "meeting_ready.body": "Halo {{.FirstName}},\n\nTautan pertemuan online Anda sudah siap.\nTanggal: {{.Date}}\nWaktu: {{.Time}}\nDengan: {{.Psychologist}}\nKode: {{.Code}}\n\nBergabung sesuai waktu sesi:\n{{.Link}}",
+  "admin_invitation.subject": "Undangan admin Attentive Anda",
+  "admin_invitation.body": "Anda diundang menjadi administrator Attentive.\n\nBuat kata sandi Anda melalui tautan sekali pakai berikut:\n{{.Link}}\n\nUndangan berlaku 24 jam. Jika Anda tidak menantikannya, abaikan email ini."
 }

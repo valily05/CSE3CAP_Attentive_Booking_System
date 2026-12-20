@@ -86,8 +86,8 @@ func (a *App) Settings(ctx context.Context, act Actor) (store.Settings, error) {
 
 // UpdateSettings saves the admin settings.
 func (a *App) UpdateSettings(ctx context.Context, act Actor, st store.Settings) error {
-	if err := a.requireAdmin(act); err != nil {
-		return err
+	if !act.IsSuperAdmin() {
+		return ErrForbidden
 	}
 	return a.store.UpdateSettings(ctx, st, act.UserID)
 }
@@ -298,8 +298,8 @@ func (a *App) AdminFollowUpEmailTemplate(ctx context.Context, act Actor, locale 
 
 // AdminSaveFollowUpEmailTemplate stores follow-up copy for one locale.
 func (a *App) AdminSaveFollowUpEmailTemplate(ctx context.Context, act Actor, locale, subject, body string) error {
-	if err := a.requireAdmin(act); err != nil {
-		return err
+	if !act.IsSuperAdmin() {
+		return ErrForbidden
 	}
 	locale = normalizeEmailLocale(locale)
 	if err := email.ValidateFollowUpTemplate(locale, subject, body); err != nil {
@@ -399,10 +399,35 @@ func (a *App) InviteBookingClient(ctx context.Context, actor Actor, id string, c
 	return a.mail.Send(ctx, msg)
 }
 
-// AdminDeliveredMessages lists the most recent successful scheduled-email metadata.
+// AdminDeliveredMessages lists recent scheduled-email attempt metadata.
 func (a *App) AdminDeliveredMessages(ctx context.Context, actor Actor) ([]store.DeliveredMessage, error) {
 	if err := a.requireAdmin(actor); err != nil {
 		return nil, err
 	}
-	return a.store.DeliveredMessages(ctx)
+	rows, err := a.store.DeliveredMessages(ctx)
+	for i := range rows {
+		rows[i].CanRetry = rows[i].Status == "failed" && (rows[i].Attempts < 3 || a.clock.Now().Sub(rows[i].SentAt) > 24*time.Hour) && !a.clock.Now().Before(rows[i].SentAt.Add(time.Minute))
+	}
+	return rows, err
+}
+
+// AdminRetryDelivery retries only an existing failed, still-eligible scheduled email.
+func (a *App) AdminRetryDelivery(ctx context.Context, actor Actor, id string) error {
+	if err := a.requireAdmin(actor); err != nil {
+		return err
+	}
+	if !isUUID(id) {
+		return ErrBadRequest
+	}
+	m, err := a.store.DeliveryMessage(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err = a.store.ClaimDeliveryRetry(ctx, id, actor.UserID, a.clock.Now()); err != nil {
+		return err
+	}
+	if m.BookingID != "" {
+		return a.runReminders(ctx, m.BookingID, m.Kind)
+	}
+	return a.runFollowUps(ctx, m.ClientID)
 }

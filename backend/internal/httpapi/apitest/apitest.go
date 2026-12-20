@@ -159,7 +159,11 @@ func (e *Env) StaffUser(role, email, psychID string) *Client {
 	if err != nil {
 		e.t.Fatal(err)
 	}
-	id, err := e.Store.CreateUser(context.Background(), store.NewUser{Email: email, PasswordHash: hash, Role: role, Verified: true})
+	super := role == "super_admin"
+	if super {
+		role = "admin"
+	}
+	id, err := e.Store.CreateUser(context.Background(), store.NewUser{Email: email, PasswordHash: hash, Role: role, Verified: true, SuperAdmin: super})
 	if err != nil {
 		e.t.Fatal(err)
 	}

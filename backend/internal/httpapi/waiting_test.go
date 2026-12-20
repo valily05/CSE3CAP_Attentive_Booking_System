@@ -251,3 +251,36 @@ func TestAdminWaitingList_BookFromWaitingFulfillsRequest(t *testing.T) {
 		t.Fatalf("after book %d %+v", code, listed)
 	}
 }
+
+func TestWaitingExpiryUsesWIBMidnightAndRemovesStaleNotices(t *testing.T) {
+	e := apitest.New(t)
+	e.SeedCatalog()
+	p := oneWaitingPsych(e)
+	client := e.SignUpClient("Expiry client", "expiry-client@example.test", false)
+	var joined store.WaitingRequest
+	if code := client.Do("POST", "/api/me/waiting-list", waitingBody(p, "2026-03-09"), &joined); code != 201 {
+		t.Fatalf("join %d", code)
+	}
+	if err := e.App.RunWaitingList(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(waitingNotices(t, client)) == 0 {
+		t.Fatal("expected matched slot notice")
+	}
+	var listed struct {
+		Items []store.WaitingRequest `json:"items"`
+	}
+	// 16:59 UTC is 23:59 WIB. The selected date still belongs to today.
+	e.Clock.Set(time.Date(2026, 3, 9, 16, 59, 0, 0, time.UTC))
+	client.Login("expiry-client@example.test", "correct horse!")
+	if code := client.Do("GET", "/api/me/waiting-list", nil, &listed); code != 200 || len(listed.Items) != 1 {
+		t.Fatalf("expired before WIB midnight: %d %+v", code, listed.Items)
+	}
+	e.Clock.Set(time.Date(2026, 3, 9, 17, 0, 0, 0, time.UTC))
+	if code := client.Do("GET", "/api/me/waiting-list", nil, &listed); code != 200 || len(listed.Items) != 0 {
+		t.Fatalf("not expired at WIB midnight: %d %+v", code, listed.Items)
+	}
+	if len(waitingNotices(t, client)) != 0 {
+		t.Fatal("stale availability notice retained")
+	}
+}

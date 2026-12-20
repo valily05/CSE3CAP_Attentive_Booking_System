@@ -54,4 +54,4 @@ export type Booking = {
 };
 
 export type Created = { id: string; code: string; changeDeadline: string };
-export type Me = { role: Role; name: string; email: string; locale?: "en" | "id" };
+export type Me = { superAdmin?:boolean; role: Role; name: string; email: string; locale?: "en" | "id" };

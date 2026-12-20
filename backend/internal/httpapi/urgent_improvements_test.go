@@ -15,7 +15,7 @@ func TestUrgentReceiptProgressUpdatesAndCancellation(t *testing.T) {
 	e := apitest.New(t)
 	e.SeedCatalog()
 	psych := mondayOnlinePsych(e)
-	admin := e.StaffUser("admin", "admin@example.test", "")
+	admin := e.StaffUser("super_admin", "admin@example.test", "")
 	request := makeUrgent(t, e, "receipt@example.test", "online", strings.Repeat("r", 43))
 	path := "/api/admin/urgent-requests/" + request.Request.BookingCode
 	mail := e.Mail.To("receipt@example.test")

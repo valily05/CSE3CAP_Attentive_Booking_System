@@ -63,11 +63,15 @@ func (a *App) Ready(ctx context.Context) error { return a.store.Ping(ctx) }
 
 // Actor is whoever is making a request.
 type Actor struct {
+	SuperAdmin     bool
 	UserID         string
 	Role           string // client | psychologist | admin
 	ClientID       string
 	PsychologistID string
 }
+
+// IsSuperAdmin authorizes account management and global settings.
+func (a Actor) IsSuperAdmin() bool { return a.IsAdmin() && a.SuperAdmin }
 
 // IsAdmin reports whether the actor is admin staff.
 func (a Actor) IsAdmin() bool { return a.Role == "admin" }

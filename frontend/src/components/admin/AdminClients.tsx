@@ -28,6 +28,8 @@ import portalStyles from "./AdminPortal.module.css";
 import formStyles from "./Admin.module.css";
 import {contactPhoneNumber} from "@/components/ui/PhoneNumberInput";
 import styles from "./AdminClients.module.css";
+import {useSession} from "@/components/shell/Session";
+import {ClientAccountStatus} from "./ClientAccountStatus";
 
 type ClientRecord = {
   id: string;
@@ -37,6 +39,7 @@ type ClientRecord = {
   followUpOptIn: boolean;
   unsubscribed: boolean;
   hasAccount: boolean;
+  accountStatus?: string;
   createdAt: string;
   lastSessionAt?: string | null;
   lastStatus: string;
@@ -164,8 +167,8 @@ export function AdminClients() {
             <p>{t(showArchived ? "archivedClientsNote" : "tryFilters")}</p>
           </div>
         ) : (
-          <div className={portalStyles.tableWrap}>
-            <table className={portalStyles.table}>
+          <div className={portalStyles.tableWrap} role="region" tabIndex={0} aria-label={t("clients")}>
+            <table className={`${portalStyles.table} ${styles.directoryTable}`}>
               <thead>
                 <tr>
                   <th scope="col">{t("client")}</th>
@@ -198,6 +201,7 @@ export function AdminClients() {
                           <span aria-hidden="true">{c.name.slice(0, 1).toUpperCase()}</span>
                           <strong>{c.name}</strong>
                         </div>
+                        <ClientAccountStatus client={c}/>
                       </td>
                       {!showArchived && (
                         <td>
@@ -454,6 +458,7 @@ const FOLLOW_UP_FALLBACK = {
 } as const;
 
 function FollowUpPreviewDialog({ locale, onClose }: { locale: string; onClose: () => void }) {
+  const {me}=useSession();const canEdit=me?.superAdmin===true;
   const t = useTranslations("adminPortal");
   const tc = useTranslations("common");
   const errors = useTranslations("errors");
@@ -556,11 +561,11 @@ function FollowUpPreviewDialog({ locale, onClose }: { locale: string; onClose: (
     setLocalePick(next);
   };
 
-  const editorLocked = busy || localeBusy;
+  const editorLocked = busy || localeBusy || !canEdit;
   const previewDimmed = previewBusy || localeBusy;
 
   const save = async () => {
-    if (busy || initialLoading || localeBusy) return;
+    if (busy || initialLoading || localeBusy || !canEdit) return;
     setBusy(true);
     setSaveError("");
     try {
@@ -601,7 +606,7 @@ function FollowUpPreviewDialog({ locale, onClose }: { locale: string; onClose: (
           <button
             type="button"
             className={styles.localeOption}
-            disabled={editorLocked || initialLoading}
+            disabled={busy || localeBusy || initialLoading}
             aria-pressed={localePick === "id"}
             onClick={() => pickLocale("id")}
           >
@@ -610,7 +615,7 @@ function FollowUpPreviewDialog({ locale, onClose }: { locale: string; onClose: (
           <button
             type="button"
             className={styles.localeOption}
-            disabled={editorLocked || initialLoading}
+            disabled={busy || localeBusy || initialLoading}
             aria-pressed={localePick === "en"}
             onClick={() => pickLocale("en")}
           >
@@ -699,9 +704,9 @@ function FollowUpPreviewDialog({ locale, onClose }: { locale: string; onClose: (
           <button type="button" className="button-quiet" disabled={busy} onClick={onClose}>
             {tc("close")}
           </button>
-          <button type="submit" className="button" disabled={busy || initialLoading || localeBusy || !!loadError} aria-busy={busy}>
+          {canEdit&&<button type="submit" className="button" disabled={busy || initialLoading || localeBusy || !!loadError} aria-busy={busy}>
             {tc("save")}
-          </button>
+          </button>}
         </div>
       </form>
     </dialog>

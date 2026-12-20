@@ -16,7 +16,11 @@ func (s *server) adminRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/admin/waiting-list", admin(s.adminWaitingRequests))
 	mux.HandleFunc("GET /api/admin/attention", admin(s.adminAttention))
 	mux.HandleFunc("GET /api/admin/bookings", admin(s.calendar))
+	mux.HandleFunc("GET /api/admin/accounts", admin(s.adminAccounts))
+	mux.HandleFunc("POST /api/admin/accounts/invite", admin(s.inviteAdmin))
+	mux.HandleFunc("POST /api/admin/accounts/{id}/access", admin(s.setAdminAccess))
 	mux.HandleFunc("GET /api/admin/messages", admin(s.adminMessages))
+	mux.HandleFunc("POST /api/admin/messages/{id}/retry", admin(s.retryAdminMessage))
 	mux.HandleFunc("GET /api/admin/psychologists/{id}/slots", admin(s.adminSlots))
 	mux.HandleFunc("POST /api/admin/clients/{id}/activation", admin(s.inviteBookingClient))
 	mux.HandleFunc("GET /api/admin/search", admin(s.adminSearch))
@@ -354,4 +358,19 @@ func (s *server) adminMessages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"messages": rows})
+}
+
+func (s *server) retryAdminMessage(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Confirm bool `json:"confirm"`
+	}
+	if err := decode(r, &in); err != nil || !in.Confirm {
+		writeError(w, r, app.ErrBadRequest)
+		return
+	}
+	if err := s.app.AdminRetryDelivery(r.Context(), actorFrom(r.Context()), r.PathValue("id")); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

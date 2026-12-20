@@ -13,6 +13,13 @@ import (
 
 var ErrWaitingDuplicate = errors.New("identical active waiting request")
 
+// ExpireWaiting removes elapsed requests and their stale availability notices.
+// today is supplied by the application clock in WIB, never the database timezone.
+func (s *Store) ExpireWaiting(ctx context.Context, today, client string) error {
+	_, err := s.pool.Exec(ctx, `DELETE FROM session_waiting_list WHERE preferred_date_end < $1::text::date AND ($2='' OR client_id::text=$2)`, today, client)
+	return err
+}
+
 // WaitingRequest contains a client's service, date and session preferences.
 type WaitingRequest struct {
 	ID               string    `json:"id"`

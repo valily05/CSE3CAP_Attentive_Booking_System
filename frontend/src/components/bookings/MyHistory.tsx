@@ -40,14 +40,14 @@ export function MyHistory() {
    <label className="field"><span>{t("bookings.colStatus")}</span><span className={styles.selectWrap}><select value={status} onChange={e=>{setStatus(e.target.value);setLimit(20);}}><option value="">{t("history.allStatuses")}</option>{STATUSES.map(value=><option key={value} value={value}>{statusText(value)}</option>)}</select><ChevronDown size={17} aria-hidden="true"/></span></label>
   </div>
   <p className={styles.result} role="status">{t("history.results",{count:filtered.length})}</p>
-  {filtered.length===0?<p className={styles.empty}>{t(history.length?"history.noMatches":"history.empty")}</p>:<div className={styles.tableWrap}><table className={styles.table} aria-label={t("nav.myHistory")}>
+  {filtered.length===0?<div className={styles.empty}><p>{t(history.length?"history.noMatches":"history.empty")}</p>{history.length>0&&<button type="button" className="button-quiet" onClick={()=>{setFrom("");setTo("");setQuery("");setStatus("");setLimit(20)}}>{t("workflow.clearFilters")}</button>}</div>:<div className={styles.tableWrap}><table className={styles.table} aria-label={t("nav.myHistory")}>
    <thead><tr><th scope="col">{t("bookings.colDate")}</th><th scope="col">{t("urgent.reference")}</th>{showClient&&<th scope="col">{t("history.client")}</th>}<th scope="col">{t("bookings.colWith")}</th><th scope="col">{t("bookings.colSession")}</th><th scope="col">{t("history.place")}</th><th scope="col">{t("bookings.colStatus")}</th></tr></thead>
    <tbody>{filtered.slice(0,limit).map(b=><tr key={b.id}>
     <td data-label={t("bookings.colDate")}>{formatFullDateTime(b.start,locale)}</td>
     <td data-label={t("urgent.reference")}><div><strong>{b.code}</strong><UrgentBadge urgent={b.isUrgent}/></div></td>
     {showClient&&<td data-label={t("history.client")}>{b.clientName}</td>}
     <td data-label={t("bookings.colWith")}>{b.psychologistName}</td><td data-label={t("bookings.colSession")}>{b.serviceName}</td>
-    <td data-label={t("history.place")}>{b.mode==="online"?t(`sessionType.${b.onlineChannel||"video"}`):b.locationName}</td>
+    <td data-label={t("history.place")}>{b.mode==="online"?<>{t(`sessionType.${b.onlineChannel||"video"}`)}{b.locationName&&<small className={styles.branch}>{b.locationName}</small>}</>:b.locationName}</td>
     <td data-label={t("bookings.colStatus")}><span className={styles.status} data-status={b.status}>{statusText(b.status)}</span></td>
    </tr>)}</tbody>
   </table></div>}

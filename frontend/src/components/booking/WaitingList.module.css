@@ -45,3 +45,5 @@
 }
 @media(forced-colors:active) { .modal select { appearance:auto;background-image:none; } }
 @media(max-width:48rem) {.banner>button,.banner>a {margin-left:auto;}.banner>div {flex-basis:calc(100% - 2.5rem);}}
+.expiryNote{font-size:.72rem;color:var(--muted);line-height:1.75;margin:.45rem 0 0 3.6rem;max-width:80ch}
+@media(max-width:40rem){.expiryNote{margin-left:0}.modal .periods{gap:.4rem}.modal .actions{flex-wrap:wrap}.modal .actions>button{flex:1;min-width:8rem}}

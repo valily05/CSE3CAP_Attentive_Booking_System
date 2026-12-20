@@ -337,3 +337,13 @@ body [data-site-toast]>div>p:not([data-toast-heading]) {font-size:.74rem;line-he
 @media(max-width:48rem) {body [data-site-toast] {width:calc(100vw - 1.5rem);max-width:calc(100vw - 1.5rem);padding:.8rem .85rem;gap:.6rem;}body [data-site-toast]>div>p:not([data-toast-heading]) {white-space:normal;overflow-wrap:anywhere;}}
 body [data-site-toast][data-toast-tone=navy] {--toast-accent:light-dark(#142c52,#b4c9e8);--toast-fill:light-dark(#eef2f8,#1c2d45);border-left-color:var(--toast-accent);}
 body [data-site-toast][data-toast-tone=waiting] {--toast-accent:light-dark(#6c5489,#c9b4e5);--toast-fill:light-dark(#f4f0f8,#30263f);border-left-color:var(--toast-accent);}
+/* Keep native dropdown arrows inset without duplicating custom sibling icons. */
+select:not([multiple]):not([size]):not(:has(+ svg)) {
+  appearance:none;
+  padding-right:2.5rem;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23526b8b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-size:1rem;
+  background-position:right .9rem center;
+}
+@media(forced-colors:active){select:not([multiple]):not([size]):not(:has(+ svg)){appearance:auto;background-image:none}}

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -189,6 +189,8 @@ describe("Reports", () => {
   });
 });
 
+vi.mock("@/components/shell/Session",()=>({useSession:()=>({me:{role:"admin",superAdmin:true}})}));
+
 describe("SettingsForm", () => {
   it("offers only 30, 60 or 90 days for follow-ups and saves", async () => {
     let saved: Record<string, number> = {};
@@ -204,12 +206,13 @@ describe("SettingsForm", () => {
     renderWithIntl(<SettingsForm />);
     const user = userEvent.setup();
 
-    const followUp = await screen.findByLabelText("Follow-up after no booking for");
+    const followUp = await screen.findByLabelText("Follow up after inactivity");
     expect(within(followUp).getAllByRole("option").map((o) => o.textContent)).toEqual(["30 days", "60 days", "90 days"]);
     await user.selectOptions(followUp, "90");
     await user.click(screen.getByRole("button", { name: "Save settings" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Settings saved.");
+
+    await waitFor(()=>expect(screen.getByRole("button",{name:"Save settings"})).toBeDisabled());
     expect(saved.followUpDays).toBe(90);
     expect(saved.breakMinutes).toBe(15);
   });

@@ -40,3 +40,5 @@
 
 .workspaceMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.5rem;margin:.8rem 0}.workspaceMetrics>div{padding:.6rem .75rem;border:1px solid var(--line);border-radius:.5rem;background:var(--paper)}.workspaceMetrics dt{font-size:.65rem;color:var(--muted);line-height:1.5}.workspaceMetrics dd{margin:.2rem 0 0;font-size:1rem;font-weight:600}.operationChoices input{min-width:0;width:100%;font:inherit;font-size:.75rem;padding:.5rem}
 .navigationGuide{max-width:36rem;line-height:1.8}.navigationGuide ol{padding-left:1.3rem;margin:.7rem 0 1rem;display:grid;gap:.55rem}.navigationGuide li{padding-left:.2rem}
+.noAnswer{padding:.8rem 1rem;border:1px solid var(--line);border-radius:.7rem;background:light-dark(#f1f4f8,#23364d)}
+.noAnswer>p+p{font-size:.76rem;color:var(--muted);line-height:1.8}.noAnswer .suggestions{justify-content:flex-start}

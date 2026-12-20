@@ -19,7 +19,8 @@ var ErrEmailTaken = errors.New("an account with this email already exists")
 type NewUser struct {
 	Email, PasswordHash string
 	Role                string // client | psychologist | admin
-	Verified            bool   // admin-created accounts start verified
+	SuperAdmin          bool
+	Verified            bool // admin-created accounts start verified
 }
 
 // User is a login account with its linked client or psychologist profile.
@@ -28,6 +29,8 @@ type User struct {
 	Email          string
 	PasswordHash   string
 	Role           string
+	SuperAdmin     bool
+	Disabled       bool
 	EmailVerified  bool
 	Attempts       auth.Attempts
 	ClientID       string
@@ -38,9 +41,9 @@ type User struct {
 func (s *Store) CreateUser(ctx context.Context, u NewUser) (string, error) {
 	var id string
 	err := s.pool.QueryRow(ctx, `
-		INSERT INTO app_user (email, password_hash, role, email_verified_at)
-		VALUES ($1, $2, $3, CASE WHEN $4 THEN now() END) RETURNING id`,
-		u.Email, u.PasswordHash, u.Role, u.Verified).Scan(&id)
+		INSERT INTO app_user (email, password_hash, role, email_verified_at,is_super_admin)
+		VALUES ($1, $2, $3, CASE WHEN $4 THEN now() END,$5) RETURNING id`,
+		u.Email, u.PasswordHash, u.Role, u.Verified, u.SuperAdmin).Scan(&id)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation {
 		return "", ErrEmailTaken
@@ -53,7 +56,7 @@ func (s *Store) CreateUser(ctx context.Context, u NewUser) (string, error) {
 
 const userSQL = `
 	SELECT u.id, u.email, u.password_hash, u.role, u.email_verified_at IS NOT NULL,
-	       u.failed_logins, u.locked_until, COALESCE(c.id::text, ''), COALESCE(p.id::text, '')
+	       u.failed_logins, u.locked_until, COALESCE(c.id::text, ''), COALESCE(p.id::text, ''),u.is_super_admin,u.disabled_at IS NOT NULL
 	FROM app_user u
 	LEFT JOIN client c       ON c.user_id = u.id
 	LEFT JOIN psychologist p ON p.user_id = u.id`
@@ -63,7 +66,7 @@ func (s *Store) oneUser(ctx context.Context, where string, args ...any) (User, e
 	var locked *time.Time
 	err := s.pool.QueryRow(ctx, userSQL+" WHERE "+where, args...).Scan(
 		&u.ID, &u.Email, &u.PasswordHash, &u.Role, &u.EmailVerified,
-		&u.Attempts.Failures, &locked, &u.ClientID, &u.PsychologistID)
+		&u.Attempts.Failures, &locked, &u.ClientID, &u.PsychologistID, &u.SuperAdmin, &u.Disabled)
 	if locked != nil {
 		u.Attempts.LockedUntil = *locked
 	}

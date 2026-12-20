@@ -15,6 +15,9 @@ import (
 // every 15 minutes. Delivery is serialized and a failed provider call rolls back
 // the sent marker so the next run can retry.
 func (a *App) RunReminders(ctx context.Context) error {
+	return a.runReminders(ctx, "", "")
+}
+func (a *App) runReminders(ctx context.Context, onlyBooking string, onlyKind notify.Kind) error {
 	now := a.clock.Now()
 	st, err := a.store.Settings(ctx)
 	if err != nil {
@@ -25,7 +28,11 @@ func (a *App) RunReminders(ctx context.Context) error {
 		return err
 	}
 	var deliveryErrors []error
+	matched := false
 	for _, r := range notify.DueReminders(cands, now, notify.ReminderOffsets{First: st.ReminderFirst, Second: st.ReminderSecond}) {
+		if onlyBooking != "" && (r.BookingID != onlyBooking || r.Kind != onlyKind) {
+			continue
+		}
 		b, err := a.store.GetBooking(ctx, r.BookingID)
 		if err != nil {
 			return err
@@ -46,10 +53,14 @@ func (a *App) RunReminders(ctx context.Context) error {
 			}
 		}
 		d.AttendLink = a.base + "/bookings?attend=" + url.QueryEscape(b.Code)
+		matched = true
 		err = a.store.DeliverMessage(ctx, store.Message{ClientID: b.ClientID, BookingID: b.ID, Kind: r.Kind, SentAt: now}, func() error { return a.sendJobEmail(ctx, c.Email, c.Locale, email.Reminder, d) })
 		if err != nil && !errors.Is(err, store.ErrAlreadySent) {
 			deliveryErrors = append(deliveryErrors, err)
 		}
+	}
+	if onlyBooking != "" && !matched {
+		return store.ErrNotChangeable
 	}
 	return errors.Join(deliveryErrors...)
 }
@@ -57,6 +68,9 @@ func (a *App) RunReminders(ctx context.Context) error {
 // RunFollowUps sends one gentle check-in to clients who stopped coming
 // (G09-8). The scheduler calls it once a day.
 func (a *App) RunFollowUps(ctx context.Context) error {
+	return a.runFollowUps(ctx, "")
+}
+func (a *App) runFollowUps(ctx context.Context, onlyClient string) error {
 	now := a.clock.Now()
 	st, err := a.store.Settings(ctx)
 	if err != nil {
@@ -67,12 +81,17 @@ func (a *App) RunFollowUps(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	matched := false
 	for _, r := range rows {
+		if onlyClient != "" && r.ClientID != onlyClient {
+			continue
+		}
 		if !notify.FollowUpEligible(r.FollowUpCandidate, now, rules) {
 			continue
 		}
 
 		token := url.QueryEscape(r.UnsubscribeToken)
+		matched = true
 		err = a.store.DeliverMessage(ctx, store.Message{ClientID: r.ClientID, Kind: notify.FollowUp, SentAt: now}, func() error {
 			return a.sendJobEmail(ctx, r.Email, r.Locale, email.FollowUp, email.Data{
 				FirstName:       r.FirstName,
@@ -84,6 +103,9 @@ func (a *App) RunFollowUps(ctx context.Context) error {
 		if err != nil && !errors.Is(err, store.ErrAlreadySent) {
 			return err
 		}
+	}
+	if onlyClient != "" && !matched {
+		return store.ErrNotChangeable
 	}
 	return nil
 }

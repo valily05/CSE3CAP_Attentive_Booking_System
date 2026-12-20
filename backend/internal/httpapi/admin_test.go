@@ -122,7 +122,7 @@ func TestAdmin_BlocksTimeForAPsychologist(t *testing.T) {
 
 func TestAdmin_FollowUpEmailTemplateRoutes(t *testing.T) {
 	e := apitest.New(t)
-	admin := e.StaffUser("admin", "admin@attentive.test", "")
+	admin := e.StaffUser("super_admin", "admin@attentive.test", "")
 	var tpl map[string]string
 	if s := admin.Do("GET", "/api/admin/follow-up-email-template?locale=en", nil, &tpl); s != http.StatusOK || tpl["subject"] == "" || tpl["body"] == "" {
 		t.Fatalf("template = %d %v", s, tpl)
@@ -143,7 +143,7 @@ func TestAdmin_FollowUpEmailTemplateRoutes(t *testing.T) {
 
 func TestAdmin_Settings(t *testing.T) {
 	e := apitest.New(t)
-	admin := e.StaffUser("admin", "admin@attentive.test", "")
+	admin := e.StaffUser("super_admin", "admin@attentive.test", "")
 	var st map[string]int
 	if s := admin.Do("GET", "/api/admin/settings", nil, &st); s != http.StatusOK || st["followUpDays"] != 60 || st["changeCutoffMinute"] != 480 {
 		t.Fatalf("settings = %d %v", s, st)

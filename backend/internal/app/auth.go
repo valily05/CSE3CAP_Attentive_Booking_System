@@ -153,6 +153,10 @@ func (a *App) Login(ctx context.Context, emailAddr, password string) (string, er
 	if err != nil {
 		return "", err
 	}
+	if u.Disabled {
+		auth.CheckPassword(dummyHash, password)
+		return "", ErrBadCredentials
+	}
 	if u.Attempts.Locked(now) {
 		return "", ErrLocked
 	}
@@ -199,7 +203,10 @@ func (a *App) Authenticate(ctx context.Context, token string) (Actor, error) {
 	if err != nil {
 		return Actor{}, err
 	}
-	return Actor{UserID: u.ID, Role: u.Role, ClientID: u.ClientID, PsychologistID: u.PsychologistID}, nil
+	if u.Disabled {
+		return Actor{}, ErrUnauthenticated
+	}
+	return Actor{SuperAdmin: u.SuperAdmin, UserID: u.ID, Role: u.Role, ClientID: u.ClientID, PsychologistID: u.PsychologistID}, nil
 }
 
 // Logout ends a session.
@@ -209,6 +216,7 @@ func (a *App) Logout(ctx context.Context, token string) error {
 
 // Profile is the signed-in user's own summary.
 type Profile struct {
+	SuperAdmin   bool   `json:"superAdmin"`
 	Role         string `json:"role"`
 	Name         string `json:"name"`
 	Email        string `json:"email"`
@@ -225,7 +233,7 @@ func (a *App) Me(ctx context.Context, act Actor) (Profile, error) {
 	if err != nil {
 		return Profile{}, err
 	}
-	p := Profile{Role: u.Role, Email: u.Email, Name: u.Email}
+	p := Profile{SuperAdmin: u.SuperAdmin, Role: u.Role, Email: u.Email, Name: u.Email}
 	switch {
 	case u.ClientID != "":
 		c, err := a.store.ClientContact(ctx, u.ClientID)
@@ -247,7 +255,7 @@ func (a *App) Me(ctx context.Context, act Actor) (Profile, error) {
 // form cannot be used to find out who has an account.
 func (a *App) ForgotPassword(ctx context.Context, emailAddr, locale string) error {
 	u, err := a.store.UserByEmail(ctx, strings.TrimSpace(emailAddr))
-	if errors.Is(err, store.ErrNotFound) {
+	if errors.Is(err, store.ErrNotFound) || (err == nil && u.Disabled) {
 		return nil
 	}
 	if err != nil {

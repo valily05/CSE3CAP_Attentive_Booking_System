@@ -18,6 +18,7 @@ func (s *server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/logout", s.logout)
 	mux.HandleFunc("POST /api/auth/forgot", s.forgot)
 	mux.HandleFunc("POST /api/auth/reset", s.reset)
+	mux.HandleFunc("POST /api/auth/admin-activation", s.acceptAdminInvitation)
 	mux.HandleFunc("GET /api/auth/me", s.authed(s.me))
 	mux.HandleFunc("GET /api/me/notifications", s.authed(s.myNotifications, "client"))
 	mux.HandleFunc("POST /api/me/notifications/read-all", s.authed(s.readAllMyNotifications, "client"))

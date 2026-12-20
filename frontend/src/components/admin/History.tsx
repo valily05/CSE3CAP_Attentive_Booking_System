@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { api, errorCode } from "@/lib/api";
-import { formatDateTime } from "@/lib/time";
+import { formatDateTime,formatFullDateTime } from "@/lib/time";
 import { useAppLocale } from "@/lib/i18n";
 import {useAdminBranch} from "./AdminBranch";
 import {ChevronDown,History as HistoryIcon} from "lucide-react";
 import styles from "./History.module.css";
 
-type Entry = { at: string; actor: string; action: string; code?: string };
+type Entry = { at: string; actor: string; action: string; code?: string;previousStart?:string;newStart?:string };
 
 /** The history of changes: who did what, and when (G09-9). */
 export function History() {
@@ -42,6 +42,7 @@ export function History() {
   const error = failure?.requestKey === requestKey ? failure.error : null;
 
   const describe = (a: string) => {
+ if(a.startsWith("admin:")&&t.has("staffAdmin.actions."+a.slice(6)))return t("staffAdmin.actions."+a.slice(6));
     if (a.startsWith("status:")) {
       const to = a.split("→")[1] ?? "";
       return t("admin.action.status", { to: t(`bookings.status.${to}`) });
@@ -80,6 +81,7 @@ export function History() {
               <span className={styles.entryIcon}><HistoryIcon size={17}/></span>
               <div className={styles.entryBody}>
                 <p><strong>{e.actor}</strong> {describe(e.action)}</p>
+                {e.previousStart&&e.newStart&&<dl className={styles.changeTimes}><div><dt>{t("workflow.previousTime")}</dt><dd>{formatFullDateTime(e.previousStart,locale)}</dd></div><div><dt>{t("workflow.newTime")}</dt><dd>{formatFullDateTime(e.newStart,locale)}</dd></div></dl>}
                 <time dateTime={e.at}>{formatDateTime(e.at, locale)}</time>
               </div>
               {e.code && <span className={styles.code}>{e.code}</span>}

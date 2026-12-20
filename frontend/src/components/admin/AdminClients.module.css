@@ -462,3 +462,7 @@
   color: var(--muted);
   line-height: 1.6;
 }
+/* Keep the directory readable on narrow screens; scroll the table, not the page. */
+.directoryTable{min-width:66rem;table-layout:auto}.directoryTable td:first-child{min-width:12rem}.directoryTable td:nth-child(2){min-width:13rem}
+@media(max-width:60rem){.toolbarEnd{flex-shrink:1;justify-content:flex-start;gap:.6rem;max-width:100%;flex-wrap:wrap}.toolbarStart{flex-basis:100%}.branchLabel{white-space:normal}}
+@media(max-width:40rem){.toolbarEnd{width:100%}.toolbarEnd>button,.toolbarEnd>a{white-space:normal;min-height:2.75rem}.directoryTable{min-width:64rem}}

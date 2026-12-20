@@ -155,10 +155,12 @@ func (s *Store) SearchClients(ctx context.Context, q string) ([]ClientSummary, e
 
 // HistoryEntry is one line of the admin change history.
 type HistoryEntry struct {
-	At     time.Time `json:"at"`
-	Actor  string    `json:"actor"` // email of the staff member, or "system"
-	Action string    `json:"action"`
-	Code   string    `json:"code,omitempty"`
+	At            time.Time  `json:"at"`
+	Actor         string     `json:"actor"` // email of the staff member, or "system"
+	Action        string     `json:"action"`
+	Code          string     `json:"code,omitempty"`
+	PreviousStart *time.Time `json:"previousStart,omitempty"`
+	NewStart      *time.Time `json:"newStart,omitempty"`
 }
 
 // History returns the newest changes first.
@@ -178,7 +180,9 @@ func (s *Store) SearchHistoryAtBranch(ctx context.Context, limit int, location, 
 
 func (s *Store) searchHistoryAtBranch(ctx context.Context, limit int, location, query string) ([]HistoryEntry, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT a.at, COALESCE(u.email, 'system'), a.action, COALESCE(b.code, '')
+		SELECT a.at, COALESCE(u.email, 'system'), a.action, COALESCE(b.code, ''),
+		 CASE WHEN a.action='reschedule' THEN NULLIF(a.detail->>'from','')::timestamptz END,
+		 CASE WHEN a.action='reschedule' THEN NULLIF(a.detail->>'to','')::timestamptz END
 		FROM audit_log a
 		LEFT JOIN app_user u ON u.id = a.actor_id
 		LEFT JOIN booking b ON b.id = a.booking_id
@@ -225,6 +229,7 @@ type ClientRecord struct {
 	FollowUpOptIn bool       `json:"followUpOptIn"`
 	Unsubscribed  bool       `json:"unsubscribed"`
 	HasAccount    bool       `json:"hasAccount"`
+	AccountStatus string     `json:"accountStatus"`
 	CreatedAt     time.Time  `json:"createdAt"`
 	LastSessionAt *time.Time `json:"lastSessionAt"`
 	LastStatus    string     `json:"lastStatus"`
@@ -236,7 +241,10 @@ type ClientRecord struct {
 const clientRecordsQuery = `
 	SELECT c.id, c.name, c.phone, c.email,
 	       c.agreed_to_messages, c.unsubscribed,
-	       c.user_id IS NOT NULL, c.created_at,
+	       c.user_id IS NOT NULL,
+	       CASE WHEN c.user_id IS NOT NULL THEN CASE WHEN EXISTS(SELECT 1 FROM app_user u WHERE u.id=c.user_id AND u.email_verified_at IS NOT NULL) THEN 'active' ELSE 'verification_pending' END
+	         WHEN EXISTS(SELECT 1 FROM client_account_link cl WHERE cl.client_id=c.id AND cl.purpose='activate' AND cl.used_at IS NULL AND cl.expires_at>CURRENT_TIMESTAMP) THEN 'activation_pending' ELSE 'no_account' END,
+	       c.created_at,
 	       last.start_at, COALESCE(last.status, ''),
 	       EXISTS (SELECT 1 FROM booking u WHERE u.client_id = c.id
 	                 AND u.status = 'confirmed' AND u.start_at > now())
@@ -254,7 +262,7 @@ func collectClientRecords(rows pgx.Rows) ([]ClientRecord, error) {
 		var c ClientRecord
 		var last *time.Time
 		err := r.Scan(&c.ID, &c.Name, &c.Phone, &c.Email, &c.FollowUpOptIn, &c.Unsubscribed,
-			&c.HasAccount, &c.CreatedAt, &last, &c.LastStatus, &c.HasUpcoming)
+			&c.HasAccount, &c.AccountStatus, &c.CreatedAt, &last, &c.LastStatus, &c.HasUpcoming)
 		c.LastSessionAt = last
 		return c, err
 	})

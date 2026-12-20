@@ -45,5 +45,7 @@
   "urgent.whatsappButton": "Send booking code on WhatsApp",
   "urgent.meetingButton": "Open online meeting",
   "meeting_ready.subject": "Your online session link — {{.Code}}",
-  "meeting_ready.body": "Hi {{.FirstName}},\n\nYour online meeting link is ready.\nDate: {{.Date}}\nTime: {{.Time}}\nWith: {{.Psychologist}}\nBooking code: {{.Code}}\n\nJoin at your arranged session time:\n{{.Link}}"
+  "meeting_ready.body": "Hi {{.FirstName}},\n\nYour online meeting link is ready.\nDate: {{.Date}}\nTime: {{.Time}}\nWith: {{.Psychologist}}\nBooking code: {{.Code}}\n\nJoin at your arranged session time:\n{{.Link}}",
+  "admin_invitation.subject": "Your Attentive admin invitation",
+  "admin_invitation.body": "You have been invited to join Attentive as an administrator.\n\nChoose your own password using this single-use link:\n{{.Link}}\n\nThis invitation expires in 24 hours. If you were not expecting this invitation, ignore it."
 }

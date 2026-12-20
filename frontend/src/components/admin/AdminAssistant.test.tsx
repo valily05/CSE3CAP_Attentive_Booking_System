@@ -43,7 +43,7 @@ describe("Internal knowledge assistant",()=>{
   server.use(http.post("*/api/admin/knowledge/ask",()=>fail?HttpResponse.json({error:"knowledge_unavailable"},{status:503}):HttpResponse.json({found:false,claims:[],sources:[]})));
   renderWithIntl(<AdminAssistant/>);const user=userEvent.setup();
   await user.type(screen.getByLabelText("Your question"),"Unknown procedure");await user.click(screen.getByRole("button",{name:"Send"}));
-  expect(await screen.findByText(/couldn’t find enough information/)).toBeInTheDocument();fail=true;
+  expect(await screen.findByText(/couldn’t find enough information/)).toBeInTheDocument();expect(screen.getByText(/Try a documented procedure/)).toBeInTheDocument();fail=true;
   await user.type(screen.getByLabelText("Your question"),"Retry procedure");await user.click(screen.getByRole("button",{name:"Send"}));
   expect(await screen.findByRole("alert")).toHaveTextContent("AI provider is unavailable");
  });

@@ -15,5 +15,8 @@ func (a *App) AdminWaitingRequests(ctx context.Context, act Actor, location stri
 	if len(location) > 100 {
 		return nil, ErrBadRequest
 	}
+	if err := a.store.ExpireWaiting(ctx, a.clock.Now().In(wib.Zone).Format("2006-01-02"), ""); err != nil {
+		return nil, err
+	}
 	return a.store.AdminWaitingRequests(ctx, location, a.clock.Now().In(wib.Zone).Format("2006-01-02"))
 }

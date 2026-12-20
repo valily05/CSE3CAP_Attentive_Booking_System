@@ -71,9 +71,9 @@ func (s *Store) ReminderCandidates(ctx context.Context, from, to time.Time) ([]n
 	})
 }
 
-// DeliverMessage serializes delivery and commits the sent marker only after provider success.
+// deliverMessage serializes delivery and commits the sent marker only after provider success.
 // Provider acceptance followed by an uncertain commit may still require reconciliation.
-func (s *Store) DeliverMessage(ctx context.Context, m Message, send func() error) error {
+func (s *Store) deliverMessage(ctx context.Context, m Message, send func() error) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -116,21 +116,28 @@ func (s *Store) DeliverMessage(ctx context.Context, m Message, send func() error
 
 // DeliveredMessage exposes delivery metadata, never email bodies or tokens.
 type DeliveredMessage struct {
+	ID         string    `json:"id"`
 	ClientName string    `json:"clientName"`
 	Code       string    `json:"code"`
 	Kind       string    `json:"kind"`
 	SentAt     time.Time `json:"sentAt"`
+	Status     string    `json:"status"`
+	Attempts   int       `json:"attempts"`
+	CanRetry   bool      `json:"canRetry"`
 }
 
-// DeliveredMessages lists the 100 most recent provider-accepted scheduled emails.
+// DeliveredMessages lists the 100 most recent scheduled-email attempts.
 func (s *Store) DeliveredMessages(ctx context.Context) ([]DeliveredMessage, error) {
-	rows, err := s.pool.Query(ctx, `SELECT c.name,COALESCE(b.code,''),m.kind,m.sent_at FROM message_log m JOIN client c ON c.id=m.client_id LEFT JOIN booking b ON b.id=m.booking_id ORDER BY m.sent_at DESC,m.id DESC LIMIT 100`)
+	rows, err := s.pool.Query(ctx, `SELECT id,client_name,code,kind,at,status,attempts FROM (
+	 SELECT d.id::text,c.name client_name,COALESCE(b.code,'') code,d.kind,d.attempted_at at,d.status,d.attempts FROM email_delivery_status d JOIN client c ON c.id=d.client_id LEFT JOIN booking b ON b.id=d.booking_id
+	 UNION ALL SELECT 'legacy-'||m.id::text,c.name,COALESCE(b.code,''),m.kind,m.sent_at,'sent',1 FROM message_log m JOIN client c ON c.id=m.client_id LEFT JOIN booking b ON b.id=m.booking_id WHERE NOT EXISTS(SELECT 1 FROM email_delivery_status d WHERE d.client_id=m.client_id AND d.booking_id IS NOT DISTINCT FROM m.booking_id AND d.kind=m.kind)
+	) entries ORDER BY at DESC,id DESC LIMIT 100`)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (DeliveredMessage, error) {
 		var v DeliveredMessage
-		err := r.Scan(&v.ClientName, &v.Code, &v.Kind, &v.SentAt)
+		err := r.Scan(&v.ID, &v.ClientName, &v.Code, &v.Kind, &v.SentAt, &v.Status, &v.Attempts)
 		return v, err
 	})
 }

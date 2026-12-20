@@ -24,6 +24,7 @@ import (
 type Kind string
 
 const (
+	AdminInvitation     Kind = "admin_invitation"
 	MeetingReady        Kind = "meeting_ready"
 	UrgentRecovery      Kind = "urgent_recovery"
 	UrgentReceived      Kind = "urgent_received"
@@ -41,7 +42,7 @@ const (
 )
 
 // AllKinds lists every message kind.
-var AllKinds = []Kind{MeetingReady, VerifyEmail, ResetPassword, BookingConfirmed, BookingChanged, BookingCancelled, Reminder, FollowUp, StaffBookingChanged, UrgentRecovery, UrgentReceived, ClientAccess, EmailChangeRequest, EmailChangeNotice}
+var AllKinds = []Kind{AdminInvitation, MeetingReady, VerifyEmail, ResetPassword, BookingConfirmed, BookingChanged, BookingCancelled, Reminder, FollowUp, StaffBookingChanged, UrgentRecovery, UrgentReceived, ClientAccess, EmailChangeRequest, EmailChangeNotice}
 
 // Data fills a template.
 type Data struct {

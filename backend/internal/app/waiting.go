@@ -95,6 +95,9 @@ func (a *App) JoinWaiting(ctx context.Context, act Actor, r store.WaitingRequest
 	if err != nil || !svc.Active {
 		return r, ErrBadRequest
 	}
+	if err := a.store.ExpireWaiting(ctx, a.clock.Now().In(wib.Zone).Format(time.DateOnly), act.ClientID); err != nil {
+		return r, err
+	}
 	existing, err := a.store.WaitingRequests(ctx, act.ClientID, true)
 	if err != nil {
 		return r, err
@@ -118,6 +121,9 @@ func (a *App) MyWaiting(ctx context.Context, act Actor) ([]store.WaitingRequest,
 	if act.Role != "client" {
 		return nil, ErrForbidden
 	}
+	if err := a.store.ExpireWaiting(ctx, a.clock.Now().In(wib.Zone).Format(time.DateOnly), act.ClientID); err != nil {
+		return nil, err
+	}
 	return a.store.WaitingRequests(ctx, act.ClientID, true)
 }
 
@@ -138,6 +144,9 @@ func (a *App) refreshWaiting(ctx context.Context) {
 func (a *App) RunWaitingList(ctx context.Context) error { return a.runWaitingList(ctx, true) }
 func (a *App) runWaitingList(ctx context.Context, deliver bool) error {
 	return a.store.WithWaitingLock(ctx, func() error {
+		if err := a.store.ExpireWaiting(ctx, a.clock.Now().In(wib.Zone).Format(time.DateOnly), ""); err != nil {
+			return err
+		}
 		requests, err := a.store.WaitingRequests(ctx, "", true)
 		if err != nil {
 			return err

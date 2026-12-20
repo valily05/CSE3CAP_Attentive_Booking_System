@@ -1,4 +1,5 @@
 .audit{display:grid;gap:1rem;min-width:0}
+.changeTimes{display:grid;gap:.4rem;margin:.35rem 0;font-size:.7rem;line-height:1.6}.changeTimes>div{display:flex;gap:.65rem;flex-wrap:wrap}.changeTimes dt{color:var(--muted);min-width:6.5rem}.changeTimes dd{margin:0;color:var(--ink)}.changeTimes>div:first-child dd{color:var(--muted)}
 .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;padding:1.1rem 1.2rem;border:1px solid var(--line);border-radius:.9rem;background:var(--paper)}
 .filterLabel{display:grid;gap:.45rem;min-width:0}
 .filterLabel>span:first-child{font-size:.64rem;font-weight:600;color:var(--muted)}
