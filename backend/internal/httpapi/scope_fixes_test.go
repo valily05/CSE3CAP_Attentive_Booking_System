@@ -113,6 +113,18 @@ func TestWalkInSelfSignupActivatesOriginalRecord(t *testing.T) {
 	if err != nil || !record.HasAccount || record.Name != "Original walk-in" {
 		t.Fatal("walk-in record replaced or not activated")
 	}
+	client := e.Client()
+	client.Login("self-activation@example.test", "chosen owner password!")
+	var profile struct {
+		Role       string
+		SuperAdmin bool
+	}
+	if status := client.Do("GET", "/api/auth/me", nil, &profile); status != 200 || profile.Role != "client" || profile.SuperAdmin {
+		t.Fatalf("self-activation did not produce client-only access: status=%d role=%s", status, profile.Role)
+	}
+	if status := client.Do("GET", "/api/admin/accounts", nil, nil); status != 403 {
+		t.Fatalf("activated client accessed admin accounts: %d", status)
+	}
 }
 func TestScheduledEmailHistoryIsAdminOnly(t *testing.T) {
 	e := apitest.New(t)

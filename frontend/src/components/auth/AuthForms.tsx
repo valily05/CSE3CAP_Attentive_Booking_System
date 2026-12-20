@@ -156,9 +156,8 @@ export function SignUpForm() {
       </label>
       <ErrorLine code={error} />
       {["email_delivery_failed","account_unverified"].includes(error||"") && <Link className={styles.registrationResend} href="/resend-verification">{t("resendVerification")}</Link>}
-      {!valid&&missingRequirements.length>0&&<p id={validationId+"-requirements"} className={styles.formHelp} aria-live="polite">{t("completeRequirements",{fields:missingRequirements.join(", ")})}</p>}
       {error==="email_taken"&&<Link className={styles.registrationResend} href="/reset-password" onClick={()=>rememberResetEmail(values.email)}>{t("forgot")}</Link>}
-      <button className="button" disabled={busy || !valid} aria-busy={busy} aria-describedby={!valid?(missingRequirements.length?validationId+"-requirements":showEmailError?validationId+"-email":undefined):undefined}>
+      <button className="button" disabled={busy || !valid} aria-busy={busy} aria-describedby={showEmailError?validationId+"-email":undefined}>
         {busy?<LoaderCircle className={styles.signInSpinner} size={16} aria-hidden="true"/>:null}{t(busy?"creatingAccount":"submitSignUp")}
       </button>
       <p className={styles.alt}>{t.rich("haveAccount", { link: (c) => <Link href={["account_unverified","email_taken"].includes(error||"")?"/signin?next=/account/residence":"/signin"}>{c}</Link> })}</p>
