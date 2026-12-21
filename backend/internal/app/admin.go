@@ -94,6 +94,7 @@ func (a *App) UpdateSettings(ctx context.Context, act Actor, st store.Settings) 
 
 // Report is G09-10: numbers only, never client names.
 type Report struct {
+	Heatmap        [7][24]int                `json:"heatmap"`
 	From           time.Time                 `json:"from"`
 	To             time.Time                 `json:"to"`
 	Totals         reports.Totals            `json:"totals"`
@@ -143,7 +144,7 @@ func (a *App) ReportAtBranch(ctx context.Context, act Actor, period string, star
 		byPsych[names[id]] = t
 	}
 	return Report{
-		From: start, To: end, Totals: reports.Summarize(rows), ByPsychologist: byPsych,
+		From: start, To: end, Totals: reports.Summarize(rows), ByPsychologist: byPsych, Heatmap: reports.Heatmap(rows),
 		ByPlace: reports.Breakdown(rows, reports.ByPlace), ByService: reports.Breakdown(rows, reports.ByService),
 	}, nil
 }

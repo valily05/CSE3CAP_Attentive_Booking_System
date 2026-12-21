@@ -179,7 +179,8 @@ func TestAdmin_ReportMatchesAHandCountAndHasNoNames(t *testing.T) {
 		t.Fatalf("report = %d", status)
 	}
 	var rep struct {
-		Totals struct {
+		Heatmap [7][24]int `json:"heatmap"`
+		Totals  struct {
 			Sessions, Cancellations int
 			NoShowRate              float64
 		} `json:"totals"`
@@ -187,6 +188,9 @@ func TestAdmin_ReportMatchesAHandCountAndHasNoNames(t *testing.T) {
 	}
 	if err := json.Unmarshal(raw, &rep); err != nil {
 		t.Fatal(err)
+	}
+	if rep.Heatmap[0][9] != 1 || rep.Heatmap[0][10] != 1 || rep.Heatmap[0][11] != 0 {
+		t.Fatalf("heatmap includes cancelled session or wrong hour: %v", rep.Heatmap)
 	}
 	// Hand count: 2 sessions (1 attended, 1 no-show), 1 cancellation → 50% no-show.
 	if rep.Totals.Sessions != 2 || rep.Totals.Cancellations != 1 || rep.Totals.NoShowRate != 50 || rep.ByPlace["online"].Sessions != 2 {

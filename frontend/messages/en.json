@@ -1737,6 +1737,17 @@
     }
   },
   "reportsUi": {
+    "heatmap": {
+      "zone": "WIB (UTC+7)",
+      "title": "Session activity heatmap",
+      "description": "Session starts by weekday and hour in the selected period. Cancelled and unpaid bookings are excluded.",
+      "day": "Day",
+      "cell": "{day}, {hour} to {end}: {count} sessions",
+      "hint": "Hover or select a cell to see session counts.",
+      "empty": "No sessions in this period.",
+      "less": "Less",
+      "more": "More"
+    },
     "intro": "Session activity and outcomes for the selected branch and period.",
     "allBranches": "All branches",
     "filters": "Report filters",

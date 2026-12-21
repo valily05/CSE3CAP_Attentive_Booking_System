@@ -12,10 +12,11 @@ import {useAdminBranch,useAdminBranchName,branchLocation} from "./AdminBranch";
 import {useDirectory} from "./useDirectory";
 import styles from "./Reports.module.css";
 import {OutcomeChart,HorizontalChart} from "./AdminCharts";
+import {BookingHeatmap} from "./BookingHeatmap";
 import {InteractiveBreakdown} from "./InteractiveBreakdown";
 
 type Totals={Sessions:number;Attended:number;NoShows:number;Cancellations:number;NoShowRate:number};
-type Report={totals:Totals;byPsychologist:Record<string,Totals>;byPlace:Record<string,Totals>;byService:Record<string,Totals>};
+type Report={heatmap?:number[][];totals:Totals;byPsychologist:Record<string,Totals>;byPlace:Record<string,Totals>;byService:Record<string,Totals>};
 const countLabel=(value:number,locale:string)=>new Intl.NumberFormat(locale).format(value);
 const shareLabel=(value:number,total:number,locale:string)=>new Intl.NumberFormat(locale,{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1}).format(total>0?value/total:0);
 const monthStart=(date:string)=>date.slice(0,7)+"-01";
@@ -54,6 +55,7 @@ export function Reports({today=todayKey()}:{today?:string}){
     <article data-tone="danger"><span className={styles.metricIcon}><X size={20}/></span><div><span>{t("cancellations")}</span><strong>{countLabel(report.totals.Cancellations,locale)}</strong><small>{ui("ofActivity",{share:shareLabel(report.totals.Cancellations,activityTotal,locale)})}</small></div></article>
     <article data-tone="gold"><span className={styles.metricIcon}><UserRound size={20}/></span><div><span>{t("noShowRate")}</span><strong>{t("noShowRateValue",{rate:report.totals.NoShowRate})}</strong><small>{ui("completedBasis")}</small></div></article>
    </div>{activityTotal>0&&<OutcomeStrip totals={report.totals} confirmed={confirmed} total={activityTotal} locale={locale}/>}<p className={styles.reportNote}>{t("reportNote")}</p></section>
+   {report.heatmap&&<BookingHeatmap cells={report.heatmap}/>}
    {activityTotal===0?<section className={styles.empty}><BarChart3 size={27}/><h2>{ui("emptyTitle")}</h2><p>{ui("emptyBody")}</p></section>:<div className={styles.reportGrid}><BreakdownCard title={t("byPsychologist")} dimension="psychologist" rows={report.byPsychologist} label={key=>key} sessionTotal={report.totals.Sessions} locale={locale} primary/><BreakdownCard title={t("byPlace")} dimension="place" rows={report.byPlace} label={key=>key==="online"?t("online"):catalog.locations.find(item=>item.id===key)?.name??key} sessionTotal={report.totals.Sessions} locale={locale}/><BreakdownCard title={t("byService")} dimension="service" rows={report.byService} label={key=>catalog.services.find(item=>item.id===key)?.name??key} sessionTotal={report.totals.Sessions} locale={locale}/></div>}
   </>}
  </div>

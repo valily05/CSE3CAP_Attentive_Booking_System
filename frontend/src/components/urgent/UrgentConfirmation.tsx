@@ -99,7 +99,7 @@ export function UrgentConfirmation({ code = "", mode }: { code?: string; mode?: 
   <Link href="/" className={styles.back}><ArrowLeft size={19} aria-hidden="true" />{t("backHome")}</Link>
   <div className={styles.heading}>
    <h1>{t(headingTitle)}{waitingForConfirmation && <span className={styles.typingDots} aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>}</h1>
-   <p>{t(headingBody)}</p>
+   <p data-booking-confirmed={confirmed||undefined}>{t(headingBody)}</p>
   </div>
   {!cancelled && <ol className={styles.progressSteps} aria-label={t("progressLabel")}>
    {requestProgressSteps.map((step, index) => {

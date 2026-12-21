@@ -251,3 +251,5 @@
 .requestFacts,.progressControls form,.requestActions,.historyCard{scroll-margin-top:6rem}.requestFacts:focus,.assignmentCard:focus,.progressControls form:focus,.requestActions:focus,.historyCard:focus{outline:2px solid light-dark(#91aacb,#7896bc);outline-offset:4px;border-radius:.65rem}
 @media(max-width:40rem){.progressControls form{grid-template-columns:1fr}.progressControls form button{justify-self:start}}
 .requestCard .urgentProgress{padding-bottom:0;gap:.85rem}.requestCard .requestActions{margin-top:-.7rem;padding-top:.6rem;padding-bottom:.25rem}.requestCard .progressControls{gap:0}.requestCard .progressControls>p{line-height:1.6;margin:.65rem .9rem 0;font-size:.66rem}.requestCard .urgentProgress+.requestActions{border-bottom:0}
+
+.queuePanel .queueHeading{padding-bottom:.7rem}.queuePanel>.filters{padding-top:.7rem}

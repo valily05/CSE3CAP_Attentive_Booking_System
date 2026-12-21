@@ -36,9 +36,21 @@ func TestAdminPortal_BranchReportsClientsLogsAndUrgentCounts(t *testing.T) {
 		if location == "malang" {
 			expected = 0
 		}
-		var report struct{ Totals struct{ Sessions int } }
+		var report struct {
+			Totals  struct{ Sessions int }
+			Heatmap [7][24]int
+		}
 		if status := admin.Do("GET", "/api/admin/reports?period=week&start=2026-03-09&location="+location, nil, &report); status != 200 || report.Totals.Sessions != expected {
 			t.Fatalf("report %s %d %+v", location, status, report)
+		}
+		heatmapTotal := 0
+		for _, day := range report.Heatmap {
+			for _, count := range day {
+				heatmapTotal += count
+			}
+		}
+		if heatmapTotal != expected {
+			t.Fatalf("heatmap branch %s: %d, want %d", location, heatmapTotal, expected)
 		}
 		var clients struct{ Clients []store.ClientSummary }
 		if status := admin.Do("GET", "/api/admin/client-directory?location="+location, nil, &clients); status != 200 || len(clients.Clients) != expected {

@@ -4,12 +4,14 @@ package reports
 
 import (
 	"math"
+	"time"
 
 	"careconnect/internal/domain/booking"
 )
 
 // Row is one booking in the chosen period, reduced to what reports need.
 type Row struct {
+	StartAt        time.Time
 	BranchID       string
 	Status         booking.Status
 	PsychologistID string
@@ -72,4 +74,24 @@ func Breakdown(rows []Row, dim Dimension) map[string]Totals {
 		out[k] = Summarize(g)
 	}
 	return out
+}
+
+// Heatmap counts non-cancelled session starts by weekday (Monday first) and hour in WIB.
+func Heatmap(rows []Row) [7][24]int {
+	var cells [7][24]int
+	wib := time.FixedZone("WIB", 7*60*60)
+	for _, row := range rows {
+		if row.StartAt.IsZero() {
+			continue
+		}
+		switch row.Status {
+		case booking.Confirmed, booking.Attended, booking.NoShow:
+			local := row.StartAt.In(wib)
+			day := (int(local.Weekday()) + 6) % 7
+			cells[day][local.Hour()]++
+		case booking.WaitingPayment, booking.Cancelled, booking.Expired, booking.PaidLate:
+			continue
+		}
+	}
+	return cells
 }

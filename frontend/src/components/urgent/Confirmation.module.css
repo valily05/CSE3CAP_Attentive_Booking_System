@@ -1202,3 +1202,5 @@
 }
 .estimateClock span { color: light-dark(#5f6b7d, #c0cad8); }
 .estimateDate { color: light-dark(#14284b, #f2f5fa); }
+
+.heading p[data-booking-confirmed]{max-width:none}@media(min-width:60rem){.heading p[data-booking-confirmed]{white-space:nowrap}}

@@ -1737,6 +1737,17 @@
     }
   },
   "reportsUi": {
+    "heatmap": {
+      "zone": "WIB (UTC+7)",
+      "title": "Peta aktivitas sesi",
+      "description": "Waktu mulai sesi menurut hari dan jam pada periode terpilih. Pemesanan dibatalkan dan belum dibayar tidak dihitung.",
+      "day": "Hari",
+      "cell": "{day}, {hour} sampai {end}: {count} sesi",
+      "hint": "Arahkan kursor atau pilih kotak untuk melihat jumlah sesi.",
+      "empty": "Tidak ada sesi pada periode ini.",
+      "less": "Sedikit",
+      "more": "Banyak"
+    },
     "intro": "Aktivitas dan hasil sesi untuk cabang dan periode yang dipilih.",
     "allBranches": "Semua cabang",
     "filters": "Filter laporan",
