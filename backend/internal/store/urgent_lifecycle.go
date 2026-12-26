@@ -391,8 +391,8 @@ func (s *Store) RedeemClientAccountLink(ctx context.Context, tokenHash []byte, p
 		if err != nil {
 			return notFound(err)
 		}
-		var userID string
-		if err = tx.QueryRow(ctx, "SELECT COALESCE(user_id::text,'') FROM client WHERE id=$1 FOR UPDATE", clientID).Scan(&userID); err != nil {
+		var userID, oldEmail string
+		if err = tx.QueryRow(ctx, "SELECT COALESCE(user_id::text,''),email FROM client WHERE id=$1 FOR UPDATE", clientID).Scan(&userID, &oldEmail); err != nil {
 			return err
 		}
 		if purpose == "activate" {
@@ -417,7 +417,7 @@ func (s *Store) RedeemClientAccountLink(ctx context.Context, tokenHash []byte, p
 				}
 			}
 		}
-		return audit(ctx, tx, actor, "client:"+purpose, "", map[string]any{"clientId": clientID})
+		return audit(ctx, tx, actor, "client:"+purpose, "", map[string]any{"clientId": clientID, "changes": addChange([]change{}, "email", oldEmail, email)})
 	})
 }
 
@@ -433,18 +433,20 @@ func (s *Store) ClientAccountPurpose(ctx context.Context, hash []byte) (string, 
 // Nothing on the client changes until the client confirms.
 func (s *Store) IssueAdminEmailChange(ctx context.Context, clientID, email, actor string, _ string, hash []byte) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		var exists bool
-		if err := tx.QueryRow(ctx, `SELECT true FROM client WHERE id::text = $1 AND archived_at IS NULL FOR UPDATE`, clientID).Scan(&exists); err != nil {
+		var oldEmail string
+		if err := tx.QueryRow(ctx, `SELECT email FROM client WHERE id::text = $1 AND archived_at IS NULL FOR UPDATE`, clientID).Scan(&oldEmail); err != nil {
 			return notFound(err)
 		}
 		if _, err := tx.Exec(ctx, `UPDATE client_account_link SET used_at = CURRENT_TIMESTAMP
 			WHERE client_id::text = $1 AND purpose = 'admin_email_change' AND used_at IS NULL`, clientID); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO client_account_link(token_hash, client_id, actor_id, purpose, email, expires_at)
+		if _, err := tx.Exec(ctx, `INSERT INTO client_account_link(token_hash, client_id, actor_id, purpose, email, expires_at)
 			VALUES ($1, $2, $3, 'admin_email_change', $4, CURRENT_TIMESTAMP + interval '24 hours')`,
-			hash, clientID, actor, email)
-		return err
+			hash, clientID, actor, email); err != nil {
+			return err
+		}
+		return audit(ctx, tx, actor, "client:email_requested", "", map[string]any{"clientId": clientID, "changes": addChange([]change{}, "email", oldEmail, email)})
 	})
 }
 
@@ -465,14 +467,16 @@ func (s *Store) PendingAdminEmailChange(ctx context.Context, clientID string) (s
 // SetUrgentLocation saves a location's address and map URL.
 func (s *Store) SetUrgentLocation(ctx context.Context, id, address, maps, actor string) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, "UPDATE location SET address=$2,maps_url=$3 WHERE id=$1", id, address, maps)
-		if err != nil {
+		var oldAddress, oldMaps string
+		if err := tx.QueryRow(ctx, "SELECT address,maps_url FROM location WHERE id=$1 FOR UPDATE", id).Scan(&oldAddress, &oldMaps); err != nil {
+			return notFound(err)
+		}
+		if _, err := tx.Exec(ctx, "UPDATE location SET address=$2,maps_url=$3 WHERE id=$1", id, address, maps); err != nil {
 			return err
 		}
-		if tag.RowsAffected() == 0 {
-			return ErrNotFound
-		}
-		return audit(ctx, tx, actor, "location:contact", "", map[string]any{"locationId": id})
+		changes := addChange([]change{}, "address", oldAddress, address)
+		changes = addChange(changes, "mapsUrl", oldMaps, maps)
+		return audit(ctx, tx, actor, "location:contact", "", map[string]any{"locationId": id, "changes": changes})
 	})
 }
 

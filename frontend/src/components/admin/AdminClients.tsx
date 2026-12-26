@@ -24,6 +24,7 @@ import { Field } from "@/components/ui/Field";
 import { formatDate } from "@/lib/time";
 import { useAppLocale } from "@/lib/i18n";
 import { adminHref, branchLocation, useAdminBranch, useAdminBranchName } from "./AdminBranch";
+import { EmailPreviewFrame } from "./EmailPreviewFrame";
 import portalStyles from "./AdminPortal.module.css";
 import formStyles from "./Admin.module.css";
 import {contactPhoneNumber} from "@/components/ui/PhoneNumberInput";
@@ -101,7 +102,7 @@ export function AdminClients() {
           <h1>{t("clients")}</h1>
           <p>{t("clientsBody")}</p>
         </div>
-        <span className={portalStyles.total}>{clients.length}</span>
+        <span className={portalStyles.total}><Users size={17} aria-hidden="true" />{clients.length}</span>
       </header>
 
       <div className={portalStyles.panel}>
@@ -581,120 +582,119 @@ function FollowUpPreviewDialog({ locale, onClose }: { locale: string; onClose: (
   return (
     <dialog ref={dialog} className={`${styles.modal} ${styles.modalWide}`} aria-labelledby="follow-up-preview-title" onCancel={onClose}>
       <form
-        className={styles.modalForm}
+        className={`${styles.modalForm} ${styles.templateForm}`}
         onSubmit={(e) => {
           e.preventDefault();
           void save();
         }}
       >
-        <div className={styles.modalHead}>
-          <h2 id="follow-up-preview-title">{t("previewFollowUpTitle")}</h2>
-          <button type="button" className="button-quiet" onClick={onClose} aria-label={tc("close")}>
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-        <p className={styles.mutedSmall}>{t("previewFollowUpNote")}</p>
-        <div
-          className={`${styles.previewLocale} ${localeBusy ? styles.previewLocaleBusy : ""}`}
-          role="group"
-          aria-label={t("previewFollowUpLocaleGroup")}
-        >
-          <button
-            type="button"
-            className={styles.localeOption}
-            disabled={editorLocked || initialLoading}
-            aria-pressed={localePick === "id"}
-            onClick={() => pickLocale("id")}
-          >
-            {t("previewFollowUpLocaleId")}
-          </button>
-          <button
-            type="button"
-            className={styles.localeOption}
-            disabled={editorLocked || initialLoading}
-            aria-pressed={localePick === "en"}
-            onClick={() => pickLocale("en")}
-          >
-            {t("previewFollowUpLocaleEn")}
-          </button>
-        </div>
-        {loadError && (
-          <p role="alert" className={styles.error}>
-            {errors(loadError)}
-          </p>
-        )}
-        {initialLoading && !loadError && <p className={styles.mutedSmall}>{t("previewFollowUpLoading")}</p>}
-        {!initialLoading && !loadError && (
+        <div className={styles.templateMain}>
+          <div className={styles.modalHead}>
+            <h2 id="follow-up-preview-title">{t("previewFollowUpTitle")}</h2>
+            <button type="button" className="button-quiet" onClick={onClose} aria-label={tc("close")}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+          <p className={styles.mutedSmall}>{t("previewFollowUpNote")}</p>
           <div
-            className={`${styles.templateLayout} ${localeBusy ? styles.templateLayoutBusy : ""}`}
-            aria-busy={localeBusy}
+            className={`${styles.previewLocale} ${localeBusy ? styles.previewLocaleBusy : ""}`}
+            role="group"
+            aria-label={t("previewFollowUpLocaleGroup")}
           >
-            <div className={styles.templateSubject}>
-              <Field
-                label={t("previewFollowUpSubject")}
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                required
-                autoComplete="off"
-                disabled={editorLocked}
-              />
-            </div>
-            <aside className={styles.templatePreview} aria-labelledby="follow-up-live-preview-title" aria-busy={previewDimmed}>
-              <div className={styles.templatePreviewHead}>
-                <h3 id="follow-up-live-preview-title" className={styles.previewSectionTitle}>
-                  {t("previewFollowUpLiveTitle")}
-                </h3>
-                <p className={styles.previewSampleNote}>{t("previewFollowUpSampleNote")}</p>
-              </div>
-              <div className={styles.templatePreviewBody}>
-                {previewBusy && !preview && (
-                  <p className={styles.mutedSmall}>{t("previewFollowUpPreviewLoading")}</p>
-                )}
-                {preview && (
-                  <div className={`${styles.previewContent} ${previewDimmed ? styles.previewContentDimmed : ""}`}>
-                    <p className={styles.previewSubjectLine}>
-                      <strong>{t("previewFollowUpSubject")}:</strong> {preview.subject}
-                    </p>
-                    {preview.html ? (
-                      <iframe
-                        title={t("previewFollowUpLiveTitle")}
-                        className={styles.previewEmailFrame}
-                        sandbox=""
-                        srcDoc={preview.html}
-                      />
-                    ) : (
-                      <pre className={styles.previewBody}>{preview.text}</pre>
-                    )}
-                  </div>
-                )}
-                {previewDimmed && preview && (
-                  <p className={styles.previewBusyBadge} aria-live="polite">
-                    {t("previewFollowUpPreviewLoading")}
-                  </p>
-                )}
-              </div>
-            </aside>
-            <div className={styles.templateEditorBody}>
-              <label className="field">
-                <span>{t("previewFollowUpBody")}</span>
-                <textarea
-                  className={styles.templateBody}
-                  value={body}
-                  onChange={(e) => setBody(e.target.value)}
-                  rows={14}
+            <button
+              type="button"
+              className={styles.localeOption}
+              disabled={editorLocked || initialLoading}
+              aria-pressed={localePick === "id"}
+              onClick={() => pickLocale("id")}
+            >
+              {t("previewFollowUpLocaleId")}
+            </button>
+            <button
+              type="button"
+              className={styles.localeOption}
+              disabled={editorLocked || initialLoading}
+              aria-pressed={localePick === "en"}
+              onClick={() => pickLocale("en")}
+            >
+              {t("previewFollowUpLocaleEn")}
+            </button>
+          </div>
+          {loadError && (
+            <p role="alert" className={styles.error}>
+              {errors(loadError)}
+            </p>
+          )}
+          {initialLoading && !loadError && <p className={styles.mutedSmall}>{t("previewFollowUpLoading")}</p>}
+          {!initialLoading && !loadError && (
+            <div
+              className={`${styles.templateLayout} ${localeBusy ? styles.templateLayoutBusy : ""}`}
+              aria-busy={localeBusy}
+            >
+              <div className={styles.templateSubject}>
+                <Field
+                  label={t("previewFollowUpSubject")}
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
                   required
-                  spellCheck={false}
+                  autoComplete="off"
                   disabled={editorLocked}
                 />
-              </label>
-              <p className={styles.mutedSmall}>{t("previewFollowUpPlaceholders")}</p>
+              </div>
+              <div className={styles.templateEditorBody}>
+                <label className="field">
+                  <span>{t("previewFollowUpBody")}</span>
+                  <textarea
+                    className={styles.templateBody}
+                    value={body}
+                    onChange={(e) => setBody(e.target.value)}
+                    rows={14}
+                    required
+                    spellCheck={false}
+                    disabled={editorLocked}
+                  />
+                </label>
+                <p className={styles.mutedSmall}>{t("previewFollowUpPlaceholders")}</p>
+              </div>
             </div>
-          </div>
-        )}
-        {saveError && (
-          <p role="alert" className={styles.error}>
-            {errors(saveError)}
-          </p>
+          )}
+          {saveError && (
+            <p role="alert" className={styles.error}>
+              {errors(saveError)}
+            </p>
+          )}
+        </div>
+        {!initialLoading && !loadError && (
+          <aside className={styles.templatePreview} aria-labelledby="follow-up-live-preview-title" aria-busy={previewDimmed}>
+            <div className={styles.templatePreviewHead}>
+              <h3 id="follow-up-live-preview-title" className={styles.previewSectionTitle}>
+                {t("previewFollowUpLiveTitle")}
+              </h3>
+              <p className={styles.previewSampleNote}>{t("previewFollowUpSampleNote")}</p>
+            </div>
+            <div className={styles.templatePreviewBody}>
+              {previewBusy && !preview && (
+                <p className={styles.mutedSmall}>{t("previewFollowUpPreviewLoading")}</p>
+              )}
+              {preview && (
+                <div className={`${styles.previewContent} ${previewDimmed ? styles.previewContentDimmed : ""}`}>
+                  <p className={styles.previewSubjectLine}>
+                    <strong>{t("previewFollowUpSubject")}:</strong> {preview.subject}
+                  </p>
+                  {preview.html ? (
+                    <EmailPreviewFrame title={t("previewFollowUpLiveTitle")} html={preview.html} />
+                  ) : (
+                    <pre className={styles.previewBody}>{preview.text}</pre>
+                  )}
+                </div>
+              )}
+              {previewDimmed && preview && (
+                <p className={styles.previewBusyBadge} aria-live="polite">
+                  {t("previewFollowUpPreviewLoading")}
+                </p>
+              )}
+            </div>
+          </aside>
         )}
         <div className={styles.modalActions}>
           <button type="button" className="button-quiet" disabled={busy} onClick={onClose}>

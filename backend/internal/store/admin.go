@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -113,12 +115,24 @@ func (s *Store) UpdateSettings(ctx context.Context, st Settings, actorID string)
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	for k, f := range st.fields() {
-		if _, err := tx.Exec(ctx, `UPDATE setting SET value = $2 WHERE key = $1`, k, int(*f.ptr/f.unit)); err != nil {
+	changes := []change{}
+	fields := st.fields()
+	for _, k := range slices.Sorted(maps.Keys(fields)) {
+		value := int(*fields[k].ptr / fields[k].unit)
+		var old int
+		err := tx.QueryRow(ctx, `SELECT value FROM setting WHERE key = $1 FOR UPDATE`, k).Scan(&old)
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue // nothing stored under this key, so nothing to update
+		}
+		if err != nil {
 			return err
 		}
+		if _, err := tx.Exec(ctx, `UPDATE setting SET value = $2 WHERE key = $1`, k, value); err != nil {
+			return err
+		}
+		changes = addChange(changes, k, old, value)
 	}
-	if err := audit(ctx, tx, actorID, "settings", "", map[string]any{"settings": st}); err != nil {
+	if err := audit(ctx, tx, actorID, "settings", "", map[string]any{"settings": st, "changes": changes}); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -159,6 +173,8 @@ type HistoryEntry struct {
 	Actor  string    `json:"actor"` // email of the staff member, or "system"
 	Action string    `json:"action"`
 	Code   string    `json:"code,omitempty"`
+	// Detail is what was recorded with the action, plus the names behind its IDs.
+	Detail map[string]any `json:"detail,omitempty"`
 }
 
 // History returns the newest changes first.
@@ -178,10 +194,22 @@ func (s *Store) SearchHistoryAtBranch(ctx context.Context, limit int, location, 
 
 func (s *Store) searchHistoryAtBranch(ctx context.Context, limit int, location, query string) ([]HistoryEntry, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT a.at, COALESCE(u.email, 'system'), a.action, COALESCE(b.code, '')
+		SELECT a.at, COALESCE(u.email, 'system'), a.action, COALESCE(b.code, ''),
+		       a.detail || jsonb_strip_nulls(jsonb_build_object(
+		           'clientName', COALESCE(dc.name, bc.name),
+		           'fromClientName', fc.name,
+		           'psychologistName', COALESCE(dp.name, bp.name),
+		           'bookingServiceId', b.service_id,
+		           'bookingStart', b.start_at,
+		           'cancelReason', CASE WHEN a.action LIKE '%→cancelled' THEN b.cancel_reason END))
 		FROM audit_log a
 		LEFT JOIN app_user u ON u.id = a.actor_id
 		LEFT JOIN booking b ON b.id = a.booking_id
+		LEFT JOIN client bc ON bc.id = b.client_id
+		LEFT JOIN psychologist bp ON bp.id = b.psychologist_id
+		LEFT JOIN client dc ON dc.id::text = a.detail->>'clientId'
+		LEFT JOIN client fc ON fc.id::text = a.detail->>'fromClientId'
+		LEFT JOIN psychologist dp ON dp.id::text = a.detail->>'psychologistId'
 		WHERE ($2='' OR b.location_id=$2 OR EXISTS (
 			SELECT 1 FROM psychologist_location pl
 			WHERE pl.location_id = $2
@@ -307,14 +335,16 @@ func (s *Store) ClientByID(ctx context.Context, id string) (ClientRecord, error)
 // confirm a link (see IssueAdminEmailChange).
 func (s *Store) UpdateClientContact(ctx context.Context, id, name, phone, actorID string) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE client SET name = $2, phone = $3 WHERE id = $1 AND archived_at IS NULL`, id, name, phone)
-		if err != nil {
+		var oldName, oldPhone string
+		if err := tx.QueryRow(ctx, `SELECT name, phone FROM client WHERE id = $1 AND archived_at IS NULL FOR UPDATE`, id).Scan(&oldName, &oldPhone); err != nil {
+			return notFound(err)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE client SET name = $2, phone = $3 WHERE id = $1`, id, name, phone); err != nil {
 			return err
 		}
-		if tag.RowsAffected() == 0 {
-			return ErrNotFound
-		}
-		return audit(ctx, tx, actorID, "client:update", "", map[string]any{"clientId": id})
+		changes := addChange([]change{}, "name", oldName, name)
+		changes = addChange(changes, "phone", oldPhone, phone)
+		return audit(ctx, tx, actorID, "client:update", "", map[string]any{"clientId": id, "changes": changes})
 	})
 }
 
@@ -350,13 +380,13 @@ func (s *Store) RestoreClient(ctx context.Context, id, actorID string) error {
 // stays unsubscribed: consent cannot be granted on their behalf.
 func (s *Store) SetClientFollowUpOptIn(ctx context.Context, id string, optIn bool, actorID string) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE client SET agreed_to_messages = $2 WHERE id = $1 AND archived_at IS NULL`, id, optIn)
-		if err != nil {
+		var old bool
+		if err := tx.QueryRow(ctx, `SELECT agreed_to_messages FROM client WHERE id = $1 AND archived_at IS NULL FOR UPDATE`, id).Scan(&old); err != nil {
+			return notFound(err)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE client SET agreed_to_messages = $2 WHERE id = $1`, id, optIn); err != nil {
 			return err
 		}
-		if tag.RowsAffected() == 0 {
-			return ErrNotFound
-		}
-		return audit(ctx, tx, actorID, "client:follow_up", "", map[string]any{"clientId": id, "optIn": optIn})
+		return audit(ctx, tx, actorID, "client:follow_up", "", map[string]any{"clientId": id, "optIn": optIn, "changes": addChange([]change{}, "optIn", old, optIn)})
 	})
 }

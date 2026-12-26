@@ -21,7 +21,7 @@ export function NewBookingForm() {
   const [hits, setHits] = useState<ClientHit[]>([]);
   const params = useSearchParams();
   const [client, setClient] = useState<ClientHit | null>(null);
-  const [psychId, setPsychId] = useState("");
+  const [psychId, setPsychId] = useState(() => params.get("psych") ?? "");
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 

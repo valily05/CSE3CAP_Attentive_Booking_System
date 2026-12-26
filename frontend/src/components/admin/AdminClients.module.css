@@ -8,7 +8,9 @@
 }
 
 .modalWide {
-  width: min(52rem, calc(100vw - 2rem));
+  width: min(74rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
 }
 
 .modal::backdrop {
@@ -56,6 +58,14 @@
   align-items: center;
   justify-content: flex-end;
   gap: 1.35rem;
+  flex-shrink: 0;
+}
+
+.toolbarEnd > button {
+  gap: 0.5rem;
+}
+
+.toolbarEnd > button > svg {
   flex-shrink: 0;
 }
 
@@ -256,10 +266,8 @@
 
 .previewContent .previewBody {
   margin: 0;
-  flex: 1 1 auto;
-  min-height: 0;
   max-height: none;
-  overflow: auto;
+  overflow: visible;
 }
 
 .templateBody {
@@ -295,34 +303,83 @@
   min-width: 0;
 }
 
-@media (min-width: 40rem) {
-  .templateLayout {
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto;
-    grid-template-areas:
-      "subject preview"
-      "editor preview";
-    align-items: start;
+.templateSubject :global(.field) {
+  margin: 0;
+}
+
+/* Editor and live preview side by side; the preview gets the dialog's full height. */
+.templateForm {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.templateMain {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.templateMain .modalHead {
+  min-height: 2.75rem;
+  padding-right: 4rem;
+}
+
+.templateMain .modalHead > button {
+  position: absolute;
+  top: 1rem;
+  right: 1.15rem;
+}
+
+@media (min-width: 60rem) {
+  .templateMain .modalHead {
+    min-height: 0;
   }
 
-  .templateSubject {
-    grid-area: subject;
+  .templateForm {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: 1fr auto;
+    gap: 0.85rem 1.25rem;
   }
 
-  .templateSubject .field {
-    margin: 0;
+  .templateForm > .templatePreview {
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
 
-  .templateEditorBody {
-    grid-area: editor;
+  .templateForm > .modalActions {
+    grid-column: 1;
+    grid-row: 2;
   }
 
-  .templatePreview {
-    grid-area: preview;
-    align-self: start;
-    height: 28rem;
-    min-height: 28rem;
-    max-height: 28rem;
+  /* The message box takes the height left over, so the form never outgrows the preview. */
+  .templateMain > .templateLayout,
+  .templateMain .templateEditorBody {
+    flex: 1 1 auto;
+  }
+
+  .templateMain > .templateLayout {
+    grid-template-rows: auto 1fr;
+  }
+
+  .templateMain .templateEditorBody {
+    grid-template-rows: 1fr auto;
+  }
+
+  .templateMain .templateEditorBody > :global(.field) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .templateMain .templateBody {
+    flex: 1 1 8rem;
+    min-height: 8rem;
+    resize: none;
+  }
+
+  .templateForm .templatePreviewHead {
+    min-height: 2.6rem;
+    padding-right: 4rem;
   }
 }
 
@@ -370,13 +427,9 @@
 
 .previewSubjectLine {
   margin: 0;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   line-height: 1.45;
-  flex: 0 0 auto;
-  max-height: 3.25rem;
-  overflow-y: auto;
-  overflow-x: hidden;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .templatePreviewBody {
@@ -416,16 +469,6 @@
   background: color-mix(in srgb, var(--paper) 92%, transparent);
   color: var(--muted);
   pointer-events: none;
-}
-
-.previewEmailFrame {
-  width: 100%;
-  flex: 1 1 auto;
-  min-height: 0;
-  height: auto;
-  border: 1px solid var(--line);
-  border-radius: 0.65rem;
-  background: #fff;
 }
 
 .mutedSmall {

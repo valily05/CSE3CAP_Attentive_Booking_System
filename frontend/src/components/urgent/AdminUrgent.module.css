@@ -230,3 +230,4 @@
 
 /* Distinguish the queue surface from the surrounding workspace. */
 .queuePanel{background:light-dark(#f8f9fb,#252c37);border-color:light-dark(#d5dbe3,#414a59)}.queuePanel .queueHeading,.queuePanel .filters,.queuePanel .queueFooter{background:light-dark(#e1e6ed,#2b3442)}.queuePanel .queue th{background:light-dark(#e9edf3,#303a49)}
+.card select{background-image:none!important}

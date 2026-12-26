@@ -14,6 +14,6 @@ test('dashboard keeps the urgent overview without duplicate attention or detaile
  });
  await page.goto('/admin');await expect(page.getByRole('heading',{name:'Priority requests',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Needs attention',exact:true})).toHaveCount(0);expect(attentionRequests).toHaveLength(0);expect(analytics).toHaveLength(0);await expect(page.getByRole('heading',{name:'Bookings trend',exact:true})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:'../../attentive-test-results/dashboard-focused-'+page.viewportSize()!.width+'.png',fullPage:true});
- await page.getByRole('combobox',{name:'View branch',exact:true}).selectOption('bsd');await expect.poll(()=>urgentScopes.at(-1)).toBe('bsd');await expect(page.getByRole('heading',{name:'Needs attention',exact:true})).toHaveCount(0);
+ await page.getByRole('combobox',{name:'View branch',exact:true}).click();await page.getByRole('option',{name:/BSD/}).click();await expect.poll(()=>urgentScopes.at(-1)).toBe('bsd');await expect(page.getByRole('heading',{name:'Needs attention',exact:true})).toHaveCount(0);
  await page.getByRole('link',{name:/Open Reports/}).click();await expect(page).toHaveURL(/\/admin\/reports\?branch=bsd/);await expect.poll(()=>analytics.length).toBeGreaterThan(0)
 });

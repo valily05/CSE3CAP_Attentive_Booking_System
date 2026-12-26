@@ -414,3 +414,11 @@
 .dashboardColumns>section:first-child{display:flex;flex-direction:column}.dashboardColumns>section:first-child>header{flex-shrink:0}.dashboardColumns>section:first-child>.empty{flex:1;display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box}
 
 .dashboardColumns:has(>.panel:only-child){grid-template-columns:minmax(0,1fr)}
+/* The whole psychologist card opens the details; the working-hours link stays separate on top. */
+.psychGrid article{position:relative;transition:border-color .16s ease,box-shadow .16s ease}
+.psychGrid article:hover{border-color:var(--line-strong);box-shadow:0 10px 26px -20px #142c5280}
+.psychGrid article:has(.psychOpen:focus-visible){outline:2px solid var(--brass);outline-offset:2px}
+.psychOpen{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.psychOpen:focus-visible{outline:none}
+.psychOpen::after{content:"";position:absolute;inset:0;border-radius:.8rem}
+.psychGrid .tableLink{position:relative;z-index:1}

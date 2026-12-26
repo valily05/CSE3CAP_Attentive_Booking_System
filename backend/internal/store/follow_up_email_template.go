@@ -43,13 +43,25 @@ func (s *Store) SaveFollowUpEmailTemplate(ctx context.Context, t FollowUpEmailTe
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	var old FollowUpEmailTemplate
+	err = tx.QueryRow(ctx, `SELECT subject, body FROM follow_up_email_template WHERE locale = $1 FOR UPDATE`, t.Locale).Scan(&old.Subject, &old.Body)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	changes := []change{}
+	if err != nil { // first edit: until now the built-in copy was used
+		changes = append(changes, change{Field: "subject", To: t.Subject}, change{Field: "body", To: t.Body})
+	} else {
+		changes = addChange(changes, "subject", old.Subject, t.Subject)
+		changes = addChange(changes, "body", old.Body, t.Body)
+	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO follow_up_email_template (locale, subject, body) VALUES ($1, $2, $3)
 		ON CONFLICT (locale) DO UPDATE SET subject = EXCLUDED.subject, body = EXCLUDED.body`,
 		t.Locale, t.Subject, t.Body); err != nil {
 		return err
 	}
-	if err := audit(ctx, tx, actorID, "follow_up_email_template", "", map[string]any{"locale": t.Locale}); err != nil {
+	if err := audit(ctx, tx, actorID, "follow_up_email_template", "", map[string]any{"locale": t.Locale, "changes": changes}); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
