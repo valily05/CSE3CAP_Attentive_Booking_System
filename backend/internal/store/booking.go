@@ -231,8 +231,9 @@ func (s *Store) RescheduleBooking(ctx context.Context, r Reschedule) error {
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	var status string
+	var oldPlace string
 	var oldStart time.Time
-	if err := tx.QueryRow(ctx, `SELECT status, start_at FROM booking WHERE id = $1 FOR UPDATE`, r.BookingID).Scan(&status, &oldStart); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT status, start_at, COALESCE(location_id, 'online') FROM booking WHERE id = $1 FOR UPDATE`, r.BookingID).Scan(&status, &oldStart, &oldPlace); err != nil {
 		return notFound(err)
 	}
 	if booking.Status(status) != booking.Confirmed {
@@ -251,7 +252,15 @@ func (s *Store) RescheduleBooking(ctx context.Context, r Reschedule) error {
 	if err != nil {
 		return fmt.Errorf("reschedule: %w", err)
 	}
-	if err := audit(ctx, tx, r.ActorID, "reschedule", r.BookingID, map[string]any{"from": oldStart, "to": r.Start}); err != nil {
+	changes := []change{}
+	if r.Mode != "" {
+		place := r.LocationID
+		if place == "" {
+			place = "online"
+		}
+		changes = addChange(changes, "place", oldPlace, place)
+	}
+	if err := audit(ctx, tx, r.ActorID, "reschedule", r.BookingID, map[string]any{"from": oldStart, "to": r.Start, "changes": changes}); err != nil {
 		return err
 	}
 	if !oldStart.Equal(r.Start) {

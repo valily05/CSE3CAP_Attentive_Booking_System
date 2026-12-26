@@ -14,8 +14,8 @@ import (
 func (s *Store) EditUrgentBooking(ctx context.Context, code, bookingID string, b NewBooking, now time.Time) error {
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var start time.Time
-		var status string
-		if err := tx.QueryRow(ctx, "SELECT start_at,status FROM booking WHERE id=$1 FOR UPDATE", bookingID).Scan(&start, &status); err != nil {
+		var status, oldPsychologist, oldService string
+		if err := tx.QueryRow(ctx, "SELECT start_at,status,psychologist_id::text,service_id FROM booking WHERE id=$1 FOR UPDATE", bookingID).Scan(&start, &status, &oldPsychologist, &oldService); err != nil {
 			return notFound(err)
 		}
 		if status != "confirmed" || !now.Before(start.Add(-time.Hour)) {
@@ -38,7 +38,9 @@ func (s *Store) EditUrgentBooking(ctx context.Context, code, bookingID string, b
  SELECT c.user_id,'booking_rescheduled',CURRENT_TIMESTAMP,jsonb_build_object('bookingId',b.id,'code',b.code,'from',$2::timestamptz,'start',b.start_at,'psychologistName',p.name,'link','/bookings') FROM booking b JOIN client c ON c.id=b.client_id JOIN psychologist p ON p.id=b.psychologist_id WHERE b.id=$1 AND c.user_id IS NOT NULL`, appointment, start); err != nil {
 			return err
 		}
-		return audit(ctx, tx, b.CreatedBy, "urgent:assignment-updated", appointment, map[string]any{"urgentCode": code, "from": start, "to": b.Start, "psychologistId": b.PsychologistID, "serviceId": b.ServiceID})
+		changes := addChange([]change{}, "psychologist", oldPsychologist, b.PsychologistID)
+		changes = addChange(changes, "service", oldService, b.ServiceID)
+		return audit(ctx, tx, b.CreatedBy, "urgent:assignment-updated", appointment, map[string]any{"urgentCode": code, "from": start, "to": b.Start, "psychologistId": b.PsychologistID, "serviceId": b.ServiceID, "changes": changes})
 	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == pgExclusionViolation {

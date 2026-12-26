@@ -1,8 +1,10 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -10,6 +12,21 @@ import (
 	"careconnect/internal/domain/schedule"
 	"careconnect/internal/domain/wib"
 )
+
+// hoursLine is one weekly slot as kept in the history.
+type hoursLine struct {
+	Weekday    int    `json:"weekday"`
+	Start      int    `json:"start"` // minutes after midnight
+	End        int    `json:"end"`
+	Mode       string `json:"mode"`
+	LocationID string `json:"locationId"`
+}
+
+func sortHours(lines []hoursLine) {
+	slices.SortFunc(lines, func(a, b hoursLine) int {
+		return cmp.Or(cmp.Compare(a.Weekday, b.Weekday), cmp.Compare(a.Start, b.Start), cmp.Compare(a.Mode, b.Mode), cmp.Compare(a.LocationID, b.LocationID))
+	})
+}
 
 // SetWeeklyHours replaces a psychologist's weekly pattern after validating it.
 func (s *Store) SetWeeklyHours(ctx context.Context, actorID, psychID string, hours []schedule.WeeklyHours) error {
@@ -21,6 +38,14 @@ func (s *Store) SetWeeklyHours(ctx context.Context, actorID, psychID string, hou
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	rows, err := tx.Query(ctx, `SELECT weekday, start_minute, end_minute, mode, COALESCE(location_id, '') FROM weekly_hours WHERE psychologist_id = $1`, psychID)
+	if err != nil {
+		return err
+	}
+	before, err := pgx.CollectRows(rows, pgx.RowToStructByPos[hoursLine])
+	if err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM weekly_hours WHERE psychologist_id = $1`, psychID); err != nil {
 		return err
 	}
@@ -31,6 +56,16 @@ func (s *Store) SetWeeklyHours(ctx context.Context, actorID, psychID string, hou
 			psychID, int(h.Weekday), int(h.Start), int(h.End), string(h.Mode), h.LocationID); err != nil {
 			return fmt.Errorf("weekly hours: %w", err)
 		}
+	}
+	after := make([]hoursLine, 0, len(hours))
+	for _, h := range hours {
+		after = append(after, hoursLine{Weekday: int(h.Weekday), Start: int(h.Start), End: int(h.End), Mode: string(h.Mode), LocationID: h.LocationID})
+	}
+	sortHours(before)
+	sortHours(after)
+	changes := []change{}
+	if !slices.Equal(before, after) {
+		changes = append(changes, change{Field: "hours", From: before, To: after})
 	}
 	locIDs := []string{}
 	online := false
@@ -50,7 +85,7 @@ func (s *Store) SetWeeklyHours(ctx context.Context, actorID, psychID string, hou
 			}
 		}
 	}
-	detail := map[string]any{"psychologistId": psychID, "slots": len(hours), "locationIds": locIDs}
+	detail := map[string]any{"psychologistId": psychID, "slots": len(hours), "locationIds": locIDs, "changes": changes}
 	if online {
 		detail["online"] = true
 	}

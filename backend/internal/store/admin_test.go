@@ -55,3 +55,28 @@ func TestSettings_FollowUpMustBe30_60Or90Days(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestHistory_RecordsWhatChanged(t *testing.T) {
+	w := seed(t, 1)
+	client := w.clients[0]
+	before, err := w.s.ClientByID(ctx, client)
+	must(t, err)
+	must(t, w.s.UpdateClientContact(ctx, client, "New Name", before.Phone, ""))
+	must(t, w.s.UpdateClientContact(ctx, client, "New Name", before.Phone, ""))
+
+	h, err := w.s.History(ctx, 2)
+	must(t, err)
+	if len(h) != 2 || h[0].Detail["clientName"] != "New Name" {
+		t.Fatalf("history = %+v", h)
+	}
+	if again, ok := h[0].Detail["changes"].([]any); !ok || len(again) != 0 {
+		t.Fatalf("saving the same values should record no changes: %+v", h[0].Detail)
+	}
+	first, ok := h[1].Detail["changes"].([]any)
+	if !ok || len(first) != 1 {
+		t.Fatalf("only the name changed: %+v", h[1].Detail)
+	}
+	if c := first[0].(map[string]any); c["field"] != "name" || c["from"] != before.Name || c["to"] != "New Name" {
+		t.Fatalf("change = %+v", c)
+	}
+}

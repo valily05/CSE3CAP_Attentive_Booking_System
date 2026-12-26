@@ -337,3 +337,21 @@ body [data-site-toast]>div>p:not([data-toast-heading]) {font-size:.74rem;line-he
 @media(max-width:48rem) {body [data-site-toast] {width:calc(100vw - 1.5rem);max-width:calc(100vw - 1.5rem);padding:.8rem .85rem;gap:.6rem;}body [data-site-toast]>div>p:not([data-toast-heading]) {white-space:normal;overflow-wrap:anywhere;}}
 body [data-site-toast][data-toast-tone=navy] {--toast-accent:light-dark(#142c52,#b4c9e8);--toast-fill:light-dark(#eef2f8,#1c2d45);border-left-color:var(--toast-accent);}
 body [data-site-toast][data-toast-tone=waiting] {--toast-accent:light-dark(#6c5489,#c9b4e5);--toast-fill:light-dark(#f4f0f8,#30263f);border-left-color:var(--toast-accent);}
+
+/* Dropdown lists: one shared look for every native <select>, matching the admin SelectMenu.
+   It stays a real select (forms, required, keyboard). Browsers without base-select keep their own list. */
+@supports (appearance: base-select) {
+  select:where(:not([multiple])) { appearance: base-select !important; align-items: center; overflow: clip; overflow-clip-margin: content-box; padding-inline-end: 2.2rem !important; white-space: nowrap; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237b8494' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 0.8rem center !important; }
+  select::picker-icon { display: none; }
+  /* Opens downwards and scrolls inside when space is short; it only flips up when under 9rem is left below. */
+  select::picker(select) { appearance: base-select; box-sizing: border-box; position-try-order: normal; margin-block: 0.45rem; padding: 0.35rem; min-block-size: calc-size(max-content, min(size, 9rem)); max-block-size: min(100% - 0.9rem, 25rem); overflow-y: auto; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--paper); color: var(--ink); box-shadow: 0 14px 34px -12px light-dark(#142c5247, #000000b3); }
+  select:disabled { cursor: not-allowed; }
+  /* These already draw their own arrow. */
+  select:has(+ svg) { background-image: none !important; }
+  select option { display: flex; align-items: center; gap: 1rem; min-height: 2.35rem; padding: 0.5rem 0.65rem; border-radius: 0.5rem; line-height: 1.4; white-space: normal; cursor: pointer; }
+  select option:is(:hover, :focus-visible):not(:disabled) { outline: none; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  select option:checked { font-weight: 650; }
+  select option:disabled { color: var(--muted); cursor: default; }
+  select option[value=""]:empty { display: none; }
+  select option::checkmark { content: "✓"; order: 1; margin-inline-start: auto; color: var(--brass-text); }
+}
