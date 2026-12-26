@@ -228,6 +228,7 @@ describe("History", () => {
       ),
     );
     renderWithIntl(<History />);
-    expect(await screen.findByText("admin@attentive.test updated psychologist working hours")).toBeInTheDocument();
+    const actor = await screen.findByText("admin@attentive.test", { selector: "strong" });
+    expect(actor.closest("p")).toHaveTextContent("admin@attentive.test updated psychologist working hours");
   });
 });
